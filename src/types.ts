@@ -24,8 +24,29 @@ export interface FighterState {
   juggleGravity: number;   // Modified gravity during juggle
 }
 
+export interface Projectile {
+  id: string;
+  ownerId: string;
+  fromPlayer: boolean;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  sprite: string;
+  damage: number;
+  gravity?: number;
+  pierce?: boolean;
+  frame?: number;
+  totalFrames?: number;
+  frameWidth?: number;
+  frameHeight?: number;
+  sheetWidth?: number;
+  sheetHeight?: number;
+  scale?: number;
+}
+
 export interface GameStateProps {
     player: FighterState;
     enemy: FighterState;
-    projectiles: any[]; // Define Projectile type properly later if needed
+    projectiles: Projectile[];
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 interface DamageNumberProps {
   damage: number;
@@ -16,21 +16,30 @@ export default function DamageNumber({ damage, x, y, id, isBlocked, onComplete }
   const [randomOffsetX] = useState(() => (Math.random() - 0.5) * 60); // -30 to +30 pixels
   const [randomOffsetY] = useState(() => (Math.random() - 0.5) * 40); // -20 to +20 pixels
 
+  // Keep the latest callback in a ref so the timer below does not restart when the parent
+  // passes a new function identity.
+  const onCompleteRef = useRef(onComplete);
   useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
+
+  useEffect(() => {
+    let frames = 0;
     const floatInterval = setInterval(() => {
-      setOffset(prev => prev + 4); // Float up even faster
-      setOpacity(prev => {
-        const newOpacity = prev - 0.12; // Fade out much faster
-        if (newOpacity <= 0) {
-          onComplete(id);
-          return 0;
-        }
-        return newOpacity;
-      });
+      frames++;
+      const newOpacity = 1 - frames * 0.12; // Fade out much faster
+      if (newOpacity <= 0) {
+        clearInterval(floatInterval);
+        setOpacity(0);
+        onCompleteRef.current(id); // outside any state updater, so it runs once
+        return;
+      }
+      setOffset(frames * 4); // Float up even faster
+      setOpacity(newOpacity);
     }, 20); // Update even more frequently
 
     return () => clearInterval(floatInterval);
-  }, [id, onComplete]);
+  }, [id]);
 
   const displayDamage = Math.round(damage);
   const color = isBlocked ? '#60a5fa' : displayDamage >= 15 ? '#ef4444' : '#fbbf24';

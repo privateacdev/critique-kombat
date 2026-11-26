@@ -1,5 +1,7 @@
 import { useEffect, useRef, useLayoutEffect } from 'react';
 
+const FIXED_TIME_STEP = 1000 / 60; // 16.67ms
+
 export const useGameLoop = (
   callback: () => void,
   isRunning: boolean
@@ -8,7 +10,6 @@ export const useGameLoop = (
   const requestRef = useRef<number | undefined>(undefined);
   const previousTimeRef = useRef<number | undefined>(undefined);
   const accumulatorRef = useRef<number>(0);
-  const FIXED_TIME_STEP = 1000 / 60; // 16.67ms
 
   useLayoutEffect(() => {
     savedCallback.current = callback;

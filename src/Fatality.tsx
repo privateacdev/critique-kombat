@@ -1,4 +1,4 @@
-import { useEffect, useState, memo } from 'react';
+import { useEffect, useState, memo, type CSSProperties } from 'react';
 import audioManager from './audioManager';
 
 type FatalityPhase = 'cast' | 'critique' | 'explosion' | 'reify';
@@ -56,7 +56,7 @@ const FATALITY_DATA: Record<string, {
  * 3) Explosion: victim head-blowup sprites in grayscale ink look.
  * 4) Reification: victim replaced by arcade cabinet, ending text shown.
  */
-const Fatality = memo(function Fatality({ victimId, attackerId, onComplete }: FatalityProps) {
+const Fatality = memo(function Fatality({ attackerId, onComplete }: FatalityProps) {
   const [phase, setPhase] = useState<FatalityPhase>('cast');
   const [explosionFrame, setExplosionFrame] = useState(0);
   const [victoryFrame, setVictoryFrame] = useState(0);
@@ -94,16 +94,6 @@ const Fatality = memo(function Fatality({ victimId, attackerId, onComplete }: Fa
       };
     });
   });
-
-  // DEBUG
-  console.log('🎬 FATALITY COMPONENT MOUNTED!', { victimId, attackerId, phase, fatalityData });
-  console.log('📚 Projectile rain count:', projectileRain.length);
-  console.log('📚 Sample rain projectile:', projectileRain[0]);
-
-  useEffect(() => {
-    // Debug phase transitions to verify overlay runs
-    console.log('[Fatality] phase', phase);
-  }, [phase]);
 
   useEffect(() => {
     // Phase timing chain with sound effects
@@ -345,7 +335,6 @@ const Fatality = memo(function Fatality({ victimId, attackerId, onComplete }: Fa
 
       {/* Projectile rain overlay (starts once projectile lands / critique begins) */}
       {(phase === 'critique' || phase === 'explosion' || phase === 'reify') && (() => {
-        console.log('🌧️ RENDERING RAIN OVERLAY', { phase, projectileCount: projectileRain.length, projectileSrc: fatalityData.projectile });
         return (
         <div className="absolute pointer-events-none z-10" style={{ left: 0, top: 0, width: '100%', height: '100%' }}>
           {projectileRain.map(proj => {
@@ -368,10 +357,12 @@ const Fatality = memo(function Fatality({ victimId, attackerId, onComplete }: Fa
                   animation: `book-fall ${proj.duration}s ease-in ${proj.delay}s forwards`,
                   opacity: 0.95,
                   // CSS custom properties for animation
-                  ['--start-rotation' as any]: `${proj.rotation}deg`,
-                  ['--final-rotation' as any]: `${proj.finalRotation}deg`,
-                  ['--land-offset' as any]: `${landOffsetPercent}%`,
-                  ['--land-y' as any]: `${proj.landY}vh`
+                  ...({
+                    '--start-rotation': `${proj.rotation}deg`,
+                    '--final-rotation': `${proj.finalRotation}deg`,
+                    '--land-offset': `${landOffsetPercent}%`,
+                    '--land-y': `${proj.landY}vh`
+                  } as CSSProperties)
                 }}
               />
             );

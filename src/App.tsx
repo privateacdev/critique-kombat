@@ -9,7 +9,7 @@ import type { ActionType, MoveData } from './assets';
 import audioManager, { initializeAudio } from './audioManager';
 import { useGameLoop } from './hooks/useGameLoop';
 import { updateAI, getInitialAIContext, type AIContext } from './services/aiService';
-import type { FighterState } from './types';
+import type { FighterState, Projectile } from './types';
 import { getStyleModifiers, isAttackAction } from './utils';
 import { HURTBOX_SIZES, THROW_RANGE, checkHitboxCollision, isInActiveFrames, resolvePushWithBounds } from './physics';
 
@@ -141,27 +141,6 @@ interface ComboTextData {
   text: string;
   x: number;
   y: number;
-}
-
-interface Projectile {
-  id: string;
-  ownerId: string;
-  fromPlayer: boolean;
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  sprite: string;
-  damage: number;
-  gravity?: number;
-  pierce?: boolean;
-  frame?: number;
-  totalFrames?: number;
-  frameWidth?: number;
-  frameHeight?: number;
-  sheetWidth?: number;
-  sheetHeight?: number;
-  scale?: number;
 }
 
 type GameState = 'TITLE' | 'CHAR_SELECT' | 'INTRO_CUTSCENE' | 'FIGHTING' | 'ROUND_START' | 'ROUND_END' | 'FINISH_HIM' | 'GAME_OVER' | 'BONUS_STAGE' | 'LOSE_CUTSCENE' | 'ENDING_CUTSCENE';
@@ -1116,7 +1095,8 @@ function App() {
     }
 
     // Handle AI
-    const canAIAct = !isPlayer && (gameState === 'FIGHTING' || (gameState === 'FINISH_HIM' && lastWinner === 'enemy'));
+    // (the AI stands still once its fatality overlay has started)
+    const canAIAct = !isPlayer && (gameState === 'FIGHTING' || (gameState === 'FINISH_HIM' && lastWinner === 'enemy' && !fatalityActiveRef.current));
     if (canAIAct) {
       const { ctx, updates } = updateAI(aiContextRef.current, newState, playerRef.current!);
       aiContextRef.current = ctx;
@@ -1990,9 +1970,11 @@ function App() {
     const enemyActor = currentScenario.actors.find((a: ScenarioActor) => a.position === 'right') ?? currentScenario.actors[1];
     const storyBg = gameState === 'ENDING_CUTSCENE' ? "/assets/backgrounds/blueportal.png" : STORY_BACKGROUNDS[ladderIndex % STORY_BACKGROUNDS.length];
 
+    // Header, VS card, dialogue box and hint are stacked in a column (not overlaid) and sized in vh,
+    // so the dialogue box can never cover the VS card, whatever the window height.
     return (
       <div
-        className="w-full h-screen relative overflow-hidden text-white cursor-pointer"
+        className="w-full h-screen relative overflow-hidden text-white cursor-pointer flex flex-col"
         onClick={advanceCutscene}
       >
         <div
@@ -2004,29 +1986,29 @@ function App() {
           }}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/80" />
-        <div className="absolute top-6 w-full flex flex-col items-center gap-2">
-          <img src="/assets/logo.png" alt="logo" className="w-32 h-auto drop-shadow-[0_0_16px_rgba(0,0,0,0.8)]" />
-          <div className="text-4xl font-black tracking-[0.3em]" style={{ fontFamily: 'Orbitron, monospace', textShadow: '0 0 12px #000' }}>
+        <div className="relative shrink-0 w-full flex flex-col items-center gap-1 pt-4">
+          <img src="/assets/logo.png" alt="logo" className="w-auto max-h-[12vh] drop-shadow-[0_0_16px_rgba(0,0,0,0.8)]" />
+          <div className="font-black tracking-[0.3em] text-center" style={{ fontFamily: 'Orbitron, monospace', textShadow: '0 0 12px #000', fontSize: 'clamp(1.5rem, 5vh, 2.25rem)' }}>
             {currentScenario.title}
           </div>
         </div>
-        {/* VS Card (restored compact size) */}
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="flex items-center gap-6 bg-black/60 border-2 border-yellow-500 px-6 py-4 shadow-2xl">
-            <div className="flex flex-col items-center gap-2">
+        {/* VS Card (compact) */}
+        <div className="relative flex-1 min-h-0 flex items-center justify-center">
+          <div className="flex items-center gap-6 bg-black/60 border-2 border-yellow-500 px-6 py-3 shadow-2xl">
+            <div className="flex flex-col items-center gap-1">
               {playerActor && CHARACTER_DATA[playerActor.characterId]?.portrait && (
-                <div className="w-24 h-24 border-2 border-yellow-500 bg-black">
+                <div className="border-2 border-yellow-500 bg-black" style={{ width: 'min(6rem, 13vh)', height: 'min(6rem, 13vh)' }}>
                   <img src={CHARACTER_DATA[playerActor.characterId].portrait} alt={playerActor.characterId} className="w-full h-full object-contain" />
                 </div>
               )}
               <div className="text-sm tracking-[0.2em]" style={{ fontFamily: 'Teko, sans-serif' }}>{playerActor?.characterId}</div>
             </div>
-            <div className="text-5xl font-black text-yellow-300 drop-shadow-[0_0_10px_#000]" style={{ fontFamily: 'Orbitron, monospace', letterSpacing: '0.3em' }}>
+            <div className="font-black text-yellow-300 drop-shadow-[0_0_10px_#000]" style={{ fontFamily: 'Orbitron, monospace', letterSpacing: '0.3em', fontSize: 'clamp(2rem, 7vh, 3rem)' }}>
               VS
             </div>
-            <div className="flex flex-col items-center gap-2">
+            <div className="flex flex-col items-center gap-1">
               {enemyActor && CHARACTER_DATA[enemyActor.characterId]?.portrait && (
-                <div className="w-24 h-24 border-2 border-yellow-500 bg-black">
+                <div className="border-2 border-yellow-500 bg-black" style={{ width: 'min(6rem, 13vh)', height: 'min(6rem, 13vh)' }}>
                   <img src={CHARACTER_DATA[enemyActor.characterId].portrait} alt={enemyActor.characterId} className="w-full h-full object-contain" />
                 </div>
               )}
@@ -2034,31 +2016,31 @@ function App() {
             </div>
           </div>
         </div>
-        {/* Dialogue bar (extra large) */}
-        <div className="absolute bottom-0 w-full flex items-end justify-center p-12">
-          <div className="w-full max-w-7xl bg-black/85 border-4 border-yellow-500/80 shadow-2xl p-12 flex gap-10 items-center">
+        {/* Dialogue bar */}
+        <div className="relative shrink-0 w-full flex items-end justify-center px-6">
+          <div className="w-full max-w-7xl bg-black/85 border-4 border-yellow-500/80 shadow-2xl p-5 flex gap-6 items-center">
             {playerActor && CHARACTER_DATA[playerActor.characterId]?.portrait && (
-              <div className="w-32 h-32 border-4 border-yellow-500 bg-black flex-shrink-0">
+              <div className="border-4 border-yellow-500 bg-black flex-shrink-0" style={{ width: 'clamp(4rem, 13vh, 8rem)', height: 'clamp(4rem, 13vh, 8rem)' }}>
                 <img src={CHARACTER_DATA[playerActor.characterId].portrait} alt={playerActor.characterId} className="w-full h-full object-contain" />
               </div>
             )}
             <div className="flex-1">
               {currentLine && (
                 <>
-                  <div className="text-xl uppercase tracking-[0.3em] text-yellow-300 mb-3">{currentLine.speaker}</div>
-                  <div className="text-4xl leading-relaxed">{currentLine.text}</div>
-                  <div className="text-lg text-gray-300 mt-3">{cutsceneIndex + 1} / {currentScenario.dialogue.length}</div>
+                  <div className="text-lg uppercase tracking-[0.3em] text-yellow-300 mb-2">{currentLine.speaker}</div>
+                  <div className="leading-snug" style={{ fontSize: 'clamp(1.25rem, 4vh, 2.25rem)' }}>{currentLine.text}</div>
+                  <div className="text-base text-gray-300 mt-2">{cutsceneIndex + 1} / {currentScenario.dialogue.length}</div>
                 </>
               )}
             </div>
             {enemyActor && CHARACTER_DATA[enemyActor.characterId]?.portrait && (
-              <div className="w-32 h-32 border-4 border-yellow-500 bg-black flex-shrink-0">
+              <div className="border-4 border-yellow-500 bg-black flex-shrink-0" style={{ width: 'clamp(4rem, 13vh, 8rem)', height: 'clamp(4rem, 13vh, 8rem)' }}>
                 <img src={CHARACTER_DATA[enemyActor.characterId].portrait} alt={enemyActor.characterId} className="w-full h-full object-contain" />
               </div>
             )}
           </div>
         </div>
-        <div className="absolute bottom-4 w-full text-center text-yellow-300 text-xl font-semibold tracking-[0.25em] drop-shadow-[0_0_6px_#000]">
+        <div className="relative shrink-0 w-full text-center text-yellow-300 text-lg font-semibold tracking-[0.25em] drop-shadow-[0_0_6px_#000] py-2">
           CLICK OR PRESS ENTER TO ADVANCE
         </div>
       </div>
@@ -2082,7 +2064,7 @@ function App() {
         <img
           src="/assets/logo.png"
           alt="Society of the Smacktacle: Detournament"
-          className="w-[70vw] max-w-5xl h-auto drop-shadow-[0_0_40px_rgba(0,0,0,0.8)]"
+          className="w-auto h-auto max-h-[68vh] max-w-[80vw] drop-shadow-[0_10px_0_rgba(0,0,0,0.9)]"
         />
         <div
           className="relative text-5xl uppercase font-black text-yellow-300 px-6 py-4 tracking-[0.4em]"
@@ -2704,43 +2686,48 @@ function App() {
         </div>
       ))}
 
-      {/* Controls Hint */}
-      <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 text-white text-xs bg-black bg-opacity-80 px-4 py-2 rounded border border-yellow-600 flex flex-col items-center gap-1" style={{
-        fontFamily: 'Teko, sans-serif',
-        letterSpacing: '0.1em',
-        textShadow: '1px 1px 2px #000'
-      }}>
-        <div className="flex gap-4">
-          <span>MOVE: ARROW KEYS</span>
-          <span>PUNCH: A / W</span>
-          <span>KICK: S / E</span>
-          <span>BLOCK: Q</span>
-        </div>
-        <div className="flex gap-4 text-yellow-300">
-          <span>PARRY: SPACE (WHILE STUNNED, 50% METER)</span>
-          <span>SPECTACLE MODE: DOWN + SPACE (100% METER)</span>
-          <span>SWITCH STYLE: SHIFT</span>
-        </div>
-      </div>
-      
-      {/* Spectacle Ready Indicator */}
-      {player.meter >= 100 && !player.spectacleMode && (
-        <div className="absolute bottom-20 left-1/2 transform -translate-x-1/2 animate-bounce">
-          <div className="text-green-400 text-lg font-black bg-black/80 px-3 py-1 border border-green-500 rounded" style={{ fontFamily: 'Teko, sans-serif' }}>
-             ★ SPECTACLE MODE READY: DOWN + SPACE ★
-          </div>
-        </div>
-      )}
-      {/* Special Move Hint */}
-      <div className="absolute bottom-16 left-1/2 transform -translate-x-1/2 text-yellow-300 text-xs bg-black bg-opacity-80 px-4 py-2 rounded border border-yellow-600" style={{
-        fontFamily: 'Teko, sans-serif',
-        letterSpacing: '0.08em',
-        textShadow: '1px 1px 2px #000'
-      }}>
-        {getSpecialInstructions(player.id)}
-      </div>
       </div>
       {/* Close game world container */}
+
+      {/* Control help: fixed to the viewport, not the camera-translated game world, so it is never cut off */}
+      <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 z-40 flex flex-col items-center gap-1 w-max max-w-[calc(100vw-1rem)]">
+        {/* Spectacle Ready Indicator */}
+        {player.meter >= 100 && !player.spectacleMode && (
+          <div className="animate-bounce">
+            <div className="text-green-400 text-lg font-black bg-black/80 px-3 py-1 border border-green-500 rounded" style={{ fontFamily: 'Teko, sans-serif' }}>
+               ★ SPECTACLE MODE READY: DOWN + SPACE ★
+            </div>
+          </div>
+        )}
+        {/* Special Move Hint */}
+        <div className="text-yellow-300 text-xs bg-black bg-opacity-80 px-4 py-2 rounded border border-yellow-600 text-center" style={{
+          fontFamily: 'Teko, sans-serif',
+          letterSpacing: '0.08em',
+          textShadow: '1px 1px 2px #000'
+        }}>
+          {getSpecialInstructions(player.id)}
+        </div>
+        {/* Controls Hint */}
+        <div className="text-white text-xs bg-black bg-opacity-80 px-4 py-2 rounded border border-yellow-600 flex flex-col items-center gap-1" style={{
+          fontFamily: 'Teko, sans-serif',
+          letterSpacing: '0.1em',
+          textShadow: '1px 1px 2px #000'
+        }}>
+          <div className="flex flex-wrap justify-center gap-x-4">
+            <span>MOVE: ARROW KEYS</span>
+            <span>PUNCH: A / W</span>
+            <span>KICK: S / E</span>
+            <span>BLOCK: Q</span>
+            <span>THROW: Q + A (CLOSE)</span>
+            <span>RUN: SHIFT</span>
+          </div>
+          <div className="flex flex-wrap justify-center gap-x-4 text-yellow-300">
+            <span>PARRY: SPACE (WHILE STUNNED, 50% METER)</span>
+            <span>SPECTACLE MODE: DOWN + SPACE (100% METER)</span>
+            <span>SWITCH STYLE: V</span>
+          </div>
+        </div>
+      </div>
 
       {/* Fatality Overlay - positioned relative to viewport, NOT game world */}
       {fatalityVictim && fatalityAttackerRef.current && (() => {

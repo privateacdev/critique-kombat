@@ -86,6 +86,18 @@ export const LOSE_SCENARIOS: Record<string, Scenario> = {
       { speaker: 'Maoist', text: 'I must engage in self-criticism...' },
       { speaker: 'Narrator', text: 'History has moved on without you.' }
     ]
+  },
+  debord: {
+    id: 'lose_debord',
+    title: 'THE SPECTACLE PREVAILS',
+    backgroundClass: 'bg-black',
+    actors: [
+      { characterId: 'debord', position: 'center', action: 'DEFEAT', direction: 1 }
+    ],
+    dialogue: [
+      { speaker: 'Guy Debord', text: 'I have become an image of myself.' },
+      { speaker: 'Narrator', text: 'The spectacle has absorbed its critic.' }
+    ]
   }
 };
 

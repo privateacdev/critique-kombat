@@ -58,12 +58,13 @@ export default function StatBar({
 
       {/* Health Bar */}
       <div className={`flex ${healthBarDirection} items-center gap-2 w-full`}>
-        <div className="flex-1 h-8 bg-black border-4 border-stone-600 relative overflow-hidden" style={{ boxShadow: '0 0 10px rgba(0,0,0,0.8)' }}>
+        <div className="flex-1 h-8 bg-black border-4 border-stone-600 relative overflow-hidden flex" style={{ boxShadow: '0 0 10px rgba(0,0,0,0.8)' }}>
+          {/* The right-hand bar is anchored to the right edge so it drains toward the center, mirroring the left one */}
           <div
             className="h-full bg-gradient-to-r from-green-500 to-green-700 transition-all duration-200"
             style={{
               width: `${healthPercent}%`,
-              transformOrigin: side === 'left' ? 'left' : 'right',
+              marginLeft: side === 'right' ? 'auto' : undefined,
               boxShadow: 'inset 0 2px 4px rgba(255,255,255,0.3)'
             }}
           />
