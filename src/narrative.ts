@@ -20,21 +20,21 @@ export interface Scenario {
   propName?: string;
 }
 
-export const ROUND_START_TEXT = ['THESIS...', 'ANTITHESIS...', 'SYNTHESIZE!'];
+export const ROUND_START_TEXT = ['NE', 'TRAVAILLEZ', 'JAMAIS!'];
 
 export const ENDING_SCENARIO: Scenario = {
   id: 'ending_sequence',
-  title: 'THE FINAL DETOURNEMENT',
+  title: 'THE REAL SPLIT',
   backgroundClass: 'bg-black',
   actors: [
     { characterId: 'debord', position: 'center', action: 'IDLE', direction: 1 }
   ],
   dialogue: [
-    { speaker: 'Guy Debord', text: 'You have destroyed the Spectacle...' },
+    { speaker: 'DEBORD', text: 'You have beaten everyone. That makes you the organization.' },
     { speaker: 'The Winner', text: 'So I am finally free?' },
-    { speaker: 'Guy Debord', text: 'No. You are just a high score.' },
-    { speaker: 'Guy Debord', text: 'The game is the ultimate commodity.' },
-    { speaker: 'Narrator', text: 'INSERT COIN TO RESTART CAPITALISM.' }
+    { speaker: 'DEBORD', text: 'No. You are just a high score.' },
+    { speaker: 'DEBORD', text: 'The SI dissolved itself in 1972 to avoid this. I suggest you do the same.' },
+    { speaker: 'NARRATOR', text: 'ENTER YOUR INITIALS. THEY WILL BE RECUPERATED.' }
   ]
 };
 
@@ -47,56 +47,56 @@ export const LOSE_SCENARIOS: Record<string, Scenario> = {
       { characterId: 'khayati', position: 'center', action: 'DEFEAT_SELLOUT', direction: 1 }
     ],
     dialogue: [
-      { speaker: 'Mustapha Khayati', text: 'I have decided to accept the position at the advertising agency.' },
-      { speaker: 'Narrator', text: 'The revolution has been commodified. You are now a brand.' }
+      { speaker: 'KHAYATI', text: 'The agency loved the pamphlet. They want the same tone, but for a yoghurt.' },
+      { speaker: 'NARRATOR', text: 'LIVE WITHOUT DEAD TIME. NOW IN STRAWBERRY.' }
     ]
   },
   bureaucrat: {
     id: 'lose_bureaucrat',
-    title: 'EARLY RETIREMENT',
+    title: 'AIRBRUSHED',
     backgroundClass: 'bg-black',
     actors: [
       { characterId: 'bureaucrat', position: 'center', action: 'DEFEAT', direction: 1 }
     ],
     dialogue: [
-      { speaker: 'The Bureaucrat', text: 'My pension... it\'s gone!' },
-      { speaker: 'Narrator', text: 'Inefficiency has been purged.' }
+      { speaker: 'BUREAUCRAT', text: 'There must be an error. I was in the photograph this morning.' },
+      { speaker: 'NARRATOR', text: 'THE PHOTOGRAPH NOW SHOWS A POTTED PLANT. THE PLANT HAS BEEN PROMOTED.' }
     ]
   },
   professor: {
     id: 'lose_professor',
-    title: 'DENIED TENURE',
+    title: 'THE FINDINGS',
     backgroundClass: 'bg-black',
     actors: [
       { characterId: 'professor', position: 'center', action: 'DEFEAT', direction: 1 }
     ],
     dialogue: [
-      { speaker: 'Professor', text: 'But my h-index was rising!' },
-      { speaker: 'Narrator', text: 'You have been replaced by an AI chatbot.' }
+      { speaker: 'PROFESSOR', text: 'This is extremely interesting. May I ask how hitting me made you feel?' },
+      { speaker: 'NARRATOR', text: 'THE STUDY WAS NEVER PUBLISHED. THE SAMPLE HAD LEFT THE BUILDING.' }
     ]
   },
   maoist: {
     id: 'lose_maoist',
-    title: 'COUNTER-REVOLUTIONARY',
+    title: 'SELF-CRITICISM',
     backgroundClass: 'bg-black',
     actors: [
       { characterId: 'maoist', position: 'center', action: 'DEFEAT', direction: 1 }
     ],
     dialogue: [
-      { speaker: 'Maoist', text: 'I must engage in self-criticism...' },
-      { speaker: 'Narrator', text: 'History has moved on without you.' }
+      { speaker: 'MAOIST', text: 'I lost because of my class origins. Also my footwork. Mainly my origins.' },
+      { speaker: 'NARRATOR', text: 'BY 1977 HE WAS A NEW PHILOSOPHER, ON TELEVISION, EXPLAINING THE GULAG.' }
     ]
   },
   debord: {
     id: 'lose_debord',
-    title: 'THE SPECTACLE PREVAILS',
+    title: 'NATIONAL TREASURE',
     backgroundClass: 'bg-black',
     actors: [
       { characterId: 'debord', position: 'center', action: 'DEFEAT', direction: 1 }
     ],
     dialogue: [
-      { speaker: 'Guy Debord', text: 'I have become an image of myself.' },
-      { speaker: 'Narrator', text: 'The spectacle has absorbed its critic.' }
+      { speaker: 'DEBORD', text: 'Do what you like with the body. Only keep my papers out of the national library.' },
+      { speaker: 'NARRATOR', text: 'IN 2009 THE FRENCH STATE DECLARED HIS ARCHIVE A NATIONAL TREASURE.' }
     ]
   }
 };
@@ -105,31 +105,31 @@ export const SCENARIOS: Record<string, Scenario> = {
   // KHAYATI VS X
   khayati_vs_bureaucrat: {
     id: 'khayati_vs_bureaucrat',
-    title: 'THE PARKING LOT CONFRONTATION',
+    title: 'THE FACTORY GATE',
     backgroundClass: 'bg-slate-800',
     actors: [
       { characterId: 'khayati', position: 'left', action: 'IDLE', direction: 1 },
       { characterId: 'bureaucrat', position: 'right', action: 'ATTACK_RP', direction: -1 }
     ],
     dialogue: [
-      { speaker: 'Bureaucrat', text: 'Halt! Your occupation lacks the proper form 27B/6. Revolt denied.' },
-      { speaker: 'Khayati', text: 'Your paperwork is a police cordon. I file nothing but communiqués.' },
-      { speaker: 'Bureaucrat', text: 'Then I stamp you “RECUPERATED”. Prepare to be audited by force!' }
+      { speaker: 'BUREAUCRAT', text: "The gates are locked for the workers' safety. They are inside, being represented." },
+      { speaker: 'KHAYATI', text: 'We came to talk to them. Not to the man who answers for them.' },
+      { speaker: 'BUREAUCRAT', text: 'Put your solidarity in writing. The Party will pass on a summary.' }
     ]
   },
   khayati_vs_professor: {
     id: 'khayati_vs_professor',
-    title: 'THE TENURE REVIEW',
+    title: 'THE INAUGURAL LECTURE',
     backgroundClass: 'bg-stone-900',
     actors: [
       { characterId: 'khayati', position: 'left', action: 'IDLE', direction: 1 },
       { characterId: 'professor', position: 'right', action: 'IDLE', direction: -1 }
     ],
     dialogue: [
-      { speaker: 'Professor', text: 'Your thesis lacks citations. Specifically, citations of... ME.' },
-      { speaker: 'Khayati', text: 'I do not cite history. I make it.' },
-      { speaker: 'Professor', text: 'Then you shall fail. The university is a fortress of thought!' },
-      { speaker: 'Khayati', text: 'Then I will burn it down.' }
+      { speaker: 'PROFESSOR', text: 'I am surveying rebellious youth. Would you say you are very rebellious, or fairly?' },
+      { speaker: 'KHAYATI', text: 'Put me down as "other". I brought something for your first lecture.' },
+      { speaker: 'PROFESSOR', text: 'Tomatoes. I see. And would you describe them as symbolic?' },
+      { speaker: 'KHAYATI', text: 'No. Ripe.' }
     ]
   },
   khayati_vs_maoist: {
@@ -141,123 +141,130 @@ export const SCENARIOS: Record<string, Scenario> = {
       { characterId: 'maoist', position: 'right', action: 'ATTACK_RP', direction: -1 }
     ],
     dialogue: [
-      { speaker: 'Maoist', text: 'Comrade! Why do you not wear the uniform? The Party requires uniformity!' },
-      { speaker: 'Khayati', text: 'I am not a Marxist. I am a revolutionary.' },
-      { speaker: 'Maoist', text: 'Deviationist! Revisionist! Paper Tiger! I will critique you physically!' }
+      { speaker: 'MAOIST', text: 'I have left the university to serve the people. I start at the factory on Monday.' },
+      { speaker: 'KHAYATI', text: 'Never work. It has been on a wall in the rue de Seine since 1953.' },
+      { speaker: 'MAOIST', text: 'Hedonist! The Chairman swam the Yangtze at seventy-two!' },
+      { speaker: 'KHAYATI', text: 'And you cannot cross the Seine without a line from Peking.' }
     ]
   },
   khayati_vs_debord: {
     id: 'khayati_vs_debord',
-    title: 'THE CINEMA',
+    title: 'THE RESIGNATION',
     backgroundClass: 'bg-black',
     actors: [
       { characterId: 'khayati', position: 'left', action: 'IDLE', direction: 1 },
       { characterId: 'debord', position: 'center', action: 'IDLE', direction: -1 }
     ],
     dialogue: [
-      { speaker: 'Guy Debord', text: 'Everything that was directly lived has moved away into a representation.' },
-      { speaker: 'Khayati', text: 'Guy? Is that you? I thought you were dead.' },
-      { speaker: 'Guy Debord', text: 'I am not dead. I have merely become an image. Defeat yourself to defeat me.' },
-      { speaker: 'Khayati', text: 'I will destroy the projector!' }
+      { speaker: 'DEBORD', text: 'Your resignation was accepted in 1969. You will find the door has not moved.' },
+      { speaker: 'KHAYATI', text: 'Guy? I thought you were dead.' },
+      { speaker: 'DEBORD', text: 'Since 1994. It has not affected my correspondence.' },
+      { speaker: 'KHAYATI', text: 'Then put this in writing.' }
     ]
   },
 
   // BUREAUCRAT VS X
   bureaucrat_vs_khayati: {
     id: 'bureaucrat_vs_khayati',
-    title: 'THE DISCIPLINARY HEARING',
+    title: 'THE AUDIT',
     backgroundClass: 'bg-slate-800',
     actors: [
       { characterId: 'bureaucrat', position: 'left', action: 'IDLE', direction: 1 },
       { characterId: 'khayati', position: 'right', action: 'IDLE', direction: -1 }
     ],
     dialogue: [
-      { speaker: 'The Bureaucrat', text: 'Mr. Khayati, your behavior in the parking lot was... irregular.' },
-      { speaker: 'Khayati', text: 'I do not recognize your authority!' },
-      { speaker: 'The Bureaucrat', text: 'Then I must enforce compliance through heavy grappling.' }
+      { speaker: 'BUREAUCRAT', text: 'Comrade Khayati. The union accounts show 10,000 pamphlets and no minutes.' },
+      { speaker: 'KHAYATI', text: 'The minutes are in the pamphlet. You are in them.' },
+      { speaker: 'BUREAUCRAT', text: 'Then I move we proceed to heavy grappling. Seconded. Passed.' }
     ]
   },
   bureaucrat_vs_professor: {
     id: 'bureaucrat_vs_professor',
-    title: 'BUDGET CUTS',
+    title: 'CULTURAL POLICY',
     backgroundClass: 'bg-stone-800',
     actors: [
       { characterId: 'bureaucrat', position: 'left', action: 'IDLE', direction: 1 },
       { characterId: 'professor', position: 'right', action: 'IDLE', direction: -1 }
     ],
     dialogue: [
-      { speaker: 'The Bureaucrat', text: 'Professor, your department is underperforming. We are cutting your funding.' },
-      { speaker: 'Professor', text: 'Preposterous! My citations are in the 99th percentile!' },
-      { speaker: 'The Bureaucrat', text: 'Citations do not equal revenue. Prepare for restructuring.' }
+      { speaker: 'BUREAUCRAT', text: 'The Central Committee has read your study of the working class. We have corrections.' },
+      { speaker: 'PROFESSOR', text: 'It is based on four hundred interviews with workers.' },
+      { speaker: 'BUREAUCRAT', text: 'It is based on interviews? That is the first error. Next time, ask us what they think.' }
     ]
   },
   bureaucrat_vs_maoist: {
     id: 'bureaucrat_vs_maoist',
-    title: 'PERMIT APPLICATION',
+    title: 'TWO LINES',
     backgroundClass: 'bg-slate-700',
     actors: [
       { characterId: 'bureaucrat', position: 'left', action: 'IDLE', direction: 1 },
       { characterId: 'maoist', position: 'right', action: 'ATTACK_RP', direction: -1 }
     ],
     dialogue: [
-      { speaker: 'Maoist', text: 'I demand an uprising permit!' },
-      { speaker: 'The Bureaucrat', text: 'Denied. And here is a denial stamp to the face.' }
+      { speaker: 'MAOIST', text: 'Moscow has betrayed the revolution! Only Peking is correct!' },
+      { speaker: 'BUREAUCRAT', text: 'Young man, I was correct about Moscow before you could read.' },
+      { speaker: 'MAOIST', text: 'The East wind prevails over the West wind!' },
+      { speaker: 'BUREAUCRAT', text: 'Then shut the window. We are in a meeting.' }
     ]
   },
   bureaucrat_vs_debord: {
     id: 'bureaucrat_vs_debord',
-    title: 'PAPERWORK IN TRIPLICATE',
+    title: 'BY TELEGRAM',
     backgroundClass: 'bg-black',
     actors: [
       { characterId: 'bureaucrat', position: 'left', action: 'IDLE', direction: 1 },
       { characterId: 'debord', position: 'center', action: 'IDLE', direction: -1 }
     ],
     dialogue: [
-      { speaker: 'Guy Debord', text: 'Your paperwork is pure spectacle.' },
-      { speaker: 'The Bureaucrat', text: 'It is also mandatory.' }
+      { speaker: 'DEBORD', text: 'We sent your Politburo a telegram in May. "Shake in your shoes, bureaucrats."' },
+      { speaker: 'BUREAUCRAT', text: 'It was received, stamped, and filed under "Youth, Miscellaneous".' },
+      { speaker: 'DEBORD', text: 'It also said what you would be hanged with.' },
+      { speaker: 'BUREAUCRAT', text: 'That part we forwarded to the capitalists. They filed it too.' }
     ]
   },
 
   // PROFESSOR VS X
   professor_vs_khayati: {
     id: 'professor_vs_khayati',
-    title: 'CITATION WAR',
+    title: 'OFFICE HOURS',
     backgroundClass: 'bg-stone-900',
     actors: [
       { characterId: 'professor', position: 'left', action: 'IDLE', direction: 1 },
       { characterId: 'khayati', position: 'right', action: 'IDLE', direction: -1 }
     ],
     dialogue: [
-      { speaker: 'Professor', text: 'Your citations of Debord are outdated.' },
-      { speaker: 'Khayati', text: 'I am not a footnote. I am a rupture.' },
-      { speaker: 'Professor', text: 'Then you will be revised.' }
+      { speaker: 'PROFESSOR', text: 'Mr. Khayati, you have not attended one lecture this year.' },
+      { speaker: 'KHAYATI', text: 'I attended your first. You may remember the tomatoes.' },
+      { speaker: 'PROFESSOR', text: 'I recorded them as a non-response.' }
     ]
   },
   professor_vs_bureaucrat: {
     id: 'professor_vs_bureaucrat',
-    title: 'BUDGET NEGOTIATIONS',
+    title: 'QUESTION ONE',
     backgroundClass: 'bg-slate-800',
     actors: [
       { characterId: 'professor', position: 'left', action: 'IDLE', direction: 1 },
       { characterId: 'bureaucrat', position: 'right', action: 'IDLE', direction: -1 }
     ],
     dialogue: [
-      { speaker: 'Professor', text: 'You cannot cut my program!' },
-      { speaker: 'The Bureaucrat', text: 'I can and I will.' },
-      { speaker: 'Professor', text: 'Then prepare to be peer reviewed.' }
+      { speaker: 'PROFESSOR', text: 'Question one. Does the Party represent the workers: always, often, or sometimes?' },
+      { speaker: 'BUREAUCRAT', text: 'There is no "sometimes" in the Party programme.' },
+      { speaker: 'PROFESSOR', text: 'I shall put you down as "does not know".' }
     ]
   },
   professor_vs_maoist: {
     id: 'professor_vs_maoist',
-    title: 'THE CULTURAL REVOLUTION',
+    title: 'THE SEMINAR, OCCUPIED',
     backgroundClass: 'bg-green-900',
     actors: [
       { characterId: 'professor', position: 'left', action: 'IDLE', direction: 1 },
       { characterId: 'maoist', position: 'right', action: 'IDLE', direction: -1 }
     ],
     dialogue: [
-      { speaker: 'Maoist', text: 'Theory without practice is revisionism!' },
-      { speaker: 'Professor', text: 'Practice without theory is barbarism.' }
+      { speaker: 'MAOIST', text: 'No investigation, no right to speak!' },
+      { speaker: 'PROFESSOR', text: 'I quite agree. I have a grant for exactly that.' },
+      { speaker: 'MAOIST', text: 'The investigation is of YOU. Put on the paper hat.' },
+      { speaker: 'PROFESSOR', text: 'May I keep it afterwards? For the departmental archive.' }
     ]
   },
   professor_vs_debord: {
@@ -269,8 +276,10 @@ export const SCENARIOS: Record<string, Scenario> = {
       { characterId: 'debord', position: 'center', action: 'IDLE', direction: -1 }
     ],
     dialogue: [
-      { speaker: 'Professor', text: 'Guy, your work lacks peer review.' },
-      { speaker: 'Guy Debord', text: 'Your peer review lacks revolution.' }
+      { speaker: 'PROFESSOR', text: 'We are convening a colloquium on situationism. Would you give the keynote?' },
+      { speaker: 'DEBORD', text: 'There is no such thing as situationism. The word was devised by people like you.' },
+      { speaker: 'PROFESSOR', text: 'Marvellous. May I use that as the title?' },
+      { speaker: 'DEBORD', text: 'No.' }
     ]
   },
 
@@ -284,23 +293,25 @@ export const SCENARIOS: Record<string, Scenario> = {
       { characterId: 'khayati', position: 'right', action: 'IDLE', direction: -1 }
     ],
     dialogue: [
-      { speaker: 'Maoist', text: 'You must align with the Party line!' },
-      { speaker: 'Khayati', text: 'I align with the proletariat.' },
-      { speaker: 'Maoist', text: 'Then prove it in combat.' }
+      { speaker: 'MAOIST', text: 'Comrade Khayati. The cell has read your pamphlet and prepared a criticism of it.' },
+      { speaker: 'KHAYATI', text: 'How long is it?' },
+      { speaker: 'MAOIST', text: 'Longer than the pamphlet. Sit down. We begin with your class origins.' },
+      { speaker: 'KHAYATI', text: "Begin with yours. I have seen your father's apartment." }
     ]
   },
   maoist_vs_bureaucrat: {
     id: 'maoist_vs_bureaucrat',
-    title: 'SMASH THE STATE',
+    title: 'THE PARLIAMENTARY ROAD',
     backgroundClass: 'bg-slate-800',
     actors: [
       { characterId: 'maoist', position: 'left', action: 'IDLE', direction: 1 },
       { characterId: 'bureaucrat', position: 'right', action: 'IDLE', direction: -1 }
     ],
     dialogue: [
-      { speaker: 'Maoist', text: 'The state must be smashed!' },
-      { speaker: 'The Bureaucrat', text: 'I am the state. And I am quite solid.' },
-      { speaker: 'Maoist', text: 'Then I will use my head!' }
+      { speaker: 'MAOIST', text: "You have taken the parliamentary road! Khrushchev's road!" },
+      { speaker: 'BUREAUCRAT', text: 'It has a canteen. What does your road have?' },
+      { speaker: 'MAOIST', text: 'The correct line!' },
+      { speaker: 'BUREAUCRAT', text: 'We had that one in 1952. You may have it secondhand.' }
     ]
   },
   maoist_vs_professor: {
@@ -312,23 +323,84 @@ export const SCENARIOS: Record<string, Scenario> = {
       { characterId: 'professor', position: 'right', action: 'IDLE', direction: -1 }
     ],
     dialogue: [
-      { speaker: 'Maoist', text: 'Intellectuals must be sent to the countryside!' },
-      { speaker: 'Professor', text: 'But there are no coffee shops there!' },
-      { speaker: 'Maoist', text: 'Exactly! Only labor!' }
+      { speaker: 'MAOIST', text: 'Professor, you will be sent to the countryside to learn from the peasants.' },
+      { speaker: 'PROFESSOR', text: 'Which countryside? I have a house in the Luberon.' },
+      { speaker: 'MAOIST', text: 'Then the peasants have been learning from YOU. Self-criticism. Now.' },
+      { speaker: 'PROFESSOR', text: 'Could it wait for my sabbatical?' }
     ]
   },
   maoist_vs_debord: {
     id: 'maoist_vs_debord',
-    title: 'FALSE IDOLS',
+    title: 'NO CHAIRMAN',
     backgroundClass: 'bg-black',
     actors: [
       { characterId: 'maoist', position: 'left', action: 'IDLE', direction: 1 },
       { characterId: 'debord', position: 'center', action: 'IDLE', direction: -1 }
     ],
     dialogue: [
-      { speaker: 'Maoist', text: 'You are not Chairman Mao!' },
-      { speaker: 'Guy Debord', text: 'I am nothing. I am the reflection of your own desire for leadership.' },
-      { speaker: 'Maoist', text: 'Confusing! Attack!' }
+      { speaker: 'MAOIST', text: 'Who is your Chairman? Whose thought do you study?' },
+      { speaker: 'DEBORD', text: 'We had no chairman. I expelled everyone who looked likely.' },
+      { speaker: 'MAOIST', text: 'Confusing! Attack!' }
+    ]
+  },
+
+  // DEBORD VS X
+  debord_vs_khayati: {
+    id: 'debord_vs_khayati',
+    title: 'THE LETTER',
+    backgroundClass: 'bg-black',
+    actors: [
+      { characterId: 'debord', position: 'left', action: 'IDLE', direction: 1 },
+      { characterId: 'khayati', position: 'right', action: 'IDLE', direction: -1 }
+    ],
+    dialogue: [
+      { speaker: 'DEBORD', text: 'Mustapha. You resigned. I had the letter half written, and you spoiled it.' },
+      { speaker: 'KHAYATI', text: 'Send it anyway. You always do.' },
+      { speaker: 'DEBORD', text: 'I shall. Consider this the postage.' }
+    ]
+  },
+  debord_vs_bureaucrat: {
+    id: 'debord_vs_bureaucrat',
+    title: 'MEMBERSHIP',
+    backgroundClass: 'bg-slate-800',
+    actors: [
+      { characterId: 'debord', position: 'left', action: 'IDLE', direction: 1 },
+      { characterId: 'bureaucrat', position: 'right', action: 'IDLE', direction: -1 }
+    ],
+    dialogue: [
+      { speaker: 'BUREAUCRAT', text: 'Comrade Debord. How many members has your International at present?' },
+      { speaker: 'DEBORD', text: 'It varies with the post.' },
+      { speaker: 'BUREAUCRAT', text: 'Ours would fill a stadium.' },
+      { speaker: 'DEBORD', text: 'Then I have a great many letters to write.' }
+    ]
+  },
+  debord_vs_professor: {
+    id: 'debord_vs_professor',
+    title: 'THE INTERVIEW',
+    backgroundClass: 'bg-stone-900',
+    actors: [
+      { characterId: 'debord', position: 'left', action: 'IDLE', direction: 1 },
+      { characterId: 'professor', position: 'right', action: 'IDLE', direction: -1 }
+    ],
+    dialogue: [
+      { speaker: 'PROFESSOR', text: 'Mr. Debord, a few questions for my research on avant-gardes.' },
+      { speaker: 'DEBORD', text: 'I do not give interviews.' },
+      { speaker: 'PROFESSOR', text: 'Then how shall I know what you think?' },
+      { speaker: 'DEBORD', text: 'It was published. You were meant to be insulted by it directly.' }
+    ]
+  },
+  debord_vs_maoist: {
+    id: 'debord_vs_maoist',
+    title: 'THE PRO-CHINESE',
+    backgroundClass: 'bg-green-900',
+    actors: [
+      { characterId: 'debord', position: 'left', action: 'IDLE', direction: 1 },
+      { characterId: 'maoist', position: 'right', action: 'IDLE', direction: -1 }
+    ],
+    dialogue: [
+      { speaker: 'MAOIST', text: 'Dare to struggle, dare to win!' },
+      { speaker: 'DEBORD', text: 'You have dared neither. You have joined.' },
+      { speaker: 'MAOIST', text: 'Confusing! Attack!' }
     ]
   }
 };

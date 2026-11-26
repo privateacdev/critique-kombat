@@ -24,14 +24,25 @@ const VS: Record<string, string> = {
 
 export const ROSTER_IDS = ['khayati', 'bureaucrat', 'professor', 'maoist', 'debord'] as const;
 
+// Display text that replaces what CHARACTER_DATA (src/assets.ts) carries.
+// Names, the Maoist archetype, and the Professor and Debord meters stay as they are.
+const OVERRIDES: Record<string, Partial<{ name: string; archetype: string; meter: string; combo: string[] }>> = {
+  khayati: { meter: 'Union Funds', combo: ['ELECTED', 'FUNDS SPENT', '10,000 COPIES', 'SCANDAL', 'UNEF DISSOLVED'] },
+  bureaucrat: { archetype: 'Ends Strikes', meter: 'Party Dues', combo: ['TABLED', 'SECONDED', 'UNANIMOUS', 'LIQUIDATED', 'REHABILITATED'] },
+  professor: { archetype: 'Participant Observer', combo: ['SAMPLED', 'CODED', 'FOOTNOTED', 'ANTHOLOGIZED', 'EMERITUS'] },
+  maoist: { meter: 'Correct Line', combo: ['QUOTED', 'CRITICIZED', 'CAPPED', 'SENT DOWN', 'ONE INTO TWO'] },
+  debord: { archetype: 'Never Worked', combo: ['NOTED', 'DENOUNCED', 'SUMMONED', 'EXCLUDED', 'NEVER REPLIED'] },
+};
+
 export const ROSTER: Record<string, RosterEntry> = Object.fromEntries(ROSTER_IDS.map(id => {
   const d = CHARACTER_DATA[id];
+  const o = OVERRIDES[id] ?? {};
   return [id, {
-    id, name: d.name, archetype: d.archetype,
+    id, name: o.name ?? d.name, archetype: o.archetype ?? d.archetype,
     mug: d.portrait ?? '/assets/mugshots/questionmark.png',
     versus: VS[id],
-    combo: d.comboTitles ?? [],
-    meter: d.meterName,
+    combo: o.combo ?? d.comboTitles ?? [],
+    meter: o.meter ?? d.meterName,
   }];
 }));
 
@@ -48,10 +59,10 @@ export function ladderFor(player: string): string[] {
 
 export function scenarioFor(p: string, e: string): Scenario {
   return SCENARIOS[`${p}_vs_${e}`] ?? {
-    id: `${p}_vs_${e}`, title: 'THE CHALLENGE', backgroundClass: '', actors: [],
+    id: `${p}_vs_${e}`, title: 'UNSCHEDULED MEETING', backgroundClass: '', actors: [],
     dialogue: [
-      { speaker: ROSTER[p]?.name ?? p, text: 'Let us settle this.' },
-      { speaker: ROSTER[e]?.name ?? e, text: 'Prove your critique.' },
+      { speaker: ROSTER[p]?.name ?? p, text: "This was not on anyone's agenda." },
+      { speaker: ROSTER[e]?.name ?? e, text: 'Good. Nothing on the agenda ever happens.' },
     ],
   };
 }
@@ -74,9 +85,9 @@ export const UI = {
   vs: 'VS',
   stage: (n: number, of: number) => `STAGE ${n} OF ${of}`,
   bonusTitle: 'BONUS STAGE',
-  bonusHint: 'DESTROY THE COMMODITY',
+  bonusHint: 'SMASH THE COMMODITY',
   continueQ: 'CONTINUE?',
-  gameOver: 'GAME OVER',
+  gameOver: 'BACK TO WORK',
   paused: 'PAUSED',
   pauseHelp: 'ENTER RESUME   BACKSPACE QUIT',
   moveList: 'MOVES',
@@ -91,23 +102,23 @@ export function matchTexts(playerId: string): MatchTexts {
     roundCalls: ['ROUND 1', 'ROUND 2', 'FINAL ROUND'],
     fight: 'FIGHT!',
     ko: 'K.O.',
-    timeUp: 'TIME',
-    draw: 'DRAW',
-    finish: 'FINISH HIM',
+    timeUp: 'DEAD TIME',
+    draw: 'REAL SPLIT',
+    finish: 'EXCLUDE HIM!',
     finisherDone: '',
     wins: (n: string) => `${n} WINS`,
     perfect: 'FLAWLESS',
     comboTitles: ROSTER[playerId]?.combo ?? [],
-    bonusDone: 'DEMYSTIFIED',
-    bonusFail: 'TIME',
+    bonusDone: "NOW IT'S FREE",
+    bonusFail: 'DEAD TIME',
   };
 }
 
 export interface FinisherText { critique: string; final: string; prop?: string }
 export const FINISHERS: Record<string, FinisherText> = {
-  khayati: { critique: 'THE STUDENT IS THE MOST UNIVERSALLY DESPISED CREATURE IN FRANCE.', final: 'IMPOVERISHED BY STUDENT LIFE', prop: '/assets/liukang/sprites/special/book-sprites.png' },
-  bureaucrat: { critique: 'ALL FORMS ARE REQUISITE. ALL PROCEDURES MUST BE FOLLOWED.', final: 'PROCESSED', prop: '/assets/props/finalities/bureaucrat-finality-paperwork.png' },
-  professor: { critique: 'YOUR METHODOLOGY IS FLAWED. YOUR CITATIONS ARE INSUFFICIENT.', final: 'FAILED TO PUBLISH', prop: '/assets/props/finalities/professor-finality-paper.png' },
-  maoist: { critique: 'THE PARTY LINE IS ABSOLUTE. SELF-CRITICISM IS INSUFFICIENT.', final: 'RE-EDUCATED', prop: '/assets/props/finalities/little-red-book.png' },
-  debord: { critique: 'ALL THAT ONCE WAS DIRECTLY LIVED HAS BECOME MERE REPRESENTATION.', final: 'CONSUMED BY THE SPECTACLE', prop: '/assets/props/finalities/film-strip-finality.png' },
+  khayati: { critique: 'THE COURT FINDS THE AUTHORS CYNICAL, ARROGANT, AND BARELY ADULT. THE AUTHORS THANK THE COURT AND REPRINT THE VERDICT.', final: 'A MODEST REMEDY', prop: '/assets/liukang/sprites/special/book-sprites.png' },
+  bureaucrat: { critique: "THE COMRADE'S DEATH WAS NOT ON THE AGENDA. IT IS MOVED TO ANY OTHER BUSINESS. IN FAVOUR? UNANIMOUS. THE COMRADE ABSTAINS.", final: 'UNANIMOUS', prop: '/assets/props/finalities/bureaucrat-finality-paperwork.png' },
+  professor: { critique: 'QUESTION 1: ON A SCALE OF 1 TO 5, HOW ALIENATED ARE YOU? QUESTION 2: AND NOW? PLEASE ANSWER IN BLOCK CAPITALS.', final: 'N = 0', prop: '/assets/props/finalities/professor-finality-paper.png' },
+  maoist: { critique: 'ONE DIVIDES INTO TWO. THE CELL HAS NOW DIVIDED YOU INTO TWO. BOTH HALVES ARE REVISIONIST.', final: 'ONE INTO TWO', prop: '/assets/props/finalities/little-red-book.png' },
+  debord: { critique: 'DEAR COMRADE. THE SITUATIONIST INTERNATIONAL NO LONGER INCLUDES YOU. DO NOT REPLY. YOUR REPLY HAS BEEN PUBLISHED AS EVIDENCE.', final: 'EXCLUDED', prop: '/assets/props/finalities/film-strip-finality.png' },
 };
