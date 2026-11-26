@@ -57,3 +57,11 @@ export const getStyleModifiers = (fighter: FighterState) => {
 
   return mods;
 };
+
+// True for every action that swings at the opponent (normals, specials, uppercut, sweep, throw).
+export const isAttackAction = (action: string): boolean =>
+  action.includes('ATTACK') ||
+  action.includes('SPECIAL') ||
+  action === 'UPPERCUT' ||
+  action === 'SWEEP' ||
+  action === 'THROW';

@@ -10,8 +10,8 @@ import audioManager, { initializeAudio } from './audioManager';
 import { useGameLoop } from './hooks/useGameLoop';
 import { updateAI, getInitialAIContext, type AIContext } from './services/aiService';
 import type { FighterState } from './types';
-import { getStyleModifiers } from './utils';
-import { HURTBOX_SIZES, checkHitboxCollision, isInActiveFrames, resolvePushCollision } from './physics';
+import { getStyleModifiers, isAttackAction } from './utils';
+import { HURTBOX_SIZES, THROW_RANGE, checkHitboxCollision, isInActiveFrames, resolvePushWithBounds } from './physics';
 
 // Randomly select a stage
 const STAGE_LIST = Object.values(STAGES);
@@ -47,6 +47,7 @@ const COMBO_TEXT_MAP: Record<number, string> = {
   10: "DEVASTATING!",
   15: "LEGENDARY!"
 };
+const ARENA_MUSIC = ['arenaMusic1', 'arenaMusic2', 'arenaMusic3', 'arenaMusic4', 'arenaMusic5'];
 const STORY_BACKGROUNDS = [
   "/assets/backgrounds/versus.png",
   "/assets/backgrounds/buyin.png",
@@ -54,15 +55,19 @@ const STORY_BACKGROUNDS = [
   "/assets/backgrounds/orangeportal.png"
 ];
 const CABINET_MAX_HP = 400;
-const DEBUG_LOG = true;
+const DEBUG_LOG = false;
 const dbg = (...args: unknown[]) => {
   if (!DEBUG_LOG) return;
   // Drop spammy frame logs when actors are idling/walking
-  const payload = (args[1] ?? args[0]) as any;
-  const action = payload?.action;
-  if (action && (action === 'IDLE' || action?.includes('WALK'))) return;
+  const payload = (args[1] ?? args[0]) as { action?: unknown } | null | undefined;
+  const action = typeof payload === 'object' && payload !== null ? payload.action : undefined;
+  if (typeof action === 'string' && (action === 'IDLE' || action.includes('WALK'))) return;
   console.log('[CRITIQUE]', ...args);
 };
+// A direction tap only counts toward a special / DOWN+punch move for this long.
+const INPUT_WINDOW_MS = 350;
+// A hit chain is dropped after this many frames without a new hit.
+const COMBO_WINDOW_FRAMES = 90;
 const STAGE_MAP: Record<string, string> = {
   bureaucrat: STAGES.scorpionsLair,
   professor: STAGES.scislacBusorez,
@@ -74,6 +79,32 @@ const BANNER_TEXT: Record<string, string> = {
   professor: 'Tenure Review',
   maoist: 'Sectarian Split',
   debord: 'The Spectacle'
+};
+
+const getMoveDataForAction = (fighterId: string, action: ActionType): MoveData | null => {
+  const data = CHARACTER_DATA[fighterId];
+  return data?.moves[action] || null;
+};
+const getMoveData = (fighter: FighterState): MoveData | null => getMoveDataForAction(fighter.id, fighter.action);
+const isAttacking = (fighter: FighterState): boolean => isAttackAction(fighter.action);
+// Poses a fighter holds until the round resets
+const isFinalPose = (action: ActionType): boolean => action === 'DEFEAT' || action === 'VICTORY' || action === 'DIZZY';
+
+// Losing cutscene for a defeated player; characters without their own scene get a short generic one
+const getLoseScenario = (playerId: string): Scenario => {
+  const scenario = LOSE_SCENARIOS[playerId];
+  if (scenario) return scenario;
+  const name = CHARACTER_DATA[playerId]?.name || 'Challenger';
+  return {
+    id: `lose_${playerId}`,
+    title: 'THE RECUPERATION',
+    backgroundClass: 'bg-black',
+    actors: [{ characterId: playerId, position: 'center', action: 'DEFEAT', direction: 1 }],
+    dialogue: [
+      { speaker: name, text: 'I have been recuperated.' },
+      { speaker: 'Narrator', text: 'The critique has become another commodity.' }
+    ]
+  };
 };
 
 interface BloodEffectData {
@@ -115,6 +146,7 @@ interface ComboTextData {
 interface Projectile {
   id: string;
   ownerId: string;
+  fromPlayer: boolean;
   x: number;
   y: number;
   vx: number;
@@ -163,21 +195,41 @@ function App() {
   const [cabinetHp, setCabinetHp] = useState(CABINET_MAX_HP);
   // Cabinet positioned center-left of stage for bonus stage
   const [cabinetX] = useState(1150);
-  const [pendingOpponent, setPendingOpponent] = useState<keyof typeof CHARACTER_DATA | null>(null);
   const [currentOpponentId, setCurrentOpponentId] = useState<keyof typeof CHARACTER_DATA>('bureaucrat');
   const [fatalityVictim, setFatalityVictim] = useState<string | null>(null);
-  const [hitstopFrames, setHitstopFrames] = useState(0); // Freeze game on hit
   const [screenShake, setScreenShake] = useState({ x: 0, y: 0 }); // Screen shake offset
   const fatalityActiveRef = useRef(false);
   const fatalityAttackerRef = useRef<string | null>(null); // Store attacker ID to avoid state timing issues
   const bonusHitLock = useRef<{ action: ActionType | null } | null>(null); // Prevent multi-hit per swing in bonus stage
   const rootRef = useRef<HTMLDivElement | null>(null);
+  // Source of truth for both fighters while a fight runs. Every write goes through
+  // writePlayer / writeEnemy, which update the ref first and then publish it to React state,
+  // so a tick can never overwrite a hit that was applied between two renders.
   const playerRef = useRef<FighterState | null>(null);
   const enemyRef = useRef<FighterState | null>(null);
+  const projectilesRef = useRef<Projectile[]>([]);
   const selectedPlayerRef = useRef<keyof typeof CHARACTER_DATA>('khayati');
   // Prevent multiple hits from the same attack state
   const lastHitAction = useRef<{ player: ActionType | null; enemy: ActionType | null }>({ player: null, enemy: null });
   const toastyTimers = useRef<{ text?: number; popup?: number }>({});
+  // True from the moment a KO / time-over is decided until the next round starts
+  const roundOverRef = useRef(false);
+  const hitstopRef = useRef(0); // Frames the game is frozen after a hit
+  const tickRef = useRef(0); // Frames since the fight started, for the combo window
+  const comboExpiry = useRef<{ player: number; enemy: number }>({ player: 0, enemy: 0 });
+  const matchMusicRef = useRef<string>('arenaMusic1'); // One arena track per match
+  const finishResolvedRef = useRef(false); // FINISH_HIM timer expiry handled once
+  // Bonus stage
+  const cabinetHpRef = useRef(CABINET_MAX_HP);
+  const cabinetDestroyedRef = useRef(false);
+  const bonusTimerRef = useRef<number | null>(null);
+  const pendingOpponentRef = useRef<keyof typeof CHARACTER_DATA | null>(null);
+  // Latest versions of handlers that run from timers, effects or window listeners
+  const handleTimeOverRef = useRef<() => void>(() => {});
+  const handleFatalityCompleteRef = useRef<() => void>(() => {});
+  const finishBonusStageRef = useRef<() => void>(() => {});
+  const handleKeyDownRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  const handleKeyUpRef = useRef<(e: KeyboardEvent) => void>(() => {});
 
   // Initialize audio on mount
   useEffect(() => {
@@ -242,6 +294,17 @@ function App() {
   if (!playerRef.current) playerRef.current = player;
   if (!enemyRef.current) enemyRef.current = enemy;
 
+  const writePlayer = (next: FighterState) => {
+    playerRef.current = next;
+    setPlayer(next);
+  };
+  const writeEnemy = (next: FighterState) => {
+    enemyRef.current = next;
+    setEnemy(next);
+  };
+  const modPlayer = (patch: Partial<FighterState>) => writePlayer({ ...playerRef.current!, ...patch });
+  const modEnemy = (patch: Partial<FighterState>) => writeEnemy({ ...enemyRef.current!, ...patch });
+
   const aiContextRef = useRef<AIContext>(getInitialAIContext());
   const [selectedPlayerId, setSelectedPlayerId] = useState<keyof typeof CHARACTER_DATA>('khayati');
 
@@ -260,21 +323,15 @@ function App() {
   }, [selectedPlayerId]);
 
   const handleCharSelectNav = useCallback((dir: 'left' | 'right' | 'up' | 'down') => {
-    console.log('🎯 handleCharSelectNav called', { dir, currentSelected: selectedPlayerId, roster });
     const cols = 2; // simple grid navigation
     const idx = roster.indexOf(selectedPlayerId);
-    console.log('📍 Current index:', idx);
-    if (idx === -1) {
-      console.log('⚠️ selectedPlayerId not found in roster!');
-      return;
-    }
+    if (idx === -1) return;
     let nextIdx = idx;
     if (dir === 'left') nextIdx = (idx - 1 + roster.length) % roster.length;
     if (dir === 'right') nextIdx = (idx + 1) % roster.length;
     if (dir === 'up') nextIdx = (idx - cols + roster.length) % roster.length;
     if (dir === 'down') nextIdx = (idx + cols) % roster.length;
     const nextId = roster[nextIdx] || selectedPlayerId;
-    console.log('✨ Setting selectedPlayerId to:', nextId);
     selectedPlayerRef.current = nextId;
     setSelectedPlayerId(nextId);
     audioManager.play('menuMove', { volume: 0.7 });
@@ -283,7 +340,17 @@ function App() {
   const keysPressed = useRef<Set<string>>(new Set());
   // Attack taps are captured on keydown (no repeat) and consumed once per update
   const attackTaps = useRef<Set<string>>(new Set());
-  const inputBuffer = useRef<string[]>([]);
+  // Direction taps with a timestamp, so DOWN+punch and special-move inputs expire
+  const inputBuffer = useRef<{ dir: string; t: number }[]>([]);
+  // One style toggle per V press, consumed by the next player update
+  const styleTap = useRef(false);
+
+  const clearInputs = useCallback(() => {
+    keysPressed.current.clear();
+    attackTaps.current.clear();
+    inputBuffer.current = [];
+    styleTap.current = false;
+  }, []);
 
   // Get character data
   const playerData = CHARACTER_DATA[player.id];
@@ -318,14 +385,16 @@ function App() {
   // Keep preview/player state in sync with current selection during character select
   useEffect(() => {
     if (gameState !== 'CHAR_SELECT') return;
-    setPlayer(prev => ({
-      ...prev,
+    const preview: FighterState = {
+      ...playerRef.current!,
       id: selectedPlayerId,
       action: 'IDLE',
       actionFrame: 0,
       comboCount: 0,
       roundsWon: 0
-    }));
+    };
+    playerRef.current = preview;
+    setPlayer(preview);
   }, [gameState, selectedPlayerId]);
 
   useEffect(() => {
@@ -338,10 +407,8 @@ function App() {
       const t3 = setTimeout(() => {
         setGameState('FIGHTING');
         setMessage('');
-        // Start arena music when fighting begins
-        const arenaMusics = ['arenaMusic1', 'arenaMusic2', 'arenaMusic3', 'arenaMusic4', 'arenaMusic5'];
-        const randomMusic = arenaMusics[Math.floor(Math.random() * arenaMusics.length)];
-        audioManager.playMusic(randomMusic, 0.4);
+        // Arena music: one track per match, so later rounds keep playing instead of restarting
+        audioManager.playMusic(matchMusicRef.current, 0.4);
       }, 2400);
       return () => {
         clearTimeout(t1);
@@ -351,29 +418,21 @@ function App() {
     }
   }, [gameState]);
 
+  // Timer countdown. The updater only counts down; time-over is handled by the effect below.
   useEffect(() => {
-    playerRef.current = player;
-  }, [player]);
-
-  useEffect(() => {
-    enemyRef.current = enemy;
-  }, [enemy]);
-
-  // Timer countdown
-  useEffect(() => {
-    if (gameState === 'FIGHTING') {
-      const interval = setInterval(() => {
-        setTimer(prev => {
-          if (prev <= 0) {
-            handleTimeOver();
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-      return () => clearInterval(interval);
-    }
+    if (gameState !== 'FIGHTING') return;
+    const interval = setInterval(() => {
+      setTimer(prev => Math.max(0, prev - 1));
+    }, 1000);
+    return () => clearInterval(interval);
   }, [gameState]);
+
+  // Time over: decide the round from the live HP in the refs, outside any state updater
+  useEffect(() => {
+    if (gameState === 'FIGHTING' && timer === 0) {
+      handleTimeOverRef.current();
+    }
+  }, [gameState, timer]);
 
   // Message timer ref to prevent overwriting important messages
   const messageTimerRef = useRef<number | null>(null);
@@ -396,8 +455,8 @@ function App() {
   // Game loop - 60fps
   useGameLoop(() => {
     // Handle hitstop countdown
-    if (hitstopFrames > 0) {
-      setHitstopFrames(prev => prev - 1);
+    if (hitstopRef.current > 0) {
+      hitstopRef.current--;
       return; // Don't update game during hitstop
     }
 
@@ -409,13 +468,15 @@ function App() {
       });
     }
 
-    if (gameState === 'FIGHTING' || gameState === 'BONUS_STAGE' || gameState === 'FINISH_HIM') {
+    // ROUND_END keeps simulating physics and animation (input and AI are off) so a KO'd
+    // fighter finishes falling instead of hanging in mid-air.
+    if (gameState === 'FIGHTING' || gameState === 'BONUS_STAGE' || gameState === 'FINISH_HIM' || gameState === 'ROUND_END') {
       updateGame();
     }
     if (gameState === 'FINISH_HIM') {
       setFinishTimer(prev => Math.max(0, prev - 1));
     }
-  }, gameState !== 'TITLE' && gameState !== 'CHAR_SELECT' && gameState !== 'INTRO_CUTSCENE' && gameState !== 'LOSE_CUTSCENE' && gameState !== 'ENDING_CUTSCENE' && gameState !== 'GAME_OVER' && gameState !== 'ROUND_START' && gameState !== 'ROUND_END');
+  }, gameState === 'FIGHTING' || gameState === 'BONUS_STAGE' || gameState === 'FINISH_HIM' || gameState === 'ROUND_END');
 
 
 
@@ -437,23 +498,48 @@ function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [gameState, roster, handleCharSelectNav]);
 
-  // Character select navigation via arrow keys
-  useEffect(() => {
-    if (gameState !== 'CHAR_SELECT') return;
-    const onKey = (e: KeyboardEvent) => {
-      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
-      e.preventDefault();
-      const map: Record<string, 'left' | 'right' | 'up' | 'down'> = {
-        ArrowLeft: 'left',
-        ArrowRight: 'right',
-        ArrowUp: 'up',
-        ArrowDown: 'down'
-      };
-      handleCharSelectNav(map[e.key]);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [gameState, roster, selectedPlayerId]);
+  // Clears everything left over from the previous round or stage
+  const clearFightLeftovers = () => {
+    setBloodEffects([]);
+    setSparkEffects([]);
+    setSmokeEffects([]);
+    setDamageNumbers([]);
+    setComboTexts([]);
+    projectilesRef.current = [];
+    setProjectiles([]);
+    aiContextRef.current = getInitialAIContext();
+    lastHitAction.current = { player: null, enemy: null };
+    bonusHitLock.current = null;
+    hitstopRef.current = 0;
+    tickRef.current = 0;
+    comboExpiry.current = { player: 0, enemy: 0 };
+    setScreenShake({ x: 0, y: 0 });
+  };
+
+  const freshFighter = (base: FighterState, id: string, x: number, facingLeft: boolean): FighterState => ({
+    ...base,
+    id,
+    x,
+    y: 0,
+    velocityX: 0,
+    velocityY: 0,
+    hp: MAX_HP,
+    meter: 0,
+    action: 'IDLE',
+    actionFrame: 0,
+    facingLeft,
+    roundsWon: 0,
+    comboCount: 0,
+    isBlocking: false,
+    stunFrames: 0,
+    spectacleMode: false,
+    spectacleFrames: 0,
+    styleIndex: 0,
+    stamina: 100,
+    isJuggled: false,
+    juggleCount: 0,
+    juggleGravity: GRAVITY
+  });
 
   const startRoundFromScenario = (scenarioOverride?: Scenario) => {
     const scenario = scenarioOverride || currentScenario;
@@ -461,24 +547,12 @@ function App() {
     const scenarioEnemy = scenario.actors.find((a: ScenarioActor) => a.position === 'right') ?? scenario.actors[1];
 
     // ALWAYS use latest selected player id
-    const rawPlayerId = selectedPlayerRef.current || selectedPlayerId || player.id;
-    const rawEnemyId = currentOpponentId || scenarioEnemy?.characterId || enemy.id;
-
-    console.log('🎬 START ROUND FROM SCENARIO', {
-      selectedPlayerRef: selectedPlayerRef.current,
-      selectedPlayerId,
-      playerId_current: player.id,
-      rawPlayerId,
-      currentOpponentId,
-      scenarioEnemyId: scenarioEnemy?.characterId,
-      enemyId_current: enemy.id,
-      rawEnemyId
-    });
+    const rawPlayerId = selectedPlayerRef.current || selectedPlayerId || playerRef.current!.id;
+    const rawEnemyId = currentOpponentId || scenarioEnemy?.characterId || enemyRef.current!.id;
 
     const playerId = CHARACTER_DATA[rawPlayerId] ? rawPlayerId : 'khayati';
     const enemyId = CHARACTER_DATA[rawEnemyId] ? rawEnemyId : 'bureaucrat';
-
-    console.log('✅ FINAL IDs:', { playerId, enemyId });
+    dbg('START ROUND FROM SCENARIO', { playerId, enemyId });
 
     const mappedStage = STAGE_MAP[enemyId];
     const randomStage = STAGE_LIST[Math.floor(Math.random() * STAGE_LIST.length)];
@@ -488,56 +562,19 @@ function App() {
     // Clear any lingering fatality state
     setFatalityVictim(null);
     fatalityActiveRef.current = false;
+    fatalityAttackerRef.current = null;
+    setFatalityTriggered(false);
+    setLastWinner(null);
+    roundOverRef.current = false;
+    finishResolvedRef.current = false;
+    clearFightLeftovers();
+    clearInputs();
 
-    setPlayer(prev => ({
-      ...prev,
-      id: playerId,
-      x: 1000,
-      y: 0,
-      velocityX: 0,
-      velocityY: 0,
-      hp: MAX_HP,
-      meter: 0,
-      action: 'IDLE',
-      actionFrame: 0,
-      facingLeft: false,
-      roundsWon: 0,
-      comboCount: 0,
-      isBlocking: false,
-      stunFrames: 0,
-      spectacleMode: false,
-      spectacleFrames: 0,
-      styleIndex: 0,
-      stamina: 100,
-      isJuggled: false,
-      juggleCount: 0,
-      juggleGravity: GRAVITY
-    }));
+    // One arena track per match
+    matchMusicRef.current = ARENA_MUSIC[Math.floor(Math.random() * ARENA_MUSIC.length)];
 
-    setEnemy(prev => ({
-      ...prev,
-      id: enemyId,
-      x: 1400,
-      y: 0,
-      velocityX: 0,
-      velocityY: 0,
-      hp: MAX_HP,
-      meter: 0,
-      action: 'IDLE',
-      actionFrame: 0,
-      facingLeft: true,
-      roundsWon: 0,
-      comboCount: 0,
-      isBlocking: false,
-      stunFrames: 0,
-      spectacleMode: false,
-      spectacleFrames: 0,
-      styleIndex: 0,
-      stamina: 100,
-      isJuggled: false,
-      juggleCount: 0,
-      juggleGravity: GRAVITY
-    }));
+    writePlayer(freshFighter(playerRef.current!, playerId, 1000, false));
+    writeEnemy(freshFighter(enemyRef.current!, enemyId, 1400, true));
 
     setMessage(ROUND_START_TEXT[0]);
     setTimer(99);
@@ -545,149 +582,144 @@ function App() {
     setGameState('ROUND_START');
   };
 
-  // Stable callback for fatality completion to prevent component remounting
+  const clearBonusTimer = () => {
+    if (bonusTimerRef.current !== null) {
+      clearTimeout(bonusTimerRef.current);
+      bonusTimerRef.current = null;
+    }
+  };
+
+  const startBonusStage = (nextOpponent: keyof typeof CHARACTER_DATA) => {
+    dbg('Triggering bonus stage');
+    clearBonusTimer();
+    pendingOpponentRef.current = nextOpponent;
+    cabinetHpRef.current = CABINET_MAX_HP;
+    cabinetDestroyedRef.current = false;
+    setCabinetHp(CABINET_MAX_HP);
+    clearFightLeftovers();
+    setStageBg("/assets/mklk/cabinet_umk3.png");
+    setMessage('SMASH THE COMMODITY');
+    setGameState('BONUS_STAGE');
+    // Reset player position for bonus
+    modPlayer({ x: 900, y: 0, velocityX: 0, velocityY: 0, action: 'IDLE', actionFrame: 0, stunFrames: 0 });
+  };
+
+  // Runs once, 4 seconds after the cabinet is destroyed
+  const finishBonusStage = () => {
+    bonusTimerRef.current = null;
+    const nextEnemy = pendingOpponentRef.current || 'maoist';
+    pendingOpponentRef.current = null;
+    dbg('Bonus stage complete! Next enemy:', nextEnemy);
+    setCurrentOpponentId(nextEnemy);
+    setLadderIndex(2);
+    setCurrentScenario(selectScenario(playerRef.current!.id, nextEnemy));
+
+    // Reset rounds won for new match
+    const resetForMatch = { roundsWon: 0, hp: MAX_HP, meter: 0, stamina: 100, isJuggled: false, juggleCount: 0, juggleGravity: GRAVITY };
+    modPlayer(resetForMatch);
+    modEnemy(resetForMatch);
+
+    setGameState('INTRO_CUTSCENE');
+    setCutsceneIndex(0);
+  };
+
+  // Single place where the commodity takes damage (melee or projectile)
+  const damageCabinet = (damage: number) => {
+    if (cabinetDestroyedRef.current) return;
+    spawnSparkEffect(cabinetX, 200, true);
+    audioManager.play('hitLight', { volume: 0.25 });
+    const newHp = Math.max(0, cabinetHpRef.current - damage);
+    cabinetHpRef.current = newHp;
+    setCabinetHp(newHp);
+    if (newHp > 0) {
+      showMessage('COMMODITY DAMAGED', 400);
+      return;
+    }
+    dbg('Cabinet destroyed');
+    cabinetDestroyedRef.current = true;
+    showMessage('COMMODITY-FORM DEMYSTIFIED', 4000, true);
+    clearBonusTimer();
+    bonusTimerRef.current = window.setTimeout(() => finishBonusStageRef.current(), 4000);
+  };
+
+  // Stable callback for fatality completion to prevent component remounting.
+  // The logic lives in handleFatalityCompleteRef so it always sees the latest state.
   const handleFatalityComplete = useCallback(() => {
-    console.log('✅ Fatality onComplete called');
+    handleFatalityCompleteRef.current();
+  }, []);
+
+  const handleFatalityCompleteLatest = () => {
+    dbg('Fatality onComplete called');
 
     // Clear fatality refs
     fatalityAttackerRef.current = null;
+    setFatalityVictim(null);
 
     // If enemy performed fatality on player
     if (lastWinner === 'enemy') {
-       const loseScenario = LOSE_SCENARIOS[player.id] || LOSE_SCENARIOS['khayati'];
-       setCurrentScenario(loseScenario);
-       setCutsceneIndex(0);
-       setMessage('GAME OVER');
-       setGameState('LOSE_CUTSCENE');
-       setFatalityVictim(null);
-       return;
+      setCurrentScenario(getLoseScenario(playerRef.current!.id));
+      setCutsceneIndex(0);
+      setMessage('GAME OVER');
+      setGameState('LOSE_CUTSCENE');
+      return;
     }
 
-    console.log('📋 Current ladderOrder:', ladderOrder);
-    setFatalityVictim(null);
+    const nextIndex = ladderIndex + 1;
+    dbg('Advancing ladder', { currentIndex: ladderIndex, nextIndex, ladderOrder });
 
-    // Use functional setState to get current values
-    setLadderIndex(currentIndex => {
-      const nextIndex = currentIndex + 1;
-      console.log('🎯 Advancing ladder:', {
-        currentIndex,
-        nextIndex,
-        ladderOrder: ladderOrder,
-        ladderOrderLength: ladderOrder.length,
-        nextEnemy: ladderOrder[nextIndex]
-      });
-
-      if (nextIndex >= ladderOrder.length) {
-        console.log('🏁 Ladder complete!');
-        setUnlockedDebord(true);
-        setCurrentScenario(ENDING_SCENARIO);
-        setCutsceneIndex(0);
-        setGameState('ENDING_CUTSCENE');
-        return currentIndex;
-      }
-
-      // Trigger bonus stage after second fight
-      if (nextIndex === 2) {
-        console.log('🎰 Triggering bonus stage');
-        setPendingOpponent(ladderOrder[nextIndex]);
-        setCabinetHp(CABINET_MAX_HP);
-        setStageBg("/assets/mklk/cabinet_umk3.png");
-        setMessage('SMASH THE COMMODITY');
-        setGameState('BONUS_STAGE');
-        setPlayer(prev => ({ ...prev, x: 900, y: 0, velocityX: 0, velocityY: 0 }));
-        return nextIndex;
-      }
-
-      const nextEnemy = ladderOrder[nextIndex];
-      console.log('👤 Setting next opponent:', nextEnemy);
-      setCurrentOpponentId(nextEnemy);
-      const scenario = selectScenario(player.id, nextEnemy);
-      setCurrentScenario(scenario);
-      setLastWinner(null);
-      setFatalityTriggered(false);
-
-      // Reset rounds won for new match
-      setPlayer(prev => ({ ...prev, roundsWon: 0, hp: MAX_HP, meter: 0, stamina: 100, isJuggled: false, juggleCount: 0, juggleGravity: GRAVITY }));
-      setEnemy(prev => ({ ...prev, roundsWon: 0, hp: MAX_HP, meter: 0, stamina: 100, isJuggled: false, juggleCount: 0, juggleGravity: GRAVITY }));
-
-      setGameState('INTRO_CUTSCENE');
+    if (nextIndex >= ladderOrder.length) {
+      dbg('Ladder complete!');
+      setUnlockedDebord(true);
+      setCurrentScenario(ENDING_SCENARIO);
       setCutsceneIndex(0);
+      setGameState('ENDING_CUTSCENE');
+      return;
+    }
 
-      return nextIndex;
-    });
-  }, [ladderOrder, player.id, lastWinner]);
+    setLadderIndex(nextIndex);
+
+    // Trigger bonus stage after second fight
+    if (nextIndex === 2) {
+      startBonusStage(ladderOrder[nextIndex]);
+      return;
+    }
+
+    const nextEnemy = ladderOrder[nextIndex];
+    setCurrentOpponentId(nextEnemy);
+    setCurrentScenario(selectScenario(playerRef.current!.id, nextEnemy));
+    setLastWinner(null);
+    setFatalityTriggered(false);
+
+    // Reset rounds won for new match
+    const resetForMatch = { roundsWon: 0, hp: MAX_HP, meter: 0, stamina: 100, isJuggled: false, juggleCount: 0, juggleGravity: GRAVITY };
+    modPlayer(resetForMatch);
+    modEnemy(resetForMatch);
+
+    setGameState('INTRO_CUTSCENE');
+    setCutsceneIndex(0);
+  };
 
   const beginLadder = (playerId: keyof typeof CHARACTER_DATA) => {
-    console.log('🎮 BEGIN LADDER CALLED', { playerId, BASE_LADDER, unlockedDebord });
     const baseList = (unlockedDebord ? [...BASE_LADDER, 'debord'] : BASE_LADDER);
-    console.log('📋 Base list:', baseList);
     const opponents = baseList.filter(id => id !== playerId);
-    // Always append debord as final boss (if not already in list)
-    const opponentsWithBoss = opponents.includes('debord') ? opponents : [...opponents, 'debord'];
-    console.log('🥊 Opponents (THIS IS ladderOrder):', opponentsWithBoss, 'length:', opponentsWithBoss.length);
+    // Debord is the final boss, unless the player picked him (no mirror match)
+    const opponentsWithBoss = (opponents.includes('debord') || playerId === 'debord') ? opponents : [...opponents, 'debord'];
+    dbg('Begin ladder', { playerId, opponentsWithBoss });
     const opponentId = opponentsWithBoss[0] || 'debord';
-    console.log('👤 First opponent:', opponentId);
     selectedPlayerRef.current = playerId;
     setSelectedPlayerId(playerId);
     setLadderOrder(opponentsWithBoss);
     setLadderIndex(0);
     setCurrentOpponentId(opponentId);
-    console.log('✅ Set player to:', playerId, 'first opponent:', opponentId);
 
     // Clear any lingering fatality state from previous matches
     setFatalityVictim(null);
     fatalityActiveRef.current = false;
+    clearBonusTimer();
 
     // Immediately set player/enemy IDs so the intro and first round use the selection
-    setPlayer(prev => ({
-      ...prev,
-      id: playerId,
-      x: 850,
-      y: 0,
-      velocityX: 0,
-      velocityY: 0,
-      hp: MAX_HP,
-      meter: 0,
-      action: 'IDLE',
-      actionFrame: 0,
-      facingLeft: false,
-      roundsWon: 0,
-      comboCount: 0,
-      isBlocking: false,
-      stunFrames: 0,
-      spectacleMode: false,
-      spectacleFrames: 0,
-      styleIndex: 0,
-      stamina: 100,
-      isJuggled: false,
-      juggleCount: 0,
-      juggleGravity: GRAVITY
-    }));
-
-    setEnemy(prev => ({
-      ...prev,
-      id: opponentId,
-      x: 1250,
-      y: 0,
-      velocityX: 0,
-      velocityY: 0,
-      hp: MAX_HP,
-      meter: 0,
-      action: 'IDLE',
-      actionFrame: 0,
-      facingLeft: true,
-      roundsWon: 0,
-      comboCount: 0,
-      isBlocking: false,
-      stunFrames: 0,
-      spectacleMode: false,
-      spectacleFrames: 0,
-      styleIndex: 0,
-      stamina: 100,
-      isJuggled: false,
-      juggleCount: 0,
-      juggleGravity: GRAVITY
-    }));
+    writePlayer(freshFighter(playerRef.current!, playerId, 850, false));
+    writeEnemy(freshFighter(enemyRef.current!, opponentId, 1250, true));
 
     const scenario = selectScenario(playerId, opponentId);
     setCurrentScenario(scenario);
@@ -709,32 +741,25 @@ function App() {
     }
     // Trigger bonus stage after second fight
     if (nextIndex === 2) {
-      setPendingOpponent(ladderOrder[nextIndex]);
-      setCabinetHp(CABINET_MAX_HP);
-      setStageBg("/assets/mklk/cabinet_umk3.png");
-      setMessage('SMASH THE COMMODITY');
-      setGameState('BONUS_STAGE');
-      // Reset player position for bonus
-      setPlayer(prev => ({ ...prev, x: 900, y: 0, velocityX: 0, velocityY: 0 }));
+      startBonusStage(ladderOrder[nextIndex]);
       return;
     }
     setLadderIndex(nextIndex);
     const nextEnemy = ladderOrder[nextIndex];
     setCurrentOpponentId(nextEnemy);
-    const scenario = selectScenario(player.id, nextEnemy);
-    setCurrentScenario(scenario);
+    setCurrentScenario(selectScenario(playerRef.current!.id, nextEnemy));
     setLastWinner(null);
     setFatalityTriggered(false);
     setGameState('INTRO_CUTSCENE');
     setCutsceneIndex(0);
   };
 
-  const advanceCutscene = useCallback(() => {
+  const advanceCutscene = () => {
     if (!currentScenario) return;
     const lastIdx = Math.max(0, currentScenario.dialogue.length - 1);
     if (cutsceneIndex >= lastIdx) {
       setCutsceneIndex(lastIdx);
-      
+
       if (gameState === 'ENDING_CUTSCENE') {
         setGameState('TITLE');
       } else if (gameState === 'LOSE_CUTSCENE') {
@@ -748,246 +773,187 @@ function App() {
       return;
     }
     setCutsceneIndex(prev => Math.min(lastIdx, prev + 1));
-  }, [currentScenario, cutsceneIndex, gameState]);
+  };
 
-  // Keyboard controls
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      dbg('KEYDOWN', { key: e.key, gameState });
-      if (gameState === 'TITLE' && e.key === 'Enter') {
+  // Keyboard controls. The handlers are re-pointed on every render (see the effect below the
+  // game logic) and the window listeners are registered once, so they never see stale state.
+  const handleKeyDown = (e: KeyboardEvent) => {
+    dbg('KEYDOWN', { key: e.key, gameState });
+    if (e.key === 'Enter') {
+      // A held Enter must not skip through menus and cutscenes
+      if (e.repeat) return;
+      if (gameState === 'TITLE') {
         setGameState('CHAR_SELECT');
         return;
       }
-      if ((gameState === 'INTRO_CUTSCENE' || gameState === 'LOSE_CUTSCENE' || gameState === 'ENDING_CUTSCENE') && e.key === 'Enter') {
+      if (gameState === 'INTRO_CUTSCENE' || gameState === 'LOSE_CUTSCENE' || gameState === 'ENDING_CUTSCENE') {
         advanceCutscene();
         return;
       }
-      if (gameState === 'CHAR_SELECT' && e.key === 'Enter') {
-        console.log('⌨️ Enter pressed on char select', { selectedPlayerId, selectedPlayerRef: selectedPlayerRef.current });
+      if (gameState === 'CHAR_SELECT') {
         beginLadder(selectedPlayerRef.current);
         return;
       }
-
-      // Allow inputs during fighting, bonus, and finish windows
-      if (!(gameState === 'FIGHTING' || gameState === 'BONUS_STAGE' || gameState === 'FINISH_HIM')) return;
-      // New controls: a=LP, w=RP, s=LK, e=RK (case insensitive)
-      const key = e.key.toLowerCase();
-      const attackKey = ['a', 'w', 's', 'e'].includes(key);
-      // Ignore key repeat for attack buttons so we only queue one attack per tap
-      if (attackKey && e.repeat) return;
-
-      const alreadyHeld = keysPressed.current.has(key);
-      keysPressed.current.add(key);
-
-      // Only enqueue an attack when the key transitions from up -> down
-      if (attackKey && !alreadyHeld) {
-        let firedImmediate = false;
-        // Fire the animation immediately so we don't wait a frame to see the punch/kick
-        setPlayer(prev => {
-          const next = { ...prev };
-          // During FINISH_HIM, don't fire attacks immediately - let handlePlayerInput handle it
-          if (gameState === 'FINISH_HIM') {
-            return next; // Don't fire immediate attacks during FINISH_HIM
-          }
-          // Only override if player can currently act
-          const canAct = (gameState === 'FIGHTING' || gameState === 'BONUS_STAGE') && next.stunFrames === 0;
-          if (!canAct || isAttacking(next)) return next;
-
-          const isDownHeld = keysPressed.current.has('ArrowDown');
-          const isCrouching = isDownHeld && next.y === 0;
-          const airborne = next.y > 0;
-
-          // Check if down was pressed recently (within last 8 inputs for lenient timing)
-          const recentDown = inputBuffer.current.slice(-8).includes('DOWN');
-
-          // Attack mapping: a=Punch(LP), w=Punch(RP), s=Kick(LK), e=Kick(RK)
-          // MK-style special moves: DOWN+HP=UPPERCUT, DOWN+LK=SWEEP
-          // Lenient input: Check if down is held OR was pressed very recently
-          if (airborne) {
-            if (key === 'a' || key === 'w') performAttack(next, 'JUMP_ATTACK_P');
-            else if (key === 's' || key === 'e') performAttack(next, 'JUMP_ATTACK_K');
-          } else if ((isDownHeld || recentDown) && key === 'w') {
-            // DOWN + HP = UPPERCUT (iconic MK move) - lenient buffered input
-            performAttack(next, 'UPPERCUT');
-          } else if ((isDownHeld || recentDown) && key === 's') {
-            // DOWN + LK = SWEEP (iconic MK move) - lenient buffered input
-            performAttack(next, 'SWEEP');
-          } else if (isCrouching) {
-            // Other crouch attacks
-            if (key === 'a') performAttack(next, 'CROUCH_ATTACK_P');
-            else if (key === 'e') performAttack(next, 'CROUCH_ATTACK_K');
-          } else {
-            if (key === 'a') {
-              const dist = enemyRef.current ? Math.abs(next.x - enemyRef.current.x) : 999;
-              if (dist < 80) performAttack(next, 'THROW');
-              else performAttack(next, 'ATTACK_LP');
-            }
-            else if (key === 'w') performAttack(next, 'ATTACK_RP');
-            else if (key === 's') performAttack(next, 'ATTACK_LK');
-            else if (key === 'e') performAttack(next, 'ATTACK_RK');
-          }
-          firedImmediate = true;
-          return next;
-        });
-        // Only queue the tap if nothing fired immediately (e.g., stunned)
-        if (!firedImmediate) {
-          attackTaps.current.add(key);
-        } else {
-          attackTaps.current.delete(key);
-        }
-      }
-
-      // Add to input buffer for special moves
-      if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'].includes(e.key)) {
-        const direction = e.key.replace('Arrow', '').toUpperCase();
-        inputBuffer.current.push(direction);
-        if (inputBuffer.current.length > 8) inputBuffer.current.shift();
-      }
-    };
-
-    const handleKeyUp = (e: KeyboardEvent) => {
-      keysPressed.current.delete(e.key.toLowerCase());
-      dbg('KEYUP', { key: e.key, size: keysPressed.current.size, gameState });
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
-    };
-  }, [gameState, advanceCutscene]);
-
-  const updateGame = () => {
-    if (gameState === 'BONUS_STAGE') {
-      const startPlayer = playerRef.current || player;
-      const nextPlayer = updateFighter(startPlayer, true);
-      playerRef.current = nextPlayer;
-      setPlayer(nextPlayer);
-      handleBonusStageHits(nextPlayer);
-      updateProjectiles(nextPlayer, enemyRef.current || enemy);
-      handleBonusProjectiles();
-      return;
     }
-    const startPlayer = playerRef.current || player;
-    const startEnemy = enemyRef.current || enemy;
-    let nextPlayer = updateFighter(startPlayer, true);
-    let nextEnemy = updateFighter(startEnemy, false);
 
-    // Resolve push collision (prevent walking through each other)
-    const { p1x, p2x } = resolvePushCollision(nextPlayer, nextEnemy);
-    nextPlayer.x = Math.max(STAGE_LEFT_BOUND, Math.min(STAGE_RIGHT_BOUND, p1x));
-    nextEnemy.x = Math.max(STAGE_LEFT_BOUND, Math.min(STAGE_RIGHT_BOUND, p2x));
+    // Allow inputs during fighting, bonus, and finish windows
+    if (!(gameState === 'FIGHTING' || gameState === 'BONUS_STAGE' || gameState === 'FINISH_HIM')) return;
+    // Controls: a=LP, w=RP, s=LK, e=RK (case insensitive). Keys are stored lowercased.
+    const key = e.key.toLowerCase();
+    const attackKey = ['a', 'w', 's', 'e'].includes(key);
+    // Ignore key repeat for attack buttons so we only queue one attack per tap
+    if (attackKey && e.repeat) return;
 
-    playerRef.current = nextPlayer;
-    enemyRef.current = nextEnemy;
-    if (!isAttacking(nextPlayer)) lastHitAction.current.player = null;
-    if (!isAttacking(nextEnemy)) lastHitAction.current.enemy = null;
-    setPlayer(nextPlayer);
-    setEnemy(nextEnemy);
-    checkCollisions(nextPlayer, nextEnemy);
-    updateProjectiles(nextPlayer, nextEnemy);
+    const alreadyHeld = keysPressed.current.has(key);
+    keysPressed.current.add(key);
+
+    // Queue an attack only when the key goes up -> down. handlePlayerInput resolves it on the
+    // next tick (specials first, then normals), so a tap is never consumed twice.
+    if (attackKey && !alreadyHeld) {
+      attackTaps.current.add(key);
+    }
+
+    // Style switch: one toggle per press, not one per frame while held
+    if (key === 'v' && !e.repeat) {
+      styleTap.current = true;
+    }
+
+    // Direction taps feed the DOWN+punch and special-move inputs. OS key repeat is ignored.
+    if (['arrowleft', 'arrowright', 'arrowdown', 'arrowup'].includes(key) && !e.repeat) {
+      inputBuffer.current.push({ dir: key.replace('arrow', '').toUpperCase(), t: performance.now() });
+      if (inputBuffer.current.length > 12) inputBuffer.current.shift();
+    }
   };
 
-  const updateProjectiles = (currentPlayer = player, currentEnemy = enemy) => {
-    setProjectiles(prev => prev
-      .map(p => ({
-        ...p,
-        x: p.x + p.vx,
-        y: p.y + (p.vy || 0),
-        vy: p.vy !== undefined && p.gravity ? p.vy + p.gravity : p.vy,
-        frame: p.totalFrames ? ((p.frame ?? 0) + 1) % p.totalFrames : p.frame
-      }))
-      .filter(p => p.x > STAGE_LEFT_BOUND && p.x < STAGE_RIGHT_BOUND && p.y > 0 && p.y < 800));
+  const handleKeyUp = (e: KeyboardEvent) => {
+    keysPressed.current.delete(e.key.toLowerCase());
+  };
 
-    setProjectiles(prev => {
-      const remaining: Projectile[] = [];
-      prev.forEach(p => {
-        // Bonus stage cabinet target
-        if (gameState === 'BONUS_STAGE' && p.ownerId === currentPlayer.id) {
+  const updateGame = () => {
+    tickRef.current++;
+
+    if (gameState === 'BONUS_STAGE') {
+      playerRef.current = updateFighter(playerRef.current!, true);
+      handleBonusStageHits(playerRef.current);
+      updateProjectiles();
+      setPlayer(playerRef.current);
+      return;
+    }
+
+    // Each fighter starts from the ref, which always holds the latest state (including hits
+    // applied since the last render), and the result goes straight back into the ref.
+    playerRef.current = updateFighter(playerRef.current!, true);
+    enemyRef.current = updateFighter(enemyRef.current!, false);
+
+    // Resolve push collision, then clamp to the stage. A fighter pinned against a wall pushes
+    // the other one back out, so nobody stays overlapped in a corner.
+    const { p1x, p2x } = resolvePushWithBounds(playerRef.current, enemyRef.current, STAGE_LEFT_BOUND, STAGE_RIGHT_BOUND);
+    playerRef.current = { ...playerRef.current, x: p1x };
+    enemyRef.current = { ...enemyRef.current, x: p2x };
+
+    // A fighter that is no longer swinging can start a fresh swing that hits again
+    if (!isAttacking(playerRef.current)) lastHitAction.current.player = null;
+    if (!isAttacking(enemyRef.current)) lastHitAction.current.enemy = null;
+
+    checkCollisions();
+    updateProjectiles();
+
+    // Combo counters time out when no new hit arrives within the combo window
+    const tick = tickRef.current;
+    if (playerRef.current.comboCount > 0 && tick > comboExpiry.current.player) {
+      playerRef.current = { ...playerRef.current, comboCount: 0 };
+    }
+    if (enemyRef.current.comboCount > 0 && tick > comboExpiry.current.enemy) {
+      enemyRef.current = { ...enemyRef.current, comboCount: 0 };
+    }
+
+    setPlayer(playerRef.current);
+    setEnemy(enemyRef.current);
+  };
+
+  const updateProjectiles = () => {
+    if (projectilesRef.current.length === 0) return;
+    const remaining: Projectile[] = [];
+
+    for (const proj of projectilesRef.current) {
+      const p: Projectile = {
+        ...proj,
+        x: proj.x + proj.vx,
+        y: proj.y + (proj.vy || 0),
+        vy: proj.vy !== undefined && proj.gravity ? proj.vy + proj.gravity : proj.vy,
+        frame: proj.totalFrames ? ((proj.frame ?? 0) + 1) % proj.totalFrames : proj.frame
+      };
+      if (!(p.x > STAGE_LEFT_BOUND && p.x < STAGE_RIGHT_BOUND && p.y > 0 && p.y < 800)) continue;
+
+      if (gameState === 'BONUS_STAGE') {
+        // Only the cabinet can be hit in the bonus stage
+        if (p.fromPlayer) {
           const cabinetLeft = cabinetX - 220;
           const cabinetRight = cabinetX + 220;
           const cabinetBottom = 80;
           const cabinetTop = 620;
-          const inX = p.x >= cabinetLeft && p.x <= cabinetRight;
-          const inY = p.y >= cabinetBottom && p.y <= cabinetTop;
-          if (inX && inY) {
-            dbg('Bonus projectile hit', { projX: p.x, projY: p.y, damage: p.damage, cabinetHp, projId: p.id });
-            spawnSparkEffect(cabinetX, 200, true);
-            setMessage('COMMODITY DAMAGED');
-            setTimeout(() => setMessage(''), 400);
-            setCabinetHp(hp => {
-              const newHp = Math.max(0, hp - p.damage);
-              if (newHp <= 0) {
-                dbg('Cabinet destroyed by projectile');
-                setMessage('COMMODITY-FORM DEMYSTIFIED');
-                setTimeout(() => {
-                  const nextEnemy = pendingOpponent || 'maoist';
-                  console.log('🎰 Bonus stage complete! Next enemy:', nextEnemy);
-                  setCurrentOpponentId(nextEnemy);
-                  setLadderIndex(2);
-                  const scenario = selectScenario(player.id, nextEnemy);
-                  setCurrentScenario(scenario);
-
-                  // Reset rounds won for new match
-                  setPlayer(prev => ({ ...prev, roundsWon: 0, hp: MAX_HP, meter: 0, stamina: 100, isJuggled: false, juggleCount: 0, juggleGravity: GRAVITY }));
-                  setEnemy(prev => ({ ...prev, roundsWon: 0, hp: MAX_HP, meter: 0, stamina: 100, isJuggled: false, juggleCount: 0, juggleGravity: GRAVITY }));
-
-                  setGameState('INTRO_CUTSCENE');
-                  setCutsceneIndex(0);
-                  setPendingOpponent(null);
-                }, 4000);
-              }
-              return newHp;
-            });
-            return; // consume projectile
-          } else {
-            dbg('Bonus projectile miss', { projX: p.x, projY: p.y, inX, inY, cabinetLeft, cabinetRight, cabinetTop, cabinetBottom, projId: p.id });
+          if (p.x >= cabinetLeft && p.x <= cabinetRight && p.y >= cabinetBottom && p.y <= cabinetTop) {
+            damageCabinet(p.damage);
+            continue; // consume projectile
           }
         }
+        remaining.push(p);
+        continue;
+      }
 
-        const targetState = p.ownerId === currentPlayer.id ? currentEnemy : currentPlayer;
-        const distance = Math.abs(p.x - targetState.x);
-        const vertical = Math.abs((80 + targetState.y + 120) - p.y); // center mass
-        
-        // Removed facingOk check to fix bug where projectiles passed through stationary targets
-        // If it overlaps, it hits.
-        if (distance < 90 && vertical < 140) {
-          // Apply projectile hit
-          const moveStub: MoveData = {
-            name: 'Projectile',
-            damage: p.damage,
-            meterGain: 5,
-            startup: 0,
-            active: 1,
-            recovery: 0,
-            hitStun: 12,
-            rangeX: 0,
-            rangeY: 0,
-            type: 'mid',
-            knockback: 10
-          };
-          if (p.ownerId === player.id) applyHit(player, enemy, moveStub, true, true);
-          else applyHit(enemy, player, moveStub, false, true);
-        } else {
-          remaining.push(p);
-        }
-      });
-      return remaining;
-    });
+      // Once the round is decided nothing can be hurt any more; projectiles just fly out
+      if (roundOverRef.current) {
+        remaining.push(p);
+        continue;
+      }
+
+      const target = p.fromPlayer ? enemyRef.current! : playerRef.current!;
+      const distance = Math.abs(p.x - target.x);
+      const vertical = Math.abs((80 + target.y + 120) - p.y); // center mass
+
+      // If it overlaps, it hits.
+      if (distance < 90 && vertical < 140) {
+        const moveStub: MoveData = {
+          name: 'Projectile',
+          damage: p.damage,
+          meterGain: 5,
+          startup: 0,
+          active: 1,
+          recovery: 0,
+          hitStun: 12,
+          rangeX: 0,
+          rangeY: 0,
+          type: 'mid',
+          knockback: 10
+        };
+        const owner = p.fromPlayer ? playerRef.current! : enemyRef.current!;
+        applyHit(owner, moveStub, p.fromPlayer, true);
+      } else {
+        remaining.push(p);
+      }
+    }
+
+    projectilesRef.current = remaining;
+    setProjectiles(remaining);
   };
 
-  const handleBonusStageHits = (fighterState: FighterState = player) => {
+  const handleBonusStageHits = (fighterState: FighterState) => {
+    if (cabinetDestroyedRef.current) return;
+
     // Cabinet hurtbox
     const cabinetLeft = cabinetX - 220;
     const cabinetRight = cabinetX + 220;
     const cabinetBottom = 80;
     const cabinetTop = 620; // generous height to match sprite
 
+    // Reset lock when not attacking
+    if (!isAttacking(fighterState)) {
+      bonusHitLock.current = null;
+      return;
+    }
+
     let playerMove = getMoveData(fighterState);
-    const isAttackingState = fighterState.action.includes('ATTACK') || fighterState.action.includes('SPECIAL');
-    if (!playerMove && isAttackingState) {
+    if (!playerMove) {
       // Fallback generic move for bonus stage so every swing counts
       playerMove = {
         name: 'BonusSwing',
@@ -1003,96 +969,33 @@ function App() {
         knockback: 0
       } as MoveData;
     }
-    // In bonus stage we allow any attack state to be "active" so cabinet always registers hits
-    const active = playerMove && (isAttackingState || isInActiveFrames(fighterState, playerMove));
 
-    // Reset lock when not attacking
-    if (!isAttackingState) {
-      bonusHitLock.current = null;
+    // In the bonus stage every frame of a swing counts, so the cabinet always registers hits,
+    // but each swing hits at most once.
+    const hitLeft = fighterState.x - playerMove.rangeX / 2;
+    const hitRight = fighterState.x + playerMove.rangeX / 2;
+    const hitBottom = 80 + fighterState.y;
+    const hitTop = hitBottom + Math.max(playerMove.rangeY, 220); // widen vertical for cabinet
+
+    const overlaps =
+      hitRight >= cabinetLeft &&
+      hitLeft <= cabinetRight &&
+      hitTop >= cabinetBottom &&
+      hitBottom <= cabinetTop;
+
+    if (overlaps && bonusHitLock.current?.action !== fighterState.action) {
+      bonusHitLock.current = { action: fighterState.action };
+      damageCabinet(playerMove.damage);
     }
-
-    if (isAttackingState) {
-      dbg('Bonus stage attack check:', {
-        action: fighterState.action,
-        hasMove: !!playerMove,
-        active,
-        playerX: fighterState.x,
-        playerY: fighterState.y,
-        cabinetX,
-        cabinetLeft,
-        cabinetRight,
-        cabinetTop,
-        cabinetBottom,
-        moveRangeX: playerMove?.rangeX,
-        moveRangeY: playerMove?.rangeY
-      });
-      audioManager.play('hitLight', { volume: 0.25 });
-    }
-
-    if (playerMove && active) {
-      const hitLeft = fighterState.x - playerMove.rangeX / 2;
-      const hitRight = fighterState.x + playerMove.rangeX / 2;
-      const hitBottom = 80 + fighterState.y;
-      const hitTop = hitBottom + Math.max(playerMove.rangeY, 220); // widen vertical for cabinet
-
-      const overlaps =
-        hitRight >= cabinetLeft &&
-        hitLeft <= cabinetRight &&
-        hitTop >= cabinetBottom &&
-        hitBottom <= cabinetTop;
-
-      const alreadyHitThisAction = bonusHitLock.current?.action === fighterState.action;
-
-      if (overlaps && !alreadyHitThisAction) {
-        bonusHitLock.current = { action: fighterState.action };
-        dbg('Bonus hit', { hitLeft, hitRight, hitTop, hitBottom, cabinetHp, damage: playerMove.damage, action: fighterState.action, frame: fighterState.actionFrame });
-        spawnSparkEffect(cabinetX, 200, true);
-        showMessage('COMMODITY DAMAGED', 400);
-        setCabinetHp(hp => {
-          const newHp = Math.max(0, hp - playerMove.damage);
-          if (newHp <= 0) {
-            dbg('Cabinet destroyed');
-            showMessage('COMMODITY-FORM DEMYSTIFIED', 4000, true);
-            setTimeout(() => {
-              const nextEnemy = pendingOpponent || 'maoist';
-              console.log('🎰 Bonus stage complete! Next enemy:', nextEnemy);
-              setCurrentOpponentId(nextEnemy);
-              setLadderIndex(2);
-              const scenario = selectScenario(player.id, nextEnemy);
-              setCurrentScenario(scenario);
-
-              // Reset rounds won for new match
-              setPlayer(prev => ({ ...prev, roundsWon: 0, hp: MAX_HP, meter: 0, stamina: 100, isJuggled: false, juggleCount: 0, juggleGravity: GRAVITY }));
-              setEnemy(prev => ({ ...prev, roundsWon: 0, hp: MAX_HP, meter: 0, stamina: 100, isJuggled: false, juggleCount: 0, juggleGravity: GRAVITY }));
-
-              setGameState('INTRO_CUTSCENE');
-              setCutsceneIndex(0);
-              setPendingOpponent(null);
-            }, 4000);
-          }
-          return newHp;
-        });
-      } else if (isAttackingState) {
-        dbg('Bonus miss', {
-          hitLeft, hitRight, hitTop, hitBottom,
-          cabinetLeft, cabinetRight, cabinetTop, cabinetBottom
-        });
-      }
-    }
-  };
-
-  // Handle projectiles hitting cabinet in bonus stage
-  const handleBonusProjectiles = () => {
-    // This logic is now folded into updateProjectiles; kept as a stub for clarity / future expansion
-    return;
   };
 
   const updateFighter = (fighter: FighterState, isPlayer: boolean): FighterState => {
-    let newState = { ...fighter };
+    const newState = { ...fighter };
+    const opponent = (isPlayer ? enemyRef.current : playerRef.current)!;
 
-    // Lock loser in dizzy during FINISH_HIM
+    // Lock loser in dizzy during FINISH_HIM, until the fatality takes over
     const isLoser = (isPlayer && lastWinner === 'enemy') || (!isPlayer && lastWinner === 'player');
-    if (gameState === 'FINISH_HIM' && isLoser) {
+    if (gameState === 'FINISH_HIM' && isLoser && !fatalityActiveRef.current) {
       newState.action = 'DIZZY';
       newState.stunFrames = 999;
       newState.velocityX = 0;
@@ -1120,11 +1023,30 @@ function App() {
     if (!(gameState === 'FINISH_HIM' && !isPlayer)) {
       if (newState.stunFrames > 0) {
         newState.stunFrames--;
-        if (newState.stunFrames === 0) {
+        // A KO'd (or victorious) fighter stays in their final pose when the stun runs out
+        if (newState.stunFrames === 0 && !isFinalPose(newState.action)) {
           newState.action = 'IDLE';
           newState.actionFrame = 0;
         }
       }
+    }
+
+    // Parry (SPACE while stunned, costs 50 meter). Read here because normal input is off while stunned.
+    if (
+      isPlayer &&
+      newState.stunFrames > 0 &&
+      (gameState === 'FIGHTING' || gameState === 'BONUS_STAGE') &&
+      !roundOverRef.current &&
+      keysPressed.current.has(' ') &&
+      newState.meter >= 50
+    ) {
+      newState.meter -= 50;
+      newState.stunFrames = 0;
+      newState.action = 'IDLE';
+      newState.actionFrame = 0;
+      newState.velocityX = newState.facingLeft ? 10 : -10; // Push back
+      showMessage('CO-OPTED!', 500);
+      audioManager.play('parry', { volume: 0.7 });
     }
 
     // Apply physics
@@ -1153,18 +1075,22 @@ function App() {
         }
       } else if (!isAttacking(newState)) {
         // Keep a clean airborne idle pose while rising/falling if not attacking
-        if (newState.action !== 'JUMP' && newState.action !== 'KNOCKDOWN') {
+        if (newState.action !== 'JUMP' && newState.action !== 'KNOCKDOWN' && !isFinalPose(newState.action)) {
           newState.action = 'JUMP';
           newState.actionFrame = 0;
         }
       }
     }
 
-    // Apply horizontal velocity (knockback)
+    // Apply horizontal velocity. Friction slows knockback and ground movement, but a fighter
+    // who is jumping under their own control keeps their momentum until they land.
     if (newState.velocityX !== 0) {
       newState.x += newState.velocityX;
-      newState.velocityX *= 0.8; // Friction
-      if (Math.abs(newState.velocityX) < 0.1) newState.velocityX = 0;
+      const airborneUnderControl = newState.y > 0 && newState.stunFrames === 0 && !newState.isJuggled;
+      if (!airborneUnderControl) {
+        newState.velocityX *= 0.8; // Friction
+        if (Math.abs(newState.velocityX) < 0.1) newState.velocityX = 0;
+      }
     }
 
     // Bounds checking - use stage bounds from assets
@@ -1175,20 +1101,11 @@ function App() {
       ? lastWinner === 'player'
       : (gameState === 'FIGHTING' || gameState === 'BONUS_STAGE') && newState.stunFrames === 0;
 
-    if (isPlayer) {
-      dbg('Player control check:', {
-        gameState,
-        allowPlayerControl,
-        isFinishHim: gameState === 'FINISH_HIM',
-        stunFrames: newState.stunFrames,
-        action: newState.action
-      });
-    }
-
     if (isPlayer && allowPlayerControl) {
       handlePlayerInput(newState);
     } else if (isPlayer) {
       attackTaps.current.clear(); // drop buffered taps if player can't act
+      styleTap.current = false;
     }
 
     // Handle AI
@@ -1200,20 +1117,19 @@ function App() {
       const newAction = updates.action;
       if (newAction && newAction !== newState.action) {
         // AI triggers fatality check
+        let fatalityStarted = false;
         if (gameState === 'FINISH_HIM' && !fatalityActiveRef.current && lastWinner === 'enemy') {
-            if (newAction.includes('ATTACK')) {
-                 if (tryTriggerFatality(newState, player)) {
-                     // If fatality triggered, don't execute normal attack animation,
-                     // let the Fatality component take over overlay
-                     delete updates.action; // consume action
-                 }
-            }
+          if (newAction.includes('ATTACK')) {
+            // If fatality triggered, don't execute the normal attack animation,
+            // let the Fatality component take over the overlay
+            fatalityStarted = tryTriggerFatality(newState, playerRef.current!, false);
+            if (fatalityStarted) delete updates.action; // consume action
+          }
         }
 
         // If AI initiates an attack/special that has move data, use performAttack to handle effects
-        const moveData = getMoveDataForAction(newState.id, newAction);
-        if (moveData) {
-          performAttack(newState, newAction);
+        if (!fatalityStarted && getMoveDataForAction(newState.id, newAction)) {
+          performAttack(newState, newAction, false);
           delete updates.action;
           delete updates.actionFrame;
         }
@@ -1225,14 +1141,13 @@ function App() {
     const moveData = getMoveData(newState);
     const preserveDizzy = gameState === 'FINISH_HIM' && !isPlayer && (newState.action === 'DIZZY' || newState.action === 'DEFEAT');
     // Trim buffer so attacks return to idle promptly
-    const animBuffer = moveData && (newState.action.includes('ATTACK') || newState.action.includes('SPECIAL')) ? 2 : 0;
+    const animBuffer = moveData && isAttacking(newState) ? 2 : 0;
     if (!preserveDizzy && moveData && newState.actionFrame >= moveData.startup + moveData.active + moveData.recovery + animBuffer) {
       newState.action = 'IDLE';
       newState.actionFrame = 0;
     }
 
     // Update facing direction - only flip when past opponent's center (add small deadzone to prevent jitter)
-    const opponent = isPlayer ? enemy : player;
     if (newState.action === 'IDLE' || newState.action.includes('WALK')) {
       const FLIP_DEADZONE = 20; // pixels - prevents flipping at sprite edges
       if (newState.x > opponent.x + FLIP_DEADZONE) {
@@ -1246,18 +1161,11 @@ function App() {
     return newState;
   };
 
-
-  const tryTriggerFatality = (attacker: FighterState, victim: FighterState) => {
+  const tryTriggerFatality = (attacker: FighterState, victim: FighterState, attackerIsPlayer: boolean) => {
     const distance = Math.abs(attacker.x - victim.x);
     const inRange = distance < 350;
 
-    console.log('💀 TRY FATALITY:', {
-      attackerId: attacker.id,
-      victimId: victim.id,
-      distance,
-      inRange,
-      lastWinner
-    });
+    dbg('TRY FATALITY', { attackerId: attacker.id, victimId: victim.id, distance, inRange, lastWinner });
 
     if (inRange) {
       // FATALITY TRIGGERED!
@@ -1273,12 +1181,6 @@ function App() {
 
       // CHARACTER-SPECIFIC FATALITIES
       const attackerId = attacker.id;
-
-      console.log('✅ FATALITY TRIGGERED!', {
-        attackerId,
-        victimId: victim.id,
-        settingFatalityVictim: victim.id
-      });
 
       // Set character-specific message
       const fatalityMessages: Record<string, string> = {
@@ -1329,11 +1231,9 @@ function App() {
       }
 
       // Set victim to defeated state
-      if (victim.id === player.id) {
-          setPlayer(prev => ({ ...prev, hp: 0, action: 'DEFEAT', actionFrame: 0, stunFrames: 0 }));
-      } else {
-          setEnemy(prev => ({ ...prev, hp: 0, action: 'DEFEAT', actionFrame: 0, stunFrames: 0 }));
-      }
+      const defeated = { hp: 0, action: 'DEFEAT' as ActionType, actionFrame: 0, stunFrames: 0 };
+      if (attackerIsPlayer) modEnemy(defeated);
+      else modPlayer(defeated);
 
       // Store both victim AND attacker to avoid state timing issues
       setFatalityVictim(victim.id);
@@ -1343,7 +1243,7 @@ function App() {
 
       return true;
     } else {
-      if (attacker.id === player.id) {
+      if (attackerIsPlayer) {
          setMessage('GET CLOSER!');
          setTimeout(() => setMessage(''), 500);
       }
@@ -1354,16 +1254,13 @@ function App() {
   const handlePlayerInput = (newState: FighterState) => {
     const keys = keysPressed.current;
     const attackKeys = attackTaps.current;
+    const data = CHARACTER_DATA[newState.id];
+    const speedMod = getStyleModifiers(newState).speed;
 
-    // Style switch (V) - situationalist stance changes
-    if (keys.has('v')) {
-      const styles = playerData.styles || ['STYLE A', 'STYLE B'];
-      newState.styleIndex = (newState.styleIndex + 1) % styles.length;
-      showMessage(`STYLE: ${styles[newState.styleIndex]}`, 800);
-    }
-    // Style switch (Shift) - situationalist stance changes
-    if (keys.has('Shift')) {
-      const styles = playerData.styles || ['STYLE A', 'STYLE B'];
+    // Style switch (V): one toggle per key press
+    if (styleTap.current) {
+      styleTap.current = false;
+      const styles = data.styles || ['STYLE A', 'STYLE B'];
       newState.styleIndex = (newState.styleIndex + 1) % styles.length;
       showMessage(`STYLE: ${styles[newState.styleIndex]}`, 800);
     }
@@ -1383,11 +1280,10 @@ function App() {
 
     // Air control - allow slight horizontal movement while airborne
     if (newState.y > 0 && !isAttacking(newState)) {
-      const speedMod = getStyleModifiers(newState).speed;
       if (keys.has('arrowleft')) {
-        newState.velocityX = Math.max(newState.velocityX - 0.5, -MOVE_SPEED * playerData.stats.speed * speedMod * 1.2);
+        newState.velocityX = Math.max(newState.velocityX - 0.5, -MOVE_SPEED * data.stats.speed * speedMod * 1.2);
       } else if (keys.has('arrowright')) {
-        newState.velocityX = Math.min(newState.velocityX + 0.5, MOVE_SPEED * playerData.stats.speed * speedMod * 1.2);
+        newState.velocityX = Math.min(newState.velocityX + 0.5, MOVE_SPEED * data.stats.speed * speedMod * 1.2);
       }
     }
 
@@ -1399,34 +1295,37 @@ function App() {
     const runMult = isRunning ? 2.0 : 1.0;
 
     // Movement
-      if (keys.has('arrowleft') && newState.y === 0 && !isAttacking(newState) && !isCrouching) {
-      newState.x -= MOVE_SPEED * playerData.stats.speed * getStyleModifiers(newState).speed * runMult;
+    if (keys.has('arrowleft') && newState.y === 0 && !isAttacking(newState) && !isCrouching) {
+      newState.x -= MOVE_SPEED * data.stats.speed * speedMod * runMult;
       newState.action = isRunning ? 'RUN' : 'WALK_BACKWARD';
       if (isRunning) newState.stamina = Math.max(0, newState.stamina - 1.5); // Drain stamina
       newState.facingLeft = true;
     } else if (keys.has('arrowright') && newState.y === 0 && !isAttacking(newState) && !isCrouching) {
-      newState.x += MOVE_SPEED * playerData.stats.speed * getStyleModifiers(newState).speed * runMult;
+      newState.x += MOVE_SPEED * data.stats.speed * speedMod * runMult;
       newState.action = isRunning ? 'RUN' : 'WALK_FORWARD';
       if (isRunning) newState.stamina = Math.max(0, newState.stamina - 1.5); // Drain stamina
       newState.facingLeft = false;
     }
 
     // Jump (with horizontal momentum)
+    let jumped = false;
     if (keys.has('arrowup') && newState.y === 0 && !isAttacking(newState) && !isCrouching) {
+      jumped = true;
       newState.velocityY = JUMP_FORCE;
       newState.action = 'JUMP';
       newState.actionFrame = 0;
 
       // Add horizontal momentum based on direction keys
       if (keys.has('arrowleft')) {
-        newState.velocityX = -MOVE_SPEED * playerData.stats.speed * getStyleModifiers(newState).speed * 1.2; // Jump backward
+        newState.velocityX = -MOVE_SPEED * data.stats.speed * speedMod * 1.2; // Jump backward
       } else if (keys.has('arrowright')) {
-        newState.velocityX = MOVE_SPEED * playerData.stats.speed * getStyleModifiers(newState).speed * 1.2; // Jump forward
+        newState.velocityX = MOVE_SPEED * data.stats.speed * speedMod * 1.2; // Jump forward
       }
     }
 
     // Block - now on Q (allows Crouch Block)
-    if (keys.has('q') && newState.y === 0 && !isAttacking(newState)) {
+    const blockHeld = keys.has('q');
+    if (blockHeld && newState.y === 0 && !isAttacking(newState)) {
       newState.isBlocking = true;
       if (!isCrouching) {
         newState.action = 'BLOCK';
@@ -1436,292 +1335,156 @@ function App() {
       newState.isBlocking = false;
     }
 
-    // Crouch attacks
-    if (isCrouching && !isAttacking(newState)) {
+    // Crouch pose
+    if (isCrouching) {
       newState.action = 'CROUCH';
-      if (attackKeys.has('a') || attackKeys.has('w')) {
-        performAttack(newState, 'CROUCH_ATTACK_P');
-      } else if (attackKeys.has('s') || attackKeys.has('e')) {
-        performAttack(newState, 'CROUCH_ATTACK_K');
+    }
+
+    // Back to IDLE once the keys behind a walk / run / crouch / block pose are released
+    if (newState.y === 0 && !jumped && !isAttacking(newState)) {
+      const walking = (keys.has('arrowleft') || keys.has('arrowright')) && !isCrouching;
+      const a = newState.action;
+      if (
+        ((a === 'WALK_FORWARD' || a === 'WALK_BACKWARD' || a === 'RUN') && !walking) ||
+        (a === 'CROUCH' && !isCrouching) ||
+        (a === 'BLOCK' && !blockHeld)
+      ) {
+        newState.action = 'IDLE';
+        newState.actionFrame = 0;
       }
     }
 
-    // Jump attacks
-    if (newState.y > 0 && !isAttacking(newState)) {
-      if (attackKeys.has('a') || attackKeys.has('w')) {
-        performAttack(newState, 'JUMP_ATTACK_P');
-      } else if (attackKeys.has('s') || attackKeys.has('e')) {
-        performAttack(newState, 'JUMP_ATTACK_K');
-      }
-    }
-
-    // Ground attacks - only if not already attacking
-    // ALWAYS enforce the attacking timer to prevent spam in all game modes
-
-    // DEBUG: Log the condition checks during FINISH_HIM
-    if (gameState === 'FINISH_HIM') {
-      console.log('🔍 FINISH_HIM Debug:', {
-        isAttacking: isAttacking(newState),
-        yPos: newState.y,
-        isCrouching,
-        conditionPassed: !isAttacking(newState) && newState.y === 0 && !isCrouching,
-        hasAKey: attackKeys.has('a'),
-        attackKeysArray: Array.from(attackKeys),
-        playerAction: newState.action
-      });
-    }
-
-    // ALWAYS check isAttacking to prevent spam in ALL game modes
-    if (gameState === 'FINISH_HIM') {
-      console.log('🎯 FINISH_HIM attack check:', {
-        isAttacking: isAttacking(newState),
-        yPos: newState.y,
-        isCrouching,
-        attackKeys: Array.from(attackKeys),
-        conditionPassed: !isAttacking(newState) && newState.y === 0 && !isCrouching
-      });
-    }
-    if (!isAttacking(newState) && newState.y === 0 && !isCrouching) {
-      if (attackKeys.has('a')) { // Light Punch OR Fatality trigger
-        console.log('✅ A KEY DETECTED! gameState:', gameState);
-        dbg('Ground A detected', { keys: Array.from(keys), action: newState.action, gameState });
-        // FINISH_HIM: Trigger fatality instead of normal attack
-        dbg('A pressed!', {
-          gameState,
-          fatalityTriggered,
-          isFinishHim: gameState === 'FINISH_HIM',
-          playerX: newState.x,
-          enemyX: enemy.x,
-          distance: Math.abs(newState.x - enemy.x)
-        });
-
-        if (gameState === 'FINISH_HIM' && !fatalityActiveRef.current && lastWinner === 'player') {
-             tryTriggerFatality(newState, enemy);
-        } else if (gameState !== 'FINISH_HIM') {
-          // Normal attack (blocked during FINISH_HIM)
-          dbg('Perform attack from ground A');
-          performAttack(newState, 'ATTACK_LP');
-          const fallbackMove = getMoveDataForAction(newState.id, 'ATTACK_LP');
-          const foe = enemyRef.current;
-          if (fallbackMove && foe) {
-            const dx = Math.abs(newState.x - foe.x);
-            const dy = Math.abs((80 + newState.y) - (80 + foe.y));
-            if (dx < 220 && dy < 180) {
-              dbg('Fallback applyHit LP');
-              applyHit(newState, foe, fallbackMove, true);
-            }
+    // Attacks. Taps are resolved here, once per tap: specials first, then normals.
+    if (!jumped) {
+      if (gameState !== 'FINISH_HIM' && checkSpecialMoves(newState, attackKeys)) {
+        // special move started
+      } else if (!isAttacking(newState)) {
+        if (gameState === 'FINISH_HIM') {
+          // FINISH_HIM: A triggers the fatality instead of a normal attack
+          if (attackKeys.has('a') && newState.y === 0 && !isCrouching && !fatalityActiveRef.current && lastWinner === 'player') {
+            tryTriggerFatality(newState, enemyRef.current!, true);
           }
-        }
-      } else if (gameState !== 'FINISH_HIM' && attackKeys.has('w')) { // Right Punch
-        dbg('Ground W detected', { keys: Array.from(keys), action: newState.action });
-        performAttack(newState, 'ATTACK_RP');
-        const fallbackMove = getMoveDataForAction(newState.id, 'ATTACK_RP');
-        const foe = enemyRef.current;
-        if (fallbackMove && foe) {
-          const dx = Math.abs(newState.x - foe.x);
-          const dy = Math.abs((80 + newState.y) - (80 + foe.y));
-          if (dx < 220 && dy < 180) {
-            dbg('Fallback applyHit RP');
-            applyHit(newState, foe, fallbackMove, true);
-          }
-        }
-      } else if (gameState !== 'FINISH_HIM' && attackKeys.has('s')) { // Light Kick
-        dbg('Ground S detected', { keys: Array.from(keys), action: newState.action });
-        performAttack(newState, 'ATTACK_LK');
-        const fallbackMove = getMoveDataForAction(newState.id, 'ATTACK_LK');
-        const foe = enemyRef.current;
-        if (fallbackMove && foe) {
-          const dx = Math.abs(newState.x - foe.x);
-          const dy = Math.abs((80 + newState.y) - (80 + foe.y));
-          if (dx < 220 && dy < 180) {
-            dbg('Fallback applyHit LK');
-            applyHit(newState, foe, fallbackMove, true);
-          }
-        }
-      } else if (gameState !== 'FINISH_HIM' && attackKeys.has('e')) { // Right Kick
-        dbg('Ground E detected', { keys: Array.from(keys), action: newState.action });
-        performAttack(newState, 'ATTACK_RK');
-        const fallbackMove = getMoveDataForAction(newState.id, 'ATTACK_RK');
-        const foe = enemyRef.current;
-        if (fallbackMove && foe) {
-          const dx = Math.abs(newState.x - foe.x);
-          const dy = Math.abs((80 + newState.y) - (80 + foe.y));
-          if (dx < 220 && dy < 180) {
-            dbg('Fallback applyHit RK');
-            applyHit(newState, foe, fallbackMove, true);
+        } else {
+          const key = ['a', 'w', 's', 'e'].find(k => attackKeys.has(k));
+          if (key) {
+            performAttack(newState, resolveAttackAction(newState, key), true);
           }
         }
       }
-    }
-
-    // Special moves - check input buffer (but skip during FINISH_HIM to avoid conflicts with fatality)
-    if (gameState !== 'FINISH_HIM') {
-      checkSpecialMoves(newState, attackKeys);
-    }
-
-    // Parry (recovery during stun)
-    if (keys.has(' ') && newState.stunFrames > 0 && newState.meter >= 50) {
-      newState.meter -= 50;
-      newState.stunFrames = 0;
-      newState.action = 'IDLE';
-      newState.velocityX = newState.facingLeft ? 10 : -10; // Push back
-      showMessage('CO-OPTED!', 500);
-      audioManager.play('parry', { volume: 0.7 });
     }
 
     // Consume attack taps after processing so holding the button doesn't repeat
     attackKeys.clear();
   };
 
-  function checkSpecialMoves(newState: FighterState, attackKeys: Set<string>) {
-    const buffer = inputBuffer.current.join(',');
+  // Which attack a tap of a/w/s/e means in the current stance
+  const resolveAttackAction = (fighter: FighterState, key: string): ActionType => {
+    const keys = keysPressed.current;
+    const isPunch = key === 'a' || key === 'w';
+
+    if (fighter.y > 0) return isPunch ? 'JUMP_ATTACK_P' : 'JUMP_ATTACK_K';
+
+    // MK-style: DOWN + HP = UPPERCUT, DOWN + LK = SWEEP. DOWN may be held or tapped within the
+    // input window, so the two buttons do not have to land on the same frame.
+    const now = performance.now();
+    const downHeld = keys.has('arrowdown');
+    const downTapped = inputBuffer.current.some(i => i.dir === 'DOWN' && now - i.t <= INPUT_WINDOW_MS);
+    if ((downHeld || downTapped) && (key === 'w' || key === 's')) {
+      inputBuffer.current = inputBuffer.current.filter(i => i.dir !== 'DOWN');
+      return key === 'w' ? 'UPPERCUT' : 'SWEEP';
+    }
+    if (downHeld) return key === 'a' ? 'CROUCH_ATTACK_P' : 'CROUCH_ATTACK_K';
+
+    if (key === 'a') {
+      // Block + punch within grab range is a throw
+      const foe = enemyRef.current;
+      const dist = foe ? Math.abs(fighter.x - foe.x) : Infinity;
+      return keys.has('q') && dist <= THROW_RANGE ? 'THROW' : 'ATTACK_LP';
+    }
+    if (key === 'w') return 'ATTACK_RP';
+    if (key === 's') return 'ATTACK_LK';
+    return 'ATTACK_RK';
+  };
+
+  // Returns true if a special move was started
+  function checkSpecialMoves(newState: FighterState, attackKeys: Set<string>): boolean {
+    // Only direction taps from the last INPUT_WINDOW_MS count toward a special
+    const now = performance.now();
+    inputBuffer.current = inputBuffer.current.filter(i => now - i.t <= INPUT_WINDOW_MS);
+    const buffer = inputBuffer.current.map(i => i.dir).join(',');
     const forward = newState.facingLeft ? 'LEFT' : 'RIGHT';
     const back = newState.facingLeft ? 'RIGHT' : 'LEFT';
 
+    let special: ActionType | null = null;
     // QCF (Down, Down-Forward, Forward) + Punch = SPECIAL_1
     if (buffer.includes(`DOWN,${forward}`) && (attackKeys.has('a') || attackKeys.has('w'))) {
-      performAttack(newState, 'SPECIAL_1');
-      inputBuffer.current = [];
+      special = 'SPECIAL_1';
     }
     // QCB (Down, Down-Back, Back) + Kick = SPECIAL_2
     else if (buffer.includes(`DOWN,${back}`) && (attackKeys.has('s') || attackKeys.has('e'))) {
-      performAttack(newState, 'SPECIAL_2');
-      inputBuffer.current = [];
+      special = 'SPECIAL_2';
     }
     // DP (Forward, Down, Down-Forward) + Punch = SPECIAL_3
     else if (buffer.includes(`${forward},DOWN,${forward}`) && (attackKeys.has('a') || attackKeys.has('w'))) {
-      performAttack(newState, 'SPECIAL_3');
-      inputBuffer.current = [];
+      special = 'SPECIAL_3';
     }
     // HCF (Back, Down-Back, Down, Down-Forward, Forward) + Kick = SPECIAL_4
     else if (buffer.includes(`${back},DOWN,${forward}`) && (attackKeys.has('s') || attackKeys.has('e'))) {
-      performAttack(newState, 'SPECIAL_4');
-      inputBuffer.current = [];
+      special = 'SPECIAL_4';
     }
-  };
 
-  function performAttack(fighter: FighterState, action: ActionType) {
+    if (!special) return false;
+    performAttack(newState, special, true);
+    inputBuffer.current = [];
+    return true;
+  }
+
+  function performAttack(fighter: FighterState, action: ActionType, isPlayer: boolean) {
     const moveData = getMoveDataForAction(fighter.id, action);
     if (moveData) {
-      dbg('Performing attack', { fighter: fighter.id, action, move: moveData.name, rangeX: moveData.rangeX, rangeY: moveData.rangeY });
+      dbg('Performing attack', { fighter: fighter.id, action, move: moveData.name });
       fighter.action = action;
       fighter.actionFrame = 0;
+      // A new swing may hit once, even if the previous swing was the same move
+      lastHitAction.current[isPlayer ? 'player' : 'enemy'] = null;
+      if (isPlayer) bonusHitLock.current = null;
       if (moveData.isProjectile) {
         // Don't apply powerMod here, it's applied on hit. Just pass base damage.
         const speed = 14 + getStyleModifiers(fighter).speed * 4;
-        spawnProjectile(fighter, speed, moveData.damage);
+        spawnProjectile(fighter, speed, moveData.damage, isPlayer);
       }
     }
   }
 
-  function isAttacking(fighter: FighterState): boolean {
-    return fighter.action.includes('ATTACK') || fighter.action.includes('SPECIAL');
-  }
+  // The move a fighter's current swing would land, or null if it is not in its active frames
+  // or does not overlap the defender. Uses the same startup / active-frame and hitbox path for
+  // the player and the AI.
+  const swingConnects = (attacker: FighterState, defender: FighterState): MoveData | null => {
+    const move = getMoveData(attacker);
+    if (!move) return null;
+    if (!isInActiveFrames(attacker, move)) return null;
+    // Allow hits even during stun so combos can continue; only gate defeated defenders
+    if (defender.action === 'DEFEAT') return null;
+    return checkHitboxCollision(attacker, defender, move) ? move : null;
+  };
 
-  function getMoveData(fighter: FighterState): MoveData | null {
-    return getMoveDataForAction(fighter.id, fighter.action);
-  }
-
-  function getMoveDataForAction(fighterId: string, action: ActionType): MoveData | null {
-    const data = CHARACTER_DATA[fighterId];
-    return data?.moves[action] || null;
-  }
-
-  const checkCollisions = (currentPlayer: FighterState = player, currentEnemy: FighterState = enemy) => {
-    // FINISH_HIM: Disable all collision detection - only fatality trigger matters
-    if (gameState === 'FINISH_HIM') {
+  const checkCollisions = () => {
+    // FINISH_HIM: Disable all collision detection - only fatality trigger matters.
+    // Once a round is decided nothing else can land either.
+    if (gameState === 'FINISH_HIM' || roundOverRef.current) {
       return;
     }
 
-    const playerMove = getMoveData(currentPlayer);
-    const enemyMove = getMoveData(currentEnemy);
+    const currentPlayer = playerRef.current!;
+    const currentEnemy = enemyRef.current!;
 
-    const allowFreeHits = false; // No longer needed since FINISH_HIM exits early
-    // Generous proximity window so hits connect when sprites visually overlap
-    const closeEnough = Math.abs(currentPlayer.x - currentEnemy.x) < 200 && Math.abs(currentPlayer.y - currentEnemy.y) < 160;
+    // Work out both swings from the same snapshot first, so a trade lands for both fighters
+    const playerMove = swingConnects(currentPlayer, currentEnemy);
+    const enemyMove = swingConnects(currentEnemy, currentPlayer);
 
-    dbg('Collision tick', {
-      gameState,
-      playerAction: currentPlayer.action,
-      enemyAction: currentEnemy.action,
-      playerX: currentPlayer.x,
-      playerY: currentPlayer.y,
-      enemyX: currentEnemy.x,
-      enemyY: currentEnemy.y,
-      playerMove: playerMove?.name,
-      enemyMove: enemyMove?.name,
-      closeEnough
-    });
-
-    // Check if player hits enemy
-    // Generous fallback hitbox when in any ATTACK/SPECIAL state to keep close hits connecting
-    const fallbackMove: MoveData = {
-      name: 'Default Jab',
-      damage: 5,
-      meterGain: 5,
-      startup: 0,
-      active: 14,
-      recovery: 10,
-      hitStun: 14,
-      rangeX: 120, // tighter fallback reach
-      rangeY: 180,
-      type: 'mid',
-      knockback: 6
-    };
-
-    const playerSwinging = playerMove || isAttacking(currentPlayer);
-    const effectivePlayerMove = playerMove || (playerSwinging ? fallbackMove : null);
-    const playerActiveNow = effectivePlayerMove && (allowFreeHits || isInActiveFrames(currentPlayer, effectivePlayerMove) || currentPlayer.action.includes('ATTACK'));
-    if (effectivePlayerMove && playerActiveNow) {
-      dbg('Player active move', {
-        action: currentPlayer.action,
-        frame: currentPlayer.actionFrame,
-        move: effectivePlayerMove.name,
-        rangeX: effectivePlayerMove.rangeX,
-        rangeY: effectivePlayerMove.rangeY,
-        allowFreeHits,
-        closeEnough,
-        attackerX: currentPlayer.x,
-        attackerY: currentPlayer.y,
-        defenderX: currentEnemy.x,
-        defenderY: currentEnemy.y
-      });
-      // Allow hits even during stun so combos can continue; only gate defeated enemies
-      const defenderAlive = currentEnemy.action !== 'DEFEAT';
-      const landed = defenderAlive && (allowFreeHits || checkHitboxCollision(currentPlayer, currentEnemy, effectivePlayerMove));
-      if (landed) {
-        dbg('Player hit landed');
-        applyHit(currentPlayer, currentEnemy, effectivePlayerMove, true);
-      } else {
-        dbg('Player attack did not land', {
-          attackerX: currentPlayer.x,
-          defenderX: currentEnemy.x,
-          attackerY: currentPlayer.y,
-          defenderY: currentEnemy.y,
-          defenderStun: currentEnemy.stunFrames,
-          allowFreeHits,
-          moveRangeX: effectivePlayerMove.rangeX,
-          moveRangeY: effectivePlayerMove.rangeY
-        });
-      }
-    } else if (playerMove) {
-      dbg('Player move not active yet', { action: currentPlayer.action, frame: currentPlayer.actionFrame, startup: playerMove.startup, active: playerMove.active });
-    }
-
-    // Check if enemy hits player (not needed in finish him, but keep for completeness)
-    const enemySwinging = enemyMove || isAttacking(currentEnemy);
-    const effectiveEnemyMove = enemyMove || (enemySwinging ? fallbackMove : null);
-
-    const enemyActiveNow = effectiveEnemyMove && (allowFreeHits || isInActiveFrames(currentEnemy, effectiveEnemyMove) || currentEnemy.action.includes('ATTACK'));
-    if (effectiveEnemyMove && enemyActiveNow) {
-      const defenderAlive = currentPlayer.action !== 'DEFEAT';
-      const landed = defenderAlive && (allowFreeHits || checkHitboxCollision(currentEnemy, currentPlayer, effectiveEnemyMove));
-      if (landed) {
-        applyHit(currentEnemy, currentPlayer, effectiveEnemyMove, false);
-      }
-    }
+    if (playerMove) applyHit(currentPlayer, playerMove, true);
+    if (enemyMove) applyHit(currentEnemy, enemyMove, false);
   };
-
 
   const spawnBloodEffect = (x: number, y: number) => {
     const src = BLOOD_SPRITES[Math.floor(Math.random() * BLOOD_SPRITES.length)];
@@ -1754,7 +1517,7 @@ function App() {
     }, 600);
   };
 
-  function spawnProjectile(owner: FighterState, speed: number, damage: number) {
+  function spawnProjectile(owner: FighterState, speed: number, damage: number, fromPlayer: boolean) {
     const data = CHARACTER_DATA[owner.id];
     const sprite = data.projectileSprite || "/assets/props/effects/fire02.png";
     const dir = owner.facingLeft ? -1 : 1;
@@ -1769,6 +1532,7 @@ function App() {
     const proj: Projectile = {
       id,
       ownerId: owner.id,
+      fromPlayer,
       x: owner.x + dir * origin.x,
       y: 80 + owner.y + origin.y,
       vx: speed * dir,
@@ -1787,7 +1551,8 @@ function App() {
       proj.sheetHeight = 112;
       proj.scale = 1.2; // make the book visibly large
     }
-    setProjectiles(prev => [...prev, proj]);
+    projectilesRef.current = [...projectilesRef.current, proj];
+    setProjectiles(projectilesRef.current);
     audioManager.play('projectile', { volume: 0.4 });
   };
 
@@ -1807,9 +1572,11 @@ function App() {
     toastyTimers.current.popup = window.setTimeout(() => setToastyPopup(false), 1700);
   };
 
-  const removeDamageNumber = (id: string) => {
+  // Stable identity: DamageNumber's timer effect depends on it, so a new function every render
+  // would restart the fade-out on every frame and the number would never disappear.
+  const removeDamageNumber = useCallback((id: string) => {
     setDamageNumbers(prev => prev.filter(d => d.id !== id));
-  };
+  }, []);
 
   const spawnComboText = (fighterId: string, comboCount: number, x: number, y: number) => {
     const titles = CHARACTER_DATA[fighterId]?.comboTitles;
@@ -1836,22 +1603,39 @@ function App() {
     }, 1500);
   };
 
+  // Applies one hit. `attacker` is the swinging fighter as it was when the hit connected; the
+  // defender (and the attacker's meter / combo) are read from the refs so nothing is lost.
+  // Everything here runs once per hit: state updates go through the refs, never through
+  // updater functions, so StrictMode cannot double any side effect.
   const applyHit = (
     attacker: FighterState,
-    defender: FighterState,
     move: MoveData,
     attackerIsPlayer: boolean,
     isProjectileHit: boolean = false
   ) => {
+    // Nothing lands once the round is decided (also covers late projectiles and double KOs)
+    if (roundOverRef.current) return;
+
     // Suppress further damage once a fatality is underway to avoid stray ticks
     if (gameState === 'FINISH_HIM' && fatalityActiveRef.current) {
       dbg('Suppressing damage during fatality sequence');
       return;
     }
 
-    // Check if defender is blocking (handle high/low)
+    const side = attackerIsPlayer ? 'player' : 'enemy';
+    const defender = (attackerIsPlayer ? enemyRef.current : playerRef.current)!;
+    if (defender.action === 'DEFEAT') return;
+
+    // Each melee swing hits at most once. Checked first, so a repeat tick has no effects at all
+    // (no blood, numbers, hitstop or meter). Projectiles are separate objects and always hit.
+    if (!isProjectileHit) {
+      if (lastHitAction.current[side] === attacker.action) return;
+      lastHitAction.current[side] = attacker.action;
+    }
+
+    // Check if defender is blocking (handle high/low). Grabs cannot be blocked.
     let isBlocked = false;
-    if (defender.isBlocking) {
+    if (defender.isBlocking && !move.isGrab) {
       const isCrouchingBlock = defender.action === 'CROUCH';
       if (move.type === 'low') {
         // Lows only blocked by crouching
@@ -1873,19 +1657,6 @@ function App() {
 
       // Spawn block effect at character's center/torso (using same coordinate system as character rendering)
       spawnSparkEffect(defender.x, 80 + defender.y + 110, true);
-
-      // Give defender meter for blocking
-      if (attackerIsPlayer) {
-        setEnemy(prev => ({
-          ...prev,
-          meter: Math.min(MAX_METER, prev.meter + 10)
-        }));
-      } else {
-        setPlayer(prev => ({
-          ...prev,
-          meter: Math.min(MAX_METER, prev.meter + 10)
-        }));
-      }
     } else {
       // Spawn blood splatter on clean hits
       spawnBloodEffect(defender.x, 80 + defender.y + 100);
@@ -1897,7 +1668,7 @@ function App() {
 
     // HITSTOP: Freeze game on hit for impact
     const hitstopDuration = isBlocked ? 2 : Math.min(8, Math.floor(damage / 5));
-    setHitstopFrames(hitstopDuration);
+    hitstopRef.current = Math.max(hitstopRef.current, hitstopDuration);
 
     // SCREEN SHAKE: Shake on heavy hits
     if (!isBlocked && damage >= 12) {
@@ -1912,275 +1683,159 @@ function App() {
     const damageY = 80 + defender.y + 180; // Above character's head
     spawnDamageNumber(damage, defender.x, damageY, isBlocked);
 
+    audioManager.play(isBlocked ? 'block' : move.damage > 15 ? 'hitHeavy' : 'hitLight', { volume: isBlocked ? 0.5 : 0.7 });
+
+    // Reduce stun/knockback when blocking
+    const stunMultiplier = isBlocked ? 0.3 : 1.0;
+    const knockbackMultiplier = isBlocked ? 0.2 : 1.0;
+
+    const knockdown = !isBlocked && (move.knockback > 15 || move.hitStun > 20 || move.groundBounce);
+    const launch = !isBlocked && (move.launchForce !== undefined) && defender.y <= 0;
+    const isGrabbed = !isBlocked && move.isGrab;
+
+    // JUGGLE SYSTEM: Allow hitting airborne opponents with reduced juggle count limit
+    const isAirborne = defender.y > 0;
+    const canJuggle = isAirborne && defender.isJuggled && defender.juggleCount < 4; // Max 4 juggle hits
+    const startJuggle = launch && !isAirborne; // Uppercut launches start juggle state
+
+    if (knockdown) {
+      spawnSmokeEffect(defender.x, 80 + defender.y);
+    }
+
+    // Determine action based on hit type
+    let newAction: ActionType = defender.action;
+    if (!isBlocked) {
+      if (isGrabbed) newAction = 'GRABBED';
+      else if (knockdown) newAction = 'KNOCKDOWN';
+      else newAction = 'HIT_STUN'; // includes being juggled in the air
+    }
+
+    const newDefender: FighterState = {
+      ...defender,
+      hp: Math.max(0, defender.hp - damage),
+      // Defender gains meter when hit, and a bonus for blocking
+      meter: Math.min(MAX_METER, defender.meter + (isBlocked ? 10 : 0) + 5),
+      action: newAction,
+      actionFrame: 0,
+      stunFrames: Math.floor(move.hitStun * stunMultiplier),
+      velocityX: move.knockback * knockbackMultiplier * (attacker.facingLeft ? -1 : 1),
+      velocityY: launch ? (move.launchForce || 15) : knockdown ? 10 : canJuggle ? 22 : defender.velocityY,
+      comboCount: 0, // Reset defender combo
+      isJuggled: startJuggle || (canJuggle && defender.isJuggled), // Start or continue juggle
+      juggleCount: startJuggle ? 1 : (canJuggle ? defender.juggleCount + 1 : defender.juggleCount),
+      juggleGravity: (startJuggle || canJuggle) ? GRAVITY * 0.6 : GRAVITY // Slower fall during juggle but not moon gravity
+    };
+
+    const currentAttacker = (attackerIsPlayer ? playerRef.current : enemyRef.current)!;
+    const newCombo = isBlocked ? currentAttacker.comboCount : currentAttacker.comboCount + 1;
+    const newAttacker: FighterState = {
+      ...currentAttacker,
+      meter: Math.min(MAX_METER, currentAttacker.meter + move.meterGain),
+      comboCount: newCombo
+    };
+    if (!isBlocked) comboExpiry.current[side] = tickRef.current + COMBO_WINDOW_FRAMES;
+
     if (attackerIsPlayer) {
-      // Don't limit projectiles to single hit per action frame
-      // BUT DO limit melee moves (even if they spawn projectiles)
-      if (!isProjectileHit) {
-        if (lastHitAction.current.player === attacker.action) return;
-        lastHitAction.current.player = attacker.action;
-      }
-      setEnemy(prev => {
-        const newHp = Math.max(0, prev.hp - damage);
-        const newMeter = Math.min(MAX_METER, prev.meter + 5); // Gain meter when hit
-
-        // Reduce stun/knockback when blocking
-        const stunMultiplier = isBlocked ? 0.3 : 1.0;
-        const knockbackMultiplier = isBlocked ? 0.2 : 1.0;
-
-        const knockdown = !isBlocked && (move.knockback > 15 || move.hitStun > 20 || move.groundBounce);
-        const launch = !isBlocked && (move.launchForce !== undefined) && defender.y <= 0;
-        const isGrabbed = !isBlocked && move.isGrab;
-
-        // JUGGLE SYSTEM: Allow hitting airborne opponents with reduced juggle count limit
-        const isAirborne = prev.y > 0;
-        const canJuggle = isAirborne && prev.isJuggled && prev.juggleCount < 4; // Max 4 juggle hits
-        const startJuggle = launch && !isAirborne; // Uppercut launches start juggle state
-
-        if (knockdown) {
-          spawnSmokeEffect(defender.x, 80 + defender.y);
-        }
-
-        // Determine action based on hit type
-        let newAction: ActionType = prev.action;
-        if (!isBlocked) {
-          if (isGrabbed) newAction = 'GRABBED';
-          else if (knockdown) newAction = 'KNOCKDOWN';
-          else if (canJuggle || startJuggle) newAction = 'HIT_STUN'; // Juggled in air
-          else newAction = 'HIT_STUN';
-        }
-        audioManager.play(isBlocked ? 'block' : move.damage > 15 ? 'hitHeavy' : 'hitLight', { volume: isBlocked ? 0.5 : 0.7 });
-
-        return {
-          ...prev,
-          hp: newHp,
-          meter: newMeter,
-          action: newAction,
-          actionFrame: 0,
-          stunFrames: Math.floor(move.hitStun * stunMultiplier),
-          velocityX: move.knockback * knockbackMultiplier * (attacker.facingLeft ? -1 : 1),
-          velocityY: launch ? (move.launchForce || 15) : knockdown ? 10 : canJuggle ? 22 : prev.velocityY,
-          comboCount: 0, // Reset enemy combo
-          isJuggled: startJuggle || (canJuggle && prev.isJuggled), // Start or continue juggle
-          juggleCount: startJuggle ? 1 : (canJuggle ? prev.juggleCount + 1 : prev.juggleCount),
-          juggleGravity: (startJuggle || canJuggle) ? GRAVITY * 0.6 : GRAVITY // Slower fall during juggle but not moon gravity
-        };
-      });
-
-      setPlayer(prev => {
-        const newMeter = Math.min(MAX_METER, prev.meter + move.meterGain);
-        const newCombo = isBlocked ? prev.comboCount : prev.comboCount + 1;
-
-        // Spawn combo text at milestone combos
-        if (!isBlocked && newCombo >= 3) {
-          spawnComboText(attacker.id, newCombo, attacker.x, 80 + attacker.y + 220);
-        }
-
-        return {
-          ...prev,
-          meter: newMeter,
-          comboCount: newCombo
-        };
-      });
-
-      // Check for KO
-      if (defender.hp - damage <= 0) {
-        handleRoundEnd(true);
-      }
+      writePlayer(newAttacker);
+      writeEnemy(newDefender);
     } else {
-      if (!isProjectileHit) {
-        if (lastHitAction.current.enemy === attacker.action) return;
-        lastHitAction.current.enemy = attacker.action;
-      }
-      setPlayer(prev => {
-        const newHp = Math.max(0, prev.hp - damage);
-        const newMeter = Math.min(MAX_METER, prev.meter + 5);
+      writeEnemy(newAttacker);
+      writePlayer(newDefender);
+    }
 
-        const stunMultiplier = isBlocked ? 0.3 : 1.0;
-        const knockbackMultiplier = isBlocked ? 0.2 : 1.0;
+    // Spawn combo text at milestone combos
+    if (!isBlocked && newCombo >= 3) {
+      spawnComboText(attacker.id, newCombo, attacker.x, 80 + attacker.y + 220);
+    }
 
-        const knockdown = !isBlocked && (move.knockback > 15 || move.hitStun > 20 || move.groundBounce);
-        const launch = !isBlocked && (move.launchForce !== undefined) && defender.y <= 0;
-        const isGrabbed = !isBlocked && move.isGrab;
-
-        // JUGGLE SYSTEM: Allow hitting airborne opponents with reduced juggle count limit
-        const isAirborne = prev.y > 0;
-        const canJuggle = isAirborne && prev.isJuggled && prev.juggleCount < 4; // Max 4 juggle hits
-        const startJuggle = launch && !isAirborne; // Uppercut launches start juggle state
-
-        if (knockdown) {
-          spawnSmokeEffect(defender.x, 80 + defender.y);
-        }
-
-        // Determine action based on hit type
-        let newAction: ActionType = prev.action;
-        if (!isBlocked) {
-          if (isGrabbed) newAction = 'GRABBED';
-          else if (knockdown) newAction = 'KNOCKDOWN';
-          else if (canJuggle || startJuggle) newAction = 'HIT_STUN'; // Juggled in air
-          else newAction = 'HIT_STUN';
-        }
-        audioManager.play(isBlocked ? 'block' : move.damage > 15 ? 'hitHeavy' : 'hitLight', { volume: isBlocked ? 0.5 : 0.7 });
-
-        return {
-          ...prev,
-          hp: newHp,
-          meter: newMeter,
-          action: newAction,
-          actionFrame: 0,
-          stunFrames: Math.floor(move.hitStun * stunMultiplier),
-          velocityX: move.knockback * knockbackMultiplier * (attacker.facingLeft ? -1 : 1),
-          velocityY: launch ? (move.launchForce || 15) : knockdown ? 10 : canJuggle ? 22 : prev.velocityY,
-          comboCount: 0,
-          isJuggled: startJuggle || (canJuggle && prev.isJuggled), // Start or continue juggle
-          juggleCount: startJuggle ? 1 : (canJuggle ? prev.juggleCount + 1 : prev.juggleCount),
-          juggleGravity: (startJuggle || canJuggle) ? GRAVITY * 0.6 : GRAVITY // Slower fall during juggle but not moon gravity
-        };
-      });
-
-      setEnemy(prev => {
-        const newMeter = Math.min(MAX_METER, prev.meter + move.meterGain);
-        const newCombo = isBlocked ? prev.comboCount : prev.comboCount + 1;
-
-        // Spawn combo text at milestone combos
-        if (!isBlocked && newCombo >= 3) {
-          spawnComboText(attacker.id, newCombo, attacker.x, 80 + attacker.y + 220);
-        }
-
-        return {
-          ...prev,
-          meter: newMeter,
-          comboCount: newCombo
-        };
-      });
-
-      if (defender.hp - damage <= 0) {
-        handleRoundEnd(false);
-      }
+    // Check for KO
+    if (newDefender.hp <= 0) {
+      handleRoundEnd(attackerIsPlayer);
     }
   };
 
   const handleRoundEnd = (playerWon: boolean) => {
+    // Only the first KO / time-over of a round counts
+    if (roundOverRef.current) return;
+    roundOverRef.current = true;
+
+    const p = playerRef.current!;
+    const e = enemyRef.current!;
+    const winnerRounds = (playerWon ? p.roundsWon : e.roundsWon) + 1;
+    const matchWon = winnerRounds >= 2; // best of three
+    dbg('ROUND END', { playerWon, winnerRounds, matchWon });
+
+    setLastWinner(playerWon ? 'player' : 'enemy');
     if (playerWon) {
-      setLastWinner('player');
+      writePlayer({ ...p, roundsWon: winnerRounds, action: 'IDLE', actionFrame: 0 });
+      writeEnemy({ ...e, action: 'DEFEAT', actionFrame: 0 });
+    } else {
+      writeEnemy({ ...e, roundsWon: winnerRounds, action: 'VICTORY', actionFrame: 0 });
+      writePlayer({ ...p, action: 'DEFEAT', actionFrame: 0 });
+    }
 
-      // DEBUG: Log current roundsWon BEFORE increment
-      console.log('🏆 ROUND END - Player Won!', {
-        currentRoundsWon: player.roundsWon,
-        afterIncrement: player.roundsWon + 1,
-        willEnterFinishHim: player.roundsWon + 1 >= 2
-      });
+    if (matchWon) {
+      // Match is decided: go straight to FINISH_HIM, skip ROUND_END
+      setMessage(playerWon ? 'CRITIQUE HIM!' : 'YOU ARE FINISHED!');
+      setFinishTimer(300); // 5 seconds at 60fps
+      fatalityActiveRef.current = false;
+      finishResolvedRef.current = false;
+      setFatalityTriggered(false);
+      setGameState('FINISH_HIM');
+      audioManager.play('finishHim', { volume: 0.7 });
 
-      setPlayer(prev => ({
-        ...prev,
-        roundsWon: prev.roundsWon + 1,
-        action: 'IDLE',
-        actionFrame: 0
-      }));
-      setEnemy(prev => ({
-        ...prev,
-        action: 'DEFEAT',
-        actionFrame: 0
-      }));
-
-      // Check if this should trigger FINISH_HIM (player won match - 2 rounds)
-      if (player.roundsWon + 1 >= 2) {
-        console.log('✅ ENTERING FINISH_HIM STATE', {
-          currentRoundsWon: player.roundsWon,
-          afterIncrement: player.roundsWon + 1,
-          message: 'Player won the MATCH (2 rounds) - entering FINISH_HIM mode'
-        });
-        dbg('=== ENTERING FINISH_HIM STATE ===');
-        setMessage('CRITIQUE HIM!');
-        setFinishTimer(300); // 5 seconds at 60fps
-        fatalityActiveRef.current = false;
-        setFatalityTriggered(false);
-        setGameState('FINISH_HIM'); // Go straight to FINISH_HIM, skip ROUND_END
-        audioManager.play('finishHim', { volume: 0.7 });
-        dbg('GameState set to FINISH_HIM, fatalityTriggered reset to false');
-        setEnemy(prev => ({
-          ...prev,
-          action: 'DIZZY',
-          actionFrame: 0,
-          stunFrames: 999 // keep them frozen
-        }));
-        setPlayer(prev => ({ ...prev, stunFrames: 0 }));
+      // The loser is dizzy and frozen, the winner is free
+      if (playerWon) {
+        modEnemy({ action: 'DIZZY', actionFrame: 0, stunFrames: 999 });
+        modPlayer({ stunFrames: 0 });
       } else {
-        console.log('➡️ Normal round end - Player won round', player.roundsWon + 1, 'of 2');
-        // Normal round end
-        setGameState('ROUND_END');
-        setMessage(`${playerData.name.toUpperCase()} WINS ROUND`);
-        setTimeout(() => resetRound(), 2000);
+        modPlayer({ action: 'DIZZY', actionFrame: 0, stunFrames: 999 });
+        modEnemy({ stunFrames: 0 });
       }
     } else {
-      setLastWinner('enemy');
-      setEnemy(prev => ({
-        ...prev,
-        roundsWon: prev.roundsWon + 1,
-        action: 'VICTORY',
-        actionFrame: 0
-      }));
-      setPlayer(prev => ({
-        ...prev,
-        action: 'DEFEAT',
-        actionFrame: 0
-      }));
-
-      if (enemy.roundsWon + 1 >= 2) {
-        setMessage('YOU ARE FINISHED!');
-        setFinishTimer(300); // 5 seconds at 60fps
-        fatalityActiveRef.current = false;
-        setFatalityTriggered(false);
-        setGameState('FINISH_HIM');
-        audioManager.play('finishHim', { volume: 0.7 });
-        
-        // Player is dizzy, Enemy (AI) is free
-        setPlayer(prev => ({
-          ...prev,
-          action: 'DIZZY',
-          actionFrame: 0,
-          stunFrames: 999 // keep them frozen
-        }));
-        setEnemy(prev => ({ ...prev, stunFrames: 0 }));
-      } else {
-        setGameState('ROUND_END');
-        setMessage(`${enemyData.name.toUpperCase()} WINS ROUND`);
-        setTimeout(() => resetRound(), 2000);
-      }
+      setGameState('ROUND_END');
+      setMessage(`${CHARACTER_DATA[(playerWon ? p : e).id].name.toUpperCase()} WINS ROUND`);
+      setTimeout(() => resetRound(), 2000);
     }
   };
 
   const handleTimeOver = () => {
+    if (roundOverRef.current) return;
+    const p = playerRef.current!;
+    const e = enemyRef.current!;
     setGameState('ROUND_END');
 
-    if (player.hp > enemy.hp) {
+    if (p.hp > e.hp) {
       handleRoundEnd(true);
-    } else if (enemy.hp > player.hp) {
+    } else if (e.hp > p.hp) {
       handleRoundEnd(false);
     } else {
+      roundOverRef.current = true;
       setMessage('MUTUAL DESTRUCTION');
       setTimeout(() => resetRound(), 2000);
     }
   };
-  
+
   // Auto-end FINISH_HIM if timer expires; also safety-complete if fatality was triggered but overlay failed
   useEffect(() => {
     if (gameState === 'FINISH_HIM' && finishTimer === 0) {
-      console.log('⏰ FINISH_HIM timer expired', { lastWinner, fatalityTriggered });
+      if (finishResolvedRef.current) return; // handle the expiry once
+      finishResolvedRef.current = true;
+      dbg('FINISH_HIM timer expired', { lastWinner, fatalityTriggered });
 
       if (!fatalityTriggered) {
         // Timer ran out without fatality being performed
         if (lastWinner === 'player') {
           // Player won but didn't perform fatality
-          setEnemy(prev => ({ ...prev, action: 'DEFEAT', actionFrame: 0, hp: 0 }));
+          modEnemy({ action: 'DEFEAT', actionFrame: 0, hp: 0 });
           setMessage('TIME OVER');
           setTimeout(() => setGameState('GAME_OVER'), 800);
         } else {
           // Enemy won but didn't perform fatality
-          setPlayer(prev => ({ ...prev, action: 'DEFEAT', actionFrame: 0, hp: 0 }));
+          modPlayer({ action: 'DEFEAT', actionFrame: 0, hp: 0 });
           setMessage('YOU ARE FINISHED!');
           setTimeout(() => {
-            const loseScenario = LOSE_SCENARIOS[player.id] || LOSE_SCENARIOS['khayati'];
-            setCurrentScenario(loseScenario);
+            setCurrentScenario(getLoseScenario(player.id));
             setCutsceneIndex(0);
             setGameState('LOSE_CUTSCENE');
           }, 800);
@@ -2188,7 +1843,7 @@ function App() {
       } else {
         // Fatality was triggered but overlay might have failed - force-complete
         if (!fatalityVictim) {
-          console.log('⏰ FINISH_HIM timer expired with fatalityTriggered=true but no overlay - forcing completion');
+          dbg('FINISH_HIM timer expired with fatalityTriggered=true but no overlay - forcing completion');
           setFatalityVictim(lastWinner === 'player' ? enemy.id : player.id);
         }
         setTimeout(() => {
@@ -2198,8 +1853,7 @@ function App() {
             advanceLadder();
           } else {
             // Enemy performed fatality - go to lose cutscene
-            const loseScenario = LOSE_SCENARIOS[player.id] || LOSE_SCENARIOS['khayati'];
-            setCurrentScenario(loseScenario);
+            setCurrentScenario(getLoseScenario(player.id));
             setCutsceneIndex(0);
             setGameState('LOSE_CUTSCENE');
           }
@@ -2219,20 +1873,27 @@ function App() {
   }, [gameState, lastWinner]);
 
   const resetRound = () => {
+    const p = playerRef.current!;
+    const e = enemyRef.current!;
+
     // Clear any lingering fatality state
     setFatalityVictim(null);
     fatalityActiveRef.current = false;
+    roundOverRef.current = false;
+    clearFightLeftovers();
 
-    setPlayer(prev => ({
-      ...prev,
+    writePlayer({
+      ...p,
       x: 1000,
       y: 0,
       velocityX: 0,
       velocityY: 0,
       hp: MAX_HP,
-      meter: prev.meter, // Keep meter between rounds
+      meter: p.meter, // Keep meter between rounds
       action: 'IDLE',
       actionFrame: 0,
+      facingLeft: false,
+      isBlocking: false,
       stunFrames: 0,
       comboCount: 0,
       spectacleMode: false,
@@ -2242,18 +1903,20 @@ function App() {
       isJuggled: false,
       juggleCount: 0,
       juggleGravity: GRAVITY
-    }));
+    });
 
-    setEnemy(prev => ({
-      ...prev,
+    writeEnemy({
+      ...e,
       x: 1400,
       y: 0,
       velocityX: 0,
       velocityY: 0,
       hp: MAX_HP,
-      meter: prev.meter,
+      meter: e.meter,
       action: 'IDLE',
       actionFrame: 0,
+      facingLeft: true,
+      isBlocking: false,
       stunFrames: 0,
       comboCount: 0,
       spectacleMode: false,
@@ -2263,17 +1926,11 @@ function App() {
       isJuggled: false,
       juggleCount: 0,
       juggleGravity: GRAVITY
-    }));
+    });
 
-    setBloodEffects([]);
-    setSparkEffects([]);
-    setSmokeEffects([]);
-    setProjectiles([]);
-    setDamageNumbers([]);
-    setComboTexts([]);
     setTimer(99);
-    const roundIndex = Math.max(player.roundsWon, enemy.roundsWon) % ROUND_START_TEXT.length;
-    setMessage(ROUND_START_TEXT[roundIndex] ?? `ROUND ${Math.max(player.roundsWon, enemy.roundsWon) + 1}`);
+    const roundsPlayed = Math.max(p.roundsWon, e.roundsWon);
+    setMessage(ROUND_START_TEXT[roundsPlayed % ROUND_START_TEXT.length] ?? `ROUND ${roundsPlayed + 1}`);
     setGameState('ROUND_START');
   };
 
@@ -2285,6 +1942,40 @@ function App() {
     if (id === 'debord') return 'SPECIALS: QCF+A (Image) | QCB+S (Invisible Hand) | DP+A (Shadows) | HCF+S (Negation)';
     return '';
   };
+
+  // Point the long-lived callbacks (timers, window listeners, Fatality overlay) at this render's handlers
+  useEffect(() => {
+    handleKeyDownRef.current = handleKeyDown;
+    handleKeyUpRef.current = handleKeyUp;
+    handleTimeOverRef.current = handleTimeOver;
+    handleFatalityCompleteRef.current = handleFatalityCompleteLatest;
+    finishBonusStageRef.current = finishBonusStage;
+  });
+
+  // Keyboard listeners are registered once. Held keys, taps and the input buffer are dropped when
+  // the window loses focus, otherwise a key released elsewhere stays "held" forever.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => handleKeyDownRef.current(e);
+    const onKeyUp = (e: KeyboardEvent) => handleKeyUpRef.current(e);
+    const onVisibility = () => {
+      if (document.hidden) clearInputs();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', clearInputs);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', clearInputs);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [clearInputs]);
+
+  // Never leave the bonus-stage timer running after unmount
+  useEffect(() => () => {
+    if (bonusTimerRef.current !== null) clearTimeout(bonusTimerRef.current);
+  }, []);
 
   if ((gameState === 'INTRO_CUTSCENE' || gameState === 'LOSE_CUTSCENE' || gameState === 'ENDING_CUTSCENE') && currentScenario) {
     const currentLine = currentScenario.dialogue[cutsceneIndex] ?? currentScenario.dialogue[currentScenario.dialogue.length - 1];
@@ -3047,15 +2738,6 @@ function App() {
       {/* Fatality Overlay - positioned relative to viewport, NOT game world */}
       {fatalityVictim && fatalityAttackerRef.current && (() => {
         const attackerId = fatalityAttackerRef.current!; // Use ref for reliable attacker ID
-        console.log('🎬 FATALITY RENDER:', {
-          fatalityVictim,
-          playerId: player.id,
-          enemyId: enemy.id,
-          attackerId: attackerId,
-          attackerFromRef: fatalityAttackerRef.current,
-          lastWinner,
-          message: `Attacker: ${attackerId}, Victim: ${fatalityVictim}`
-        });
         return (
           <Fatality
             key={`fatality-${fatalityVictim}`}

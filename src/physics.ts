@@ -9,6 +9,12 @@ export const HURTBOX_SIZES: Record<string, { width: number; height: number }> = 
   debord: { width: 200, height: 460 }
 };
 
+// Fighters cannot get closer than 2 * PUSH_RADIUS while both are grounded.
+export const PUSH_RADIUS = 60;
+export const MIN_SEPARATION = PUSH_RADIUS * 2;
+// Grabs have to reach a little past the push separation, otherwise they only work in a corner.
+export const THROW_RANGE = MIN_SEPARATION + 20;
+
 export const checkHitboxCollision = (
   attacker: FighterState,
   defender: FighterState,
@@ -28,6 +34,12 @@ export const checkHitboxCollision = (
   const hurtRight = defender.x + hurtWidth / 2;
   const hurtTop = baseBottom + hurtHeight;
   const hurtBottom = baseBottom;
+
+  // Attacks only reach forward: a defender clearly behind the attacker is not hit.
+  const behindBy = attacker.facingLeft ? defender.x - attacker.x : attacker.x - defender.x;
+  if (behindBy > 40) {
+    return false;
+  }
 
   // Hitbox for attacker
   let hitLeft, hitRight, hitTop, hitBottom;
@@ -82,7 +94,7 @@ export const isInActiveFrames = (fighter: FighterState, move: MoveData): boolean
 export const resolvePushCollision = (
   p1: FighterState,
   p2: FighterState,
-  pushRadius: number = 60
+  pushRadius: number = PUSH_RADIUS
 ): { p1x: number; p2x: number } => {
   // Only push if both grounded
   if (p1.y > 0 || p2.y > 0) return { p1x: p1.x, p2x: p2.x };
@@ -102,4 +114,38 @@ export const resolvePushCollision = (
     }
   }
   return { p1x: p1.x, p2x: p2.x };
+};
+
+/**
+ * Push the fighters apart, then clamp both to the stage. If a wall stops one of them,
+ * the other is pushed away from the wall so they never end up overlapped in a corner.
+ */
+export const resolvePushWithBounds = (
+  p1: FighterState,
+  p2: FighterState,
+  left: number,
+  right: number
+): { p1x: number; p2x: number } => {
+  const clamp = (x: number) => Math.max(left, Math.min(right, x));
+  const pushed = resolvePushCollision(p1, p2);
+  let p1x = clamp(pushed.p1x);
+  let p2x = clamp(pushed.p2x);
+
+  const bothGrounded = p1.y <= 0 && p2.y <= 0;
+  if (bothGrounded && Math.abs(p1x - p2x) < MIN_SEPARATION) {
+    const p1IsLeft = p1x < p2x || (p1x === p2x && p1.x <= p2.x);
+    const dir = p1IsLeft ? 1 : -1; // direction from p1 toward p2
+    const p1Clamped = p1x !== pushed.p1x;
+    const p2Clamped = p2x !== pushed.p2x;
+    if (p1Clamped && !p2Clamped) {
+      p2x = clamp(p1x + dir * MIN_SEPARATION);
+    } else if (p2Clamped && !p1Clamped) {
+      p1x = clamp(p2x - dir * MIN_SEPARATION);
+    } else if (p1Clamped && p2Clamped) {
+      // Degenerate (stage narrower than two fighters): keep both inside the walls.
+      p1x = clamp(p1x);
+      p2x = clamp(p2x);
+    }
+  }
+  return { p1x, p2x };
 };
