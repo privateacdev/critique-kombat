@@ -1,0 +1,640 @@
+// Fight simulation: pure logic, no DOM. One call to step() = one 1/60 s frame.
+// Everything a fighter does is decided here from frame data; the renderer only
+// draws what this file says happened. Deterministic given the same inputs.
+
+import { MOVESETS, type MoveDef, type MoveSet, type ProjDef } from './moves';
+
+export const W = 400;            // internal screen width (arcade resolution)
+export const H = 240;
+export const FLOOR = 224;        // screen y of the ground line
+export const STAGE_W = 640;      // stage wider than the screen; camera scrolls
+export const WALL_L = 26;
+export const WALL_R = STAGE_W - 26;
+export const FPS = 60;
+export const ROUND_SECONDS = 99;
+export const WINS_NEEDED = 2;
+
+const GRAV = 0.38;
+const JUMP_VY = 7.4;
+const JUMP_VX = 2.6;
+const WALK_F = 2.1;
+const WALK_B = 1.7;
+const RUN_V = 4.4;
+const PUSH_HALF = 15;            // half width of the body pushbox
+const THROW_RANGE = 48;          // centre-to-centre distance for a throw
+const MAX_JUGGLE = 3;
+const BUFFER = 24;               // frames of input history kept for motions
+
+// ---------- input ----------
+export interface InputFrame {
+  up: boolean; down: boolean; left: boolean; right: boolean;
+  lp: boolean; hp: boolean; lk: boolean; hk: boolean; block: boolean; run: boolean;
+}
+export const NO_INPUT: InputFrame = { up: false, down: false, left: false, right: false, lp: false, hp: false, lk: false, hk: false, block: false, run: false };
+
+// Numpad notation relative to facing: 6 = toward the opponent, 4 = away,
+// 2 = down, 8 = up, 3 = down-forward, and so on.
+export function dirOf(i: InputFrame, facing: 1 | -1): number {
+  const fwd = facing === 1 ? i.right : i.left;
+  const back = facing === 1 ? i.left : i.right;
+  const h = fwd && !back ? 1 : back && !fwd ? -1 : 0;
+  const v = i.up && !i.down ? 1 : i.down && !i.up ? -1 : 0;
+  return 5 + h + 3 * v;
+}
+
+interface HistEntry { dir: number; press: Partial<Record<'lp' | 'hp' | 'lk' | 'hk', boolean>> }
+
+// ---------- fighter ----------
+export type FState =
+  | 'idle' | 'walkF' | 'walkB' | 'run' | 'crouch' | 'jumpSquat' | 'air' | 'land'
+  | 'attack' | 'block' | 'blockstun' | 'hitstun' | 'airHit' | 'knockdown' | 'getup'
+  | 'throwing' | 'thrown' | 'dizzy' | 'victory' | 'defeat' | 'finisher' | 'finished';
+
+export interface Fighter {
+  side: 0 | 1;
+  charId: string;
+  set: MoveSet;
+  x: number; y: number; vx: number; vy: number;
+  facing: 1 | -1;
+  hp: number; meter: number; stamina: number;
+  state: FState;
+  t: number;                 // frames spent in the current state
+  crouching: boolean;
+  move: MoveDef | null;
+  moveHit: boolean;          // this swing already connected
+  stun: number;              // remaining hit/block stun
+  juggle: number;
+  invuln: number;
+  combo: number;             // hits taken in the current combo (shown for the attacker)
+  wins: number;
+  hist: HistEntry[];
+  prev: InputFrame;
+  airMove: boolean;          // used the air attack this jump
+}
+
+export interface Projectile {
+  owner: 0 | 1; x: number; y: number; vx: number; def: ProjDef; t: number; alive: boolean;
+}
+
+export type FxKind = 'spark' | 'blood' | 'block' | 'dust';
+export interface Fx { kind: FxKind; x: number; y: number; t: number; vx: number; vy: number; life: number }
+
+export type Phase = 'intro' | 'fight' | 'ko' | 'timeup' | 'finish' | 'finisher' | 'roundOver' | 'matchOver';
+
+export interface SoundEvent { id: string; vol?: number }
+
+export interface Match {
+  f: [Fighter, Fighter];
+  proj: Projectile[];
+  fx: Fx[];
+  phase: Phase;
+  phaseT: number;
+  round: number;
+  timer: number;             // frames left
+  hitstop: number;
+  shake: number;
+  announce: { text: string; t: number; big: boolean } | null;
+  comboShow: { side: 0 | 1; hits: number; dmg: number; t: number } | null;
+  roundWinner: 0 | 1 | null;
+  matchWinner: 0 | 1 | null;
+  sounds: SoundEvent[];      // drained by the host each frame
+  frame: number;
+  rng: number;               // xorshift seed, so AI and fx are reproducible
+  texts: MatchTexts;
+}
+
+export interface MatchTexts {
+  roundCalls: string[];      // e.g. ['ROUND 1', 'FIGHT!']
+  fight: string;
+  ko: string;
+  timeUp: string;
+  draw: string;
+  finish: string;            // the "finish him" call
+  finisherDone: string;
+  wins: (name: string) => string;
+  perfect: string;
+  comboTitles: string[];
+}
+
+export function rand(m: Match): number {
+  let x = m.rng | 0;
+  x ^= x << 13; x ^= x >>> 17; x ^= x << 5;
+  m.rng = x | 0;
+  return ((x >>> 0) % 100000) / 100000;
+}
+
+export function makeFighter(side: 0 | 1, charId: string): Fighter {
+  const set = MOVESETS[charId] ?? MOVESETS.khayati;
+  return {
+    side, charId, set,
+    x: side === 0 ? STAGE_W / 2 - 70 : STAGE_W / 2 + 70, y: 0, vx: 0, vy: 0,
+    facing: side === 0 ? 1 : -1,
+    hp: set.maxHp, meter: 0, stamina: 100,
+    state: 'idle', t: 0, crouching: false,
+    move: null, moveHit: false, stun: 0, juggle: 0, invuln: 0, combo: 0,
+    wins: 0, hist: [], prev: { ...NO_INPUT }, airMove: false,
+  };
+}
+
+export function makeMatch(p1: string, p2: string, texts: MatchTexts, seed = 12345): Match {
+  const m: Match = {
+    f: [makeFighter(0, p1), makeFighter(1, p2)],
+    proj: [], fx: [], phase: 'intro', phaseT: 0, round: 1,
+    timer: ROUND_SECONDS * FPS, hitstop: 0, shake: 0, announce: null, comboShow: null,
+    roundWinner: null, matchWinner: null, sounds: [], frame: 0, rng: seed || 1, texts,
+  };
+  startRound(m);
+  return m;
+}
+
+export function startRound(m: Match) {
+  for (const f of m.f) {
+    const wins = f.wins;
+    Object.assign(f, makeFighter(f.side, f.charId));
+    f.wins = wins;
+  }
+  m.proj = []; m.fx = []; m.hitstop = 0; m.shake = 0; m.comboShow = null;
+  m.timer = ROUND_SECONDS * FPS;
+  m.phase = 'intro'; m.phaseT = 0; m.roundWinner = null;
+  m.announce = { text: m.texts.roundCalls[Math.min(m.round, m.texts.roundCalls.length) - 1] ?? `ROUND ${m.round}`, t: 0, big: true };
+  m.sounds.push({ id: 'roundStart' });
+}
+
+// ---------- helpers ----------
+function setState(f: Fighter, s: FState) { f.state = s; f.t = 0; }
+const grounded = (f: Fighter) => f.y <= 0 && f.state !== 'air' && f.state !== 'airHit';
+const actionable = (f: Fighter) => ['idle', 'walkF', 'walkB', 'run', 'crouch', 'block', 'land'].includes(f.state);
+
+interface Box { l: number; r: number; b: number; t: number }
+function overlap(a: Box, b: Box) { return a.l < b.r && a.r > b.l && a.b < b.t && a.t > b.b; }
+
+export function hurtbox(f: Fighter): Box | null {
+  if (f.state === 'knockdown' || f.state === 'getup' || f.state === 'thrown' || f.state === 'finished' || f.invuln > 0) return null;
+  const hw = 15;
+  if (f.state === 'air' || f.state === 'airHit' || f.state === 'jumpSquat') return { l: f.x - hw, r: f.x + hw, b: f.y + 14, t: f.y + 100 };
+  const h = f.crouching ? 66 : (f.set.height ?? 112);
+  return { l: f.x - hw, r: f.x + hw, b: f.y, t: f.y + h };
+}
+
+export function hitbox(f: Fighter): Box | null {
+  const mv = f.move;
+  if (!mv || f.state !== 'attack' || f.moveHit || !mv.hitbox) return null;
+  if (f.t < mv.startup || f.t >= mv.startup + mv.active) return null;
+  const hb = mv.hitbox;
+  const near = f.x + f.facing * hb.x;
+  const far = f.x + f.facing * (hb.x + hb.w);
+  return { l: Math.min(near, far), r: Math.max(near, far), b: f.y + hb.y, t: f.y + hb.y + hb.h };
+}
+
+function pushHist(f: Fighter, inp: InputFrame) {
+  const press: HistEntry['press'] = {};
+  for (const b of ['lp', 'hp', 'lk', 'hk'] as const) if (inp[b] && !f.prev[b]) press[b] = true;
+  f.hist.push({ dir: dirOf(inp, f.facing), press });
+  if (f.hist.length > BUFFER) f.hist.shift();
+}
+
+// Did the player enter `seq` (numpad dirs, in order) recently? The history is
+// compressed into runs of the same direction and matched from the newest run
+// backward; unrelated runs in between are skipped, and the final direction
+// must have been held within the last 8 frames. Diagonals count for cardinals.
+function motion(f: Fighter, seq: number[], window = 18): boolean {
+  const h = f.hist.slice(-window);
+  const runs: { dir: number; end: number }[] = [];
+  h.forEach((e, i) => {
+    if (runs.length && runs[runs.length - 1].dir === e.dir) runs[runs.length - 1].end = i;
+    else runs.push({ dir: e.dir, end: i });
+  });
+  const matches = (want: number, got: number) => {
+    if (want === got) return true;
+    if (want === 2) return got === 1 || got === 3;
+    if (want === 6) return got === 3 || got === 9;
+    if (want === 4) return got === 1 || got === 7;
+    if (want === 8) return got === 7 || got === 9;
+    return false;
+  };
+  let k = seq.length - 1;
+  for (let r = runs.length - 1; r >= 0 && k >= 0; r--) {
+    if (!matches(seq[k], runs[r].dir)) continue;
+    if (k === seq.length - 1 && runs[r].end < h.length - 8) return false;
+    k--;
+  }
+  return k < 0;
+}
+
+function pressedNow(f: Fighter): HistEntry['press'] {
+  return f.hist.length ? f.hist[f.hist.length - 1].press : {};
+}
+
+function startMove(m: Match, f: Fighter, mv: MoveDef) {
+  f.move = mv; f.moveHit = false;
+  setState(f, 'attack');
+  if (mv.selfVx) f.vx = mv.selfVx * f.facing;
+  if (mv.meterCost) f.meter = Math.max(0, f.meter - mv.meterCost);
+  m.sounds.push({ id: mv.whiff ?? 'whoosh', vol: 0.5 });
+}
+
+// ---------- input -> action ----------
+function readInput(m: Match, f: Fighter, o: Fighter, inp: InputFrame) {
+  const press = pressedNow(f);
+  const d = dirOf(inp, f.facing);
+  const set = f.set;
+
+  // Specials first (motion + button), from any actionable ground state.
+  if (actionable(f) && grounded(f)) {
+    for (const sp of set.specials) {
+      if (press[sp.button] && motion(f, sp.motion) && f.meter >= (sp.move.meterCost ?? 0)) {
+        if (sp.move.projectile && m.proj.some(p => p.owner === f.side && p.alive)) continue;
+        startMove(m, f, sp.move);
+        return;
+      }
+    }
+  }
+
+  if (f.state === 'air') {
+    if (!f.airMove && (press.lp || press.hp)) { f.airMove = true; f.move = set.normals.jp; f.moveHit = false; f.state = 'attack'; f.t = 0; m.sounds.push({ id: 'whoosh', vol: 0.4 }); }
+    else if (!f.airMove && (press.lk || press.hk)) { f.airMove = true; f.move = set.normals.jk; f.moveHit = false; f.state = 'attack'; f.t = 0; m.sounds.push({ id: 'whoosh', vol: 0.4 }); }
+    return;
+  }
+  if (!actionable(f)) return;
+
+  const down = d === 1 || d === 2 || d === 3;
+  const dist = Math.abs(f.x - o.x);
+
+  // Throw: low punch up close against a grounded, open opponent.
+  if (press.lp && !down && dist <= THROW_RANGE && grounded(o) && ['idle', 'walkF', 'walkB', 'crouch', 'run', 'land'].includes(o.state) && o.invuln === 0) {
+    setState(f, 'throwing'); setState(o, 'thrown');
+    f.move = set.normals.throw; o.vx = 0; f.vx = 0;
+    m.sounds.push({ id: 'grab' });
+    return;
+  }
+
+  if (down) {
+    if (press.hp) return startMove(m, f, set.normals.uppercut);
+    if (press.hk) return startMove(m, f, set.normals.sweep);
+    if (press.lp) return startMove(m, f, set.normals.cp);
+    if (press.lk) return startMove(m, f, set.normals.ck);
+  } else {
+    const backward = d === 4 || d === 7;
+    if (press.hk) return startMove(m, f, backward ? set.normals.roundhouse : set.normals.hk);
+    if (press.lk) return startMove(m, f, set.normals.lk);
+    if (press.hp) return startMove(m, f, set.normals.hp);
+    if (press.lp) return startMove(m, f, set.normals.lp);
+  }
+
+  // Movement
+  f.crouching = down;
+  if (inp.block) { if (f.state !== 'block') setState(f, 'block'); f.vx = 0; return; }
+  if (down) { if (f.state !== 'crouch') setState(f, 'crouch'); f.vx = 0; return; }
+  if (d >= 7) {
+    setState(f, 'jumpSquat');
+    f.vx = d === 9 ? JUMP_VX * f.facing : d === 7 ? -JUMP_VX * f.facing : 0;
+    return;
+  }
+  if (d === 6 && inp.run && f.stamina > 2) {
+    if (f.state !== 'run') setState(f, 'run');
+    f.vx = RUN_V * f.facing; f.stamina -= 0.9; return;
+  }
+  if (d === 6) { if (f.state !== 'walkF') setState(f, 'walkF'); f.vx = WALK_F * f.facing; return; }
+  if (d === 4) { if (f.state !== 'walkB') setState(f, 'walkB'); f.vx = -WALK_B * f.facing; return; }
+  if (f.state !== 'idle') setState(f, 'idle');
+  f.vx = 0;
+}
+
+// ---------- per-fighter physics + state timers ----------
+function updateFighter(m: Match, f: Fighter) {
+  f.t++;
+  if (f.invuln > 0) f.invuln--;
+  if (f.state !== 'run' && f.stamina < 100) f.stamina = Math.min(100, f.stamina + 0.35);
+
+  switch (f.state) {
+    case 'jumpSquat':
+      if (f.t >= 3) { setState(f, 'air'); f.vy = JUMP_VY; f.airMove = false; f.crouching = false; m.sounds.push({ id: 'jump', vol: 0.4 }); }
+      break;
+    case 'land':
+      if (f.t >= 4) setState(f, 'idle');
+      break;
+    case 'attack': {
+      const mv = f.move!;
+      // projectile spawns on the first active frame
+      if (mv.projectile && f.t === mv.startup) {
+        m.proj.push({ owner: f.side, x: f.x + f.facing * mv.projectile.spawnX, y: f.y + mv.projectile.spawnY, vx: mv.projectile.speed * f.facing, def: mv.projectile, t: 0, alive: true });
+        m.sounds.push({ id: mv.projectile.sound ?? 'fireball' });
+      }
+      if (mv.selfVy && f.t === mv.startup - 1) { f.vy = mv.selfVy; }
+      if (mv.selfVxActive && f.t >= mv.startup && f.t < mv.startup + mv.active) f.vx = mv.selfVxActive * f.facing;
+      const airborne = f.y > 0 || f.vy !== 0;
+      if (!airborne || !mv.airOnly) {
+        if (f.t >= mv.startup + mv.active + mv.recovery) {
+          f.move = null; f.vx = 0;
+          setState(f, f.y > 0 ? 'air' : f.crouching && mv.crouch ? 'crouch' : 'idle');
+          if ((f.state as FState) === 'air') f.airMove = true;
+        }
+      }
+      break;
+    }
+    case 'blockstun':
+    case 'hitstun':
+      if (--f.stun <= 0) { setState(f, f.crouching ? 'crouch' : 'idle'); f.combo = 0; f.juggle = 0; }
+      break;
+    case 'knockdown':
+      f.vx *= 0.8;
+      if (f.t >= 38) { setState(f, 'getup'); f.invuln = 20; }
+      break;
+    case 'getup':
+      if (f.t >= 18) { setState(f, 'idle'); f.combo = 0; f.juggle = 0; }
+      break;
+    case 'throwing':
+      if (f.t >= (f.move?.recovery ?? 28)) { setState(f, 'idle'); f.move = null; }
+      break;
+  }
+
+  // gravity
+  if (f.state === 'air' || f.state === 'airHit' || (f.state === 'attack' && (f.y > 0 || f.vy !== 0))) {
+    f.vy -= f.state === 'airHit' ? GRAV * (1 + f.juggle * 0.15) : GRAV;
+    f.y += f.vy;
+    if (f.y <= 0) {
+      f.y = 0; f.vy = 0;
+      if (f.state === 'airHit') { setState(f, 'knockdown'); m.shake = Math.max(m.shake, 4); m.sounds.push({ id: 'land', vol: 0.6 }); spawnFx(m, 'dust', f.x, 2, 6); }
+      else if (f.state === 'air' || f.state === 'attack') { setState(f, 'land'); f.vx = 0; f.move = null; }
+    }
+  }
+
+  // horizontal motion; friction only on the ground
+  f.x += f.vx;
+  if (f.y <= 0 && (f.state === 'hitstun' || f.state === 'blockstun' || f.state === 'knockdown')) f.vx *= 0.82;
+  if (f.state === 'attack' && f.y <= 0 && !f.move?.selfVxActive) f.vx *= 0.75;
+  if (Math.abs(f.vx) < 0.05) f.vx = 0;
+}
+
+// ---------- hits ----------
+function spawnFx(m: Match, kind: FxKind, x: number, y: number, n: number) {
+  for (let i = 0; i < n; i++) {
+    const a = rand(m) * Math.PI * 2;
+    const s = kind === 'blood' ? 1 + rand(m) * 2.6 : 0.6 + rand(m) * 1.8;
+    m.fx.push({ kind, x, y, t: 0, vx: Math.cos(a) * s, vy: Math.abs(Math.sin(a)) * s + (kind === 'blood' ? 1.2 : 0.3), life: kind === 'blood' ? 34 + rand(m) * 20 : 10 + rand(m) * 6 });
+  }
+}
+
+function blocks(def: Fighter, guard: MoveDef['guard']): boolean {
+  if (!(def.state === 'block' || def.state === 'blockstun' || (def.state === 'crouch' && def.prev.block))) return false;
+  if (guard === 'unblockable') return false;
+  if (guard === 'low') return def.crouching;
+  if (guard === 'overhead') return !def.crouching;
+  return true;
+}
+
+function applyHit(m: Match, att: Fighter, def: Fighter, mv: MoveDef | ProjDef, contactX: number, contactY: number, isProj: boolean) {
+  const guard = mv.guard;
+  if (blocks(def, guard)) {
+    def.hp = Math.max(1, def.hp - Math.round((mv.chip ?? 0)));
+    setState(def, 'blockstun'); def.stun = mv.blockstun;
+    def.vx = -def.facing * (mv.push ?? 2.2);
+    att.meter = Math.min(100, att.meter + 2); def.meter = Math.min(100, def.meter + 3);
+    m.hitstop = 5;
+    spawnFx(m, 'block', contactX, contactY, 5);
+    m.sounds.push({ id: 'block', vol: 0.6 });
+    if (!isProj) pushBackAttacker(att, def, mv.push ?? 2.2);
+    return;
+  }
+  // combo scaling: each extra hit in a combo does 10% less, floor 50%
+  const scale = Math.max(0.5, 1 - def.combo * 0.1);
+  const dmg = Math.max(1, Math.round(mv.damage * scale));
+  def.hp = Math.max(0, def.hp - dmg);
+  def.combo++;
+  att.meter = Math.min(100, att.meter + (('meter' in mv && mv.meter) || 4));
+  def.meter = Math.min(100, def.meter + 3);
+  def.move = null;
+  const airborne = def.y > 0 || def.state === 'airHit' || def.state === 'air';
+  const knock = 'knock' in mv ? mv.knock : undefined;
+  if (knock === 'launch' || (airborne && def.juggle < MAX_JUGGLE)) {
+    setState(def, 'airHit');
+    def.juggle++;
+    def.vy = knock === 'launch' ? ('launchVy' in mv && mv.launchVy) || 8.2 : 4.2;
+    def.vx = -def.facing * (('launchVx' in mv && mv.launchVx) || 1.6);
+    def.y = Math.max(def.y, 1);
+  } else if (airborne) {
+    setState(def, 'airHit'); def.vy = 1; def.vx = -def.facing * 2;
+  } else if (knock === 'trip') {
+    setState(def, 'airHit'); def.vy = 2.6; def.vx = -def.facing * 0.6; def.y = 1;
+  } else if (knock === 'blowback') {
+    setState(def, 'airHit'); def.vy = 4.6; def.vx = -def.facing * 4.2; def.y = 1;
+  } else {
+    setState(def, 'hitstun'); def.stun = mv.hitstun;
+    def.vx = -def.facing * (mv.push ?? 2.6);
+    if (!isProj) pushBackAttacker(att, def, mv.push ?? 2.6);
+  }
+  const heavy = mv.damage >= 10;
+  m.hitstop = heavy ? 10 : 7;
+  if (heavy) m.shake = Math.max(m.shake, 6);
+  spawnFx(m, 'spark', contactX, contactY, heavy ? 8 : 5);
+  spawnFx(m, 'blood', contactX, contactY, heavy ? 10 : 4);
+  m.sounds.push({ id: heavy ? 'hitHeavy' : 'hitLight' });
+  if (def.combo >= 2) m.comboShow = { side: att.side, hits: def.combo, dmg: 0, t: 0 };
+  if (def.hp <= 0) onKO(m, att, def);
+}
+
+// If the defender is against a wall, the attacker takes the pushback instead.
+function pushBackAttacker(att: Fighter, def: Fighter, push: number) {
+  const atWall = def.x <= WALL_L + PUSH_HALF + 1 || def.x >= WALL_R - PUSH_HALF - 1;
+  if (atWall) att.vx = -att.facing * push * 1.2;
+}
+
+function checkHits(m: Match) {
+  const [a, b] = m.f;
+  const ha = hitbox(a), hb = hitbox(b);
+  const ua = hurtbox(a), ub = hurtbox(b);
+  const aHits = ha && ub && overlap(ha, ub);
+  const bHits = hb && ua && overlap(hb, ua);
+  // resolve both before applying, so simultaneous hits trade
+  const moveA = a.move, moveB = b.move;
+  if (aHits && moveA) { a.moveHit = true; applyHit(m, a, b, moveA, (Math.max(ha!.l, ub!.l) + Math.min(ha!.r, ub!.r)) / 2, (ha!.b + ha!.t) / 2, false); }
+  if (bHits && moveB) { b.moveHit = true; applyHit(m, b, a, moveB, (Math.max(hb!.l, ua!.l) + Math.min(hb!.r, ua!.r)) / 2, (hb!.b + hb!.t) / 2, false); }
+
+  // projectiles
+  for (const p of m.proj) {
+    if (!p.alive) continue;
+    const box: Box = { l: p.x - p.def.w / 2, r: p.x + p.def.w / 2, b: p.y - p.def.h / 2, t: p.y + p.def.h / 2 };
+    for (const q of m.proj) {
+      if (q === p || !q.alive || q.owner === p.owner) continue;
+      if (Math.abs(q.x - p.x) < (q.def.w + p.def.w) / 2 && Math.abs(q.y - p.y) < (q.def.h + p.def.h) / 2) {
+        p.alive = q.alive = false; spawnFx(m, 'spark', (p.x + q.x) / 2, p.y, 8); m.sounds.push({ id: 'block' });
+      }
+    }
+    if (!p.alive) continue;
+    const target = m.f[1 - p.owner];
+    const hu = hurtbox(target);
+    if (hu && overlap(box, hu)) {
+      p.alive = false;
+      applyHit(m, m.f[p.owner], target, p.def, p.x, p.y, true);
+    }
+  }
+}
+
+// ---------- throws ----------
+function updateThrow(m: Match, att: Fighter, def: Fighter) {
+  if (att.state !== 'throwing') return;
+  if (att.t === 14) {
+    // toss over the shoulder: defender lands behind the attacker
+    def.x = att.x - att.facing * 40;
+    setState(def, 'airHit'); def.y = 30; def.vy = 3; def.vx = -att.facing * 2.6; def.juggle = MAX_JUGGLE;
+    const dmg = att.move?.damage ?? 12;
+    def.hp = Math.max(0, def.hp - dmg);
+    m.hitstop = 6; m.shake = 6;
+    m.sounds.push({ id: 'hitHeavy' });
+    spawnFx(m, 'dust', def.x, 4, 6);
+    if (def.hp <= 0) onKO(m, att, def);
+  }
+}
+
+// ---------- round flow ----------
+function onKO(m: Match, att: Fighter, def: Fighter) {
+  if (m.phase !== 'fight' && m.phase !== 'finish') return;
+  if (m.phase === 'finish') return;
+  att.wins++;
+  m.roundWinner = att.side;
+  const perfect = att.hp === att.set.maxHp;
+  if (att.wins >= WINS_NEEDED) {
+    // last round: the loser is left standing, dazed, for the finisher
+    def.hp = 0;
+    m.phase = 'finish'; m.phaseT = 0;
+    m.announce = { text: m.texts.finish, t: 0, big: true };
+    m.sounds.push({ id: 'finishHim' });
+  } else {
+    m.phase = 'ko'; m.phaseT = 0;
+    m.announce = { text: perfect ? m.texts.perfect : m.texts.ko, t: 0, big: true };
+    m.sounds.push({ id: 'ko' });
+  }
+}
+
+function timeUp(m: Match) {
+  const [a, b] = m.f;
+  m.phase = 'timeup'; m.phaseT = 0;
+  if (a.hp === b.hp) { m.roundWinner = null; m.announce = { text: m.texts.draw, t: 0, big: true }; }
+  else {
+    const w = a.hp > b.hp ? a : b;
+    w.wins++; m.roundWinner = w.side;
+    m.announce = { text: m.texts.timeUp, t: 0, big: true };
+  }
+}
+
+function faceEachOther(m: Match) {
+  const [a, b] = m.f;
+  for (const [f, o] of [[a, b], [b, a]] as const) {
+    if (!actionable(f) && f.state !== 'jumpSquat') continue;
+    const want: 1 | -1 = o.x >= f.x ? 1 : -1;
+    if (want !== f.facing && f.y <= 0) f.facing = want;
+  }
+}
+
+function resolvePush(m: Match) {
+  const [a, b] = m.f;
+  for (const f of m.f) f.x = Math.max(WALL_L, Math.min(WALL_R, f.x));
+  const bothSolid = ![a, b].some(f => f.state === 'thrown' || f.state === 'knockdown' || f.state === 'getup' || f.state === 'finished');
+  const vertical = Math.abs(a.y - b.y) < 46;
+  if (!bothSolid || !vertical) return;
+  const gap = Math.abs(a.x - b.x);
+  const min = PUSH_HALF * 2;
+  if (gap >= min) return;
+  const over = (min - gap) / 2;
+  const dir = a.x <= b.x ? 1 : -1;
+  a.x -= dir * over; b.x += dir * over;
+  // wall: push the other one out instead of overlapping
+  if (a.x < WALL_L) { b.x += WALL_L - a.x; a.x = WALL_L; }
+  if (b.x < WALL_L) { a.x += WALL_L - b.x; b.x = WALL_L; }
+  if (a.x > WALL_R) { b.x -= a.x - WALL_R; a.x = WALL_R; }
+  if (b.x > WALL_R) { a.x -= b.x - WALL_R; b.x = WALL_R; }
+}
+
+// ---------- the frame ----------
+export function step(m: Match, in1: InputFrame, in2: InputFrame) {
+  m.frame++;
+  if (m.announce) m.announce.t++;
+  if (m.comboShow && ++m.comboShow.t > 70) m.comboShow = null;
+  if (m.shake > 0) m.shake = Math.max(0, m.shake - 0.5);
+
+  // effects keep moving even during hitstop so hits read as impacts
+  for (const e of m.fx) { e.t++; e.x += e.vx; e.y += e.vy; if (e.kind === 'blood') e.vy -= 0.22; }
+  m.fx = m.fx.filter(e => e.t < e.life && e.y > -2);
+
+  if (m.hitstop > 0) { m.hitstop--; return; }
+  m.phaseT++;
+
+  const [a, b] = m.f;
+  const inputs: [InputFrame, InputFrame] = [in1, in2];
+  const live = m.phase === 'fight';
+  const finishing = m.phase === 'finish';
+
+  if (m.phase === 'intro' && m.phaseT === 70) { m.announce = { text: m.texts.fight, t: 0, big: true }; m.sounds.push({ id: 'fight' }); }
+  if (m.phase === 'intro' && m.phaseT >= 100) { m.phase = 'fight'; m.phaseT = 0; }
+
+  for (const f of m.f) {
+    const o = m.f[1 - f.side];
+    const inp = inputs[f.side];
+    const active = live || (finishing && f.side === m.roundWinner);
+    pushHist(f, active ? inp : NO_INPUT);
+    if (live) readInput(m, f, o, inp);
+    else if (finishing && f.side === m.roundWinner) readFinisher(m, f, o, inp);
+    f.prev = { ...inp };
+    if (!f.crouching || !(inp.down)) f.crouching = f.state === 'crouch' || (f.state === 'attack' && !!f.move?.crouch) || (f.state === 'blockstun' && f.crouching && inp.down);
+  }
+
+  for (const f of m.f) updateFighter(m, f);
+  updateThrow(m, a, b); updateThrow(m, b, a);
+  resolvePush(m);
+  faceEachOther(m);
+
+  for (const p of m.proj) { p.x += p.vx; p.t++; if (p.x < -40 || p.x > STAGE_W + 40) p.alive = false; }
+  if (live || finishing) checkHits(m);
+  m.proj = m.proj.filter(p => p.alive);
+
+  // loser stays dazed during the finish window
+  if (finishing) {
+    const loser = m.f[1 - (m.roundWinner as 0 | 1)];
+    if (loser.state !== 'finished' && loser.state !== 'dizzy' && grounded(loser) && loser.state !== 'knockdown' && loser.state !== 'airHit') { setState(loser, 'dizzy'); loser.vx = 0; }
+    if (loser.state === 'knockdown' && loser.t > 20) { setState(loser, 'dizzy'); }
+    if (m.phaseT > 6 * FPS && m.phase === 'finish') endMatch(m, false);
+  }
+
+  if (live) {
+    if (--m.timer <= 0) timeUp(m);
+  }
+
+  if (m.phase === 'ko' || m.phase === 'timeup') {
+    if (m.phaseT === 40 && m.roundWinner !== null) {
+      const w = m.f[m.roundWinner];
+      m.announce = { text: m.texts.wins(w.set.shortName), t: 0, big: false };
+      if (grounded(w)) setState(w, 'victory');
+    }
+    if (m.phaseT >= 170) {
+      if (a.wins >= WINS_NEEDED || b.wins >= WINS_NEEDED) endMatch(m, false);
+      else { m.round++; startRound(m); }
+    }
+  }
+  if (m.phase === 'finisher') {
+    if (m.phaseT >= 150) endMatch(m, true);
+  }
+}
+
+// Finisher: forward, forward, then high punch, up close, during the finish window.
+// Any normal hit simply finishes the match without the special animation.
+function readFinisher(m: Match, f: Fighter, o: Fighter, inp: InputFrame) {
+  const press = pressedNow(f);
+  const close = Math.abs(f.x - o.x) <= 80;
+  if (close && press.hp && motion(f, [6, 6], 24) && actionable(f)) {
+    m.phase = 'finisher'; m.phaseT = 0;
+    setState(f, 'finisher'); setState(o, 'finished');
+    m.announce = { text: f.set.finisher.name, t: 0, big: false };
+    m.sounds.push({ id: 'fatality' });
+    spawnFx(m, 'blood', o.x, 80, 30);
+    m.shake = 10;
+    return;
+  }
+  readInput(m, f, o, { ...inp });
+}
+
+function endMatch(m: Match, withFinisher: boolean) {
+  if (m.phase === 'matchOver') return;
+  m.matchWinner = m.f[0].wins >= WINS_NEEDED ? 0 : m.f[1].wins >= WINS_NEEDED ? 1 : (m.roundWinner ?? null);
+  m.phase = 'matchOver'; m.phaseT = 0;
+  if (withFinisher) m.announce = { text: m.texts.finisherDone, t: 0, big: true };
+}

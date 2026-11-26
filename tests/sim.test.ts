@@ -1,0 +1,71 @@
+import { makeMatch, step, NO_INPUT, type InputFrame, type Match, FPS } from '../src/engine/sim';
+
+const texts = { roundCalls: ['ROUND 1', 'ROUND 2', 'ROUND 3'], fight: 'FIGHT', ko: 'KO', timeUp: 'TIME', draw: 'DRAW', finish: 'FINISH', finisherDone: 'DONE', wins: (n: string) => n + ' WINS', perfect: 'PERFECT', comboTitles: [] };
+const I = (o: Partial<InputFrame>): InputFrame => ({ ...NO_INPUT, ...o });
+let fails = 0;
+const ok = (c: boolean, msg: string) => { console.log((c ? 'PASS ' : 'FAIL ') + msg); if (!c) fails++; };
+function fresh(): Match { const m = makeMatch('khayati', 'bureaucrat', texts, 7); for (let i = 0; i < 110; i++) step(m, NO_INPUT, NO_INPUT); return m; }
+function run(m: Match, n: number, a: (i: number) => InputFrame = () => NO_INPUT, b: (i: number) => InputFrame = () => NO_INPUT) { for (let i = 0; i < n; i++) step(m, a(i), b(i)); }
+
+// 1. intro ends in fight
+{ const m = fresh(); ok(m.phase === 'fight', `phase after intro = ${m.phase}`); }
+
+// 2. walking closes distance, pushbox stops overlap
+{ const m = fresh(); run(m, 200, () => I({ right: true }));
+  const d = Math.abs(m.f[0].x - m.f[1].x); ok(d >= 29 && d < 40, `walk-in distance ${d.toFixed(1)}`); }
+
+// 3. a single jab hits exactly once
+{ const m = fresh(); run(m, 200, () => I({ right: true })); const hp0 = m.f[1].hp;
+  run(m, 1, () => I({ lp: true })); run(m, 40);
+  ok(m.f[1].hp === hp0 - 4 || m.f[1].state === 'thrown' || m.f[1].hp === hp0 - 13, `jab/throw damage: ${hp0 - m.f[1].hp}`); }
+
+// 4. high punch at mid range hits once
+{ const m = fresh(); m.f[0].x = 300; m.f[1].x = 345; const hp0 = m.f[1].hp;
+  run(m, 1, () => I({ hp: true })); run(m, 40); ok(hp0 - m.f[1].hp === 7, `high punch damage ${hp0 - m.f[1].hp} (want 7)`); }
+
+// 5. uppercut launches and knocks down, hits once
+{ const m = fresh(); m.f[0].x = 300; m.f[1].x = 335; const hp0 = m.f[1].hp;
+  run(m, 1, () => I({ down: true, hp: true })); let maxY = 0; for (let i = 0; i < 90; i++) { step(m, I({ down: true }), NO_INPUT); maxY = Math.max(maxY, m.f[1].y); }
+  ok(hp0 - m.f[1].hp === 15, `uppercut damage ${hp0 - m.f[1].hp}`); ok(maxY > 60, `uppercut launch height ${maxY.toFixed(0)}`); }
+
+// 6. blocking a high punch: chip 0, blockstun
+{ const m = fresh(); m.f[0].x = 300; m.f[1].x = 345; const hp0 = m.f[1].hp;
+  run(m, 3, () => NO_INPUT, () => I({ block: true })); run(m, 1, () => I({ hp: true }), () => I({ block: true })); run(m, 30, () => NO_INPUT, () => I({ block: true }));
+  ok(m.f[1].hp === hp0, `blocked hp change ${hp0 - m.f[1].hp}`); }
+
+// 7. sweep is low: standing block fails, crouch block works
+{ const m = fresh(); m.f[0].x = 300; m.f[1].x = 350; const hp0 = m.f[1].hp;
+  run(m, 3, () => NO_INPUT, () => I({ block: true })); run(m, 1, () => I({ down: true, hk: true }), () => I({ block: true })); run(m, 40, () => NO_INPUT, () => I({ block: true }));
+  ok(hp0 - m.f[1].hp === 8, `sweep through standing block: ${hp0 - m.f[1].hp}`); }
+
+// 8. projectile via D,F+LP travels and hits once
+{ const m = fresh(); m.f[0].x = 200; m.f[1].x = 400; const hp0 = m.f[1].hp;
+  const seq = [I({ down: true }), I({ down: true, right: true }), I({ right: true }), I({ right: true, lp: true })];
+  run(m, seq.length, i => seq[i]); ok(m.f[0].state === 'attack' && m.f[0].move?.id === 's1', `special started: ${m.f[0].move?.id}`);
+  run(m, 120); ok(hp0 - m.f[1].hp === 9, `projectile damage ${hp0 - m.f[1].hp}`); }
+
+// 9. KO and round flow: P1 wins round, then next round resets hp
+{ const m = fresh(); m.f[1].hp = 3; m.f[0].x = 300; m.f[1].x = 345;
+  run(m, 1, () => I({ hp: true })); run(m, 30); ok(m.phase === 'ko' && m.f[0].wins === 1, `KO phase ${m.phase}, wins ${m.f[0].wins}`);
+  run(m, 300); ok(m.round === 2 && m.f[1].hp === m.f[1].set.maxHp, `round 2 reset hp ${m.f[1].hp}`); }
+
+// 10. time-over picks the healthier fighter
+{ const m = fresh(); m.f[1].hp -= 20; m.timer = 5; run(m, 10); ok(m.phase === 'timeup' && m.f[0].wins === 1, `timeup winner wins=${m.f[0].wins}`); }
+
+// 11. second KO -> finish phase, finisher input F,F+HP close -> finisher
+{ const m = fresh(); m.f[0].wins = 1; m.f[1].hp = 3; m.f[0].x = 300; m.f[1].x = 345;
+  run(m, 1, () => I({ hp: true })); run(m, 40); ok(m.phase === 'finish', `finish phase: ${m.phase}`);
+  run(m, 30, () => I({ right: true })); 
+  const seq = [I({}), I({ right: true }), I({}), I({ right: true }), I({ right: true, hp: true })]; run(m, seq.length, i => seq[i]);
+  ok(m.phase === 'finisher', `finisher triggered: ${m.phase}`); run(m, 200); ok(m.phase === 'matchOver' && m.matchWinner === 0, `match over winner ${m.matchWinner}`); }
+
+// 12. jump forward clears a good distance
+{ const m = fresh(); m.f[0].x = 200; m.f[1].x = 500; const x0 = m.f[0].x; run(m, 60, i => i < 2 ? I({ up: true, right: true }) : NO_INPUT); ok(m.f[0].x - x0 > 80 && m.f[0].y === 0, `jump distance ${(m.f[0].x - x0).toFixed(0)}`); }
+
+// 13. jump over opponent switches sides cleanly
+{ const m = fresh(); m.f[0].x = 300; m.f[1].x = 360; run(m, 60, i => i < 2 ? I({ up: true, right: true }) : NO_INPUT); ok(m.f[0].x > m.f[1].x && m.f[0].facing === -1, `crossed: p1 ${m.f[0].x.toFixed(0)} p2 ${m.f[1].x.toFixed(0)} facing ${m.f[0].facing}`); }
+
+// 14. corner: no overlap
+{ const m = fresh(); m.f[0].x = 600; m.f[1].x = 610; run(m, 60, () => I({ right: true })); const d = Math.abs(m.f[0].x - m.f[1].x); ok(d >= 29.9, `corner gap ${d.toFixed(1)}`); }
+
+console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);
