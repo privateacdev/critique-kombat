@@ -14,6 +14,7 @@ interface AudioInstance {
 class AudioManager {
   private instances: Map<string, AudioInstance> = new Map();
   private currentMusic: HTMLAudioElement | null = null;
+  private currentMusicKey: string | null = null;
   private masterVolume = 0.7;
   private musicVolume = 0.5;
   private sfxVolume = 0.8;
@@ -40,8 +41,13 @@ class AudioManager {
     const instance = this.instances.get(key);
     if (!instance || this.muted) return;
 
-    const { audio, category, volume: baseVolume } = instance;
+    const { audio: baseAudio, category, volume: baseVolume } = instance;
     const { loop = false, volume = baseVolume, restart = false } = options;
+
+    // Rapid sound effects (hits, blocks) would be silent if the shared element is still playing,
+    // because play() on a playing element does nothing. Play an overlapping copy instead.
+    const overlap = category === 'sfx' && !restart && !baseAudio.paused && !baseAudio.ended;
+    const audio = overlap ? (baseAudio.cloneNode(true) as HTMLAudioElement) : baseAudio;
 
     if (restart) {
       audio.currentTime = 0;
@@ -62,6 +68,16 @@ class AudioManager {
    * Play music track (stops current music first)
    */
   playMusic(key: string, volume = 0.5) {
+    // The same track is already playing: let it continue instead of restarting it
+    if (
+      this.currentMusicKey === key &&
+      this.currentMusic &&
+      !this.currentMusic.paused &&
+      !this.currentMusic.ended
+    ) {
+      return;
+    }
+
     this.stopMusic();
 
     const instance = this.instances.get(key);
@@ -78,6 +94,7 @@ class AudioManager {
     }
 
     this.currentMusic = instance.audio;
+    this.currentMusicKey = key;
   }
 
   /**
@@ -89,6 +106,7 @@ class AudioManager {
       this.currentMusic.currentTime = 0;
       this.currentMusic = null;
     }
+    this.currentMusicKey = null;
   }
 
   /**

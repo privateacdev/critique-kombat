@@ -382,6 +382,13 @@ function App() {
     return () => clearTimeout(t);
   }, []);
 
+  // No arena music on the menus: it keeps playing after a time-over exit otherwise
+  useEffect(() => {
+    if (gameState === 'TITLE' || gameState === 'CHAR_SELECT' || gameState === 'GAME_OVER') {
+      audioManager.stopMusic();
+    }
+  }, [gameState]);
+
   // Keep preview/player state in sync with current selection during character select
   useEffect(() => {
     if (gameState !== 'CHAR_SELECT') return;
