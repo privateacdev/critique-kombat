@@ -23,7 +23,8 @@ const RUN_V = 4.4;
 const PUSH_HALF = 15;            // half width of the body pushbox
 const THROW_RANGE = 48;          // centre-to-centre distance for a throw
 const MAX_JUGGLE = 3;
-const BUFFER = 24;               // frames of input history kept for motions
+const BUFFER = 24;
+export const FINISHER_FRAMES = 330;   // length of the finisher sequence               // frames of input history kept for motions
 
 // ---------- input ----------
 export interface InputFrame {
@@ -101,6 +102,7 @@ export interface Match {
   frame: number;
   rng: number;               // xorshift seed, so AI and fx are reproducible
   texts: MatchTexts;
+  opts: MatchOpts;
 }
 
 export interface MatchTexts {
@@ -111,6 +113,8 @@ export interface MatchTexts {
   draw: string;
   finish: string;            // the "finish him" call
   finisherDone: string;
+  bonusDone?: string;
+  bonusFail?: string;
   wins: (name: string) => string;
   perfect: string;
   comboTitles: string[];
@@ -136,11 +140,14 @@ export function makeFighter(side: 0 | 1, charId: string): Fighter {
   };
 }
 
-export function makeMatch(p1: string, p2: string, texts: MatchTexts, seed = 12345): Match {
+export interface MatchOpts { seconds?: number; bonus?: boolean }
+
+export function makeMatch(p1: string, p2: string, texts: MatchTexts, seed = 12345, opts: MatchOpts = {}): Match {
   const m: Match = {
+    opts,
     f: [makeFighter(0, p1), makeFighter(1, p2)],
     proj: [], fx: [], phase: 'intro', phaseT: 0, round: 1,
-    timer: ROUND_SECONDS * FPS, hitstop: 0, shake: 0, announce: null, comboShow: null,
+    timer: (opts.seconds ?? ROUND_SECONDS) * FPS, hitstop: 0, shake: 0, announce: null, comboShow: null,
     roundWinner: null, matchWinner: null, sounds: [], frame: 0, rng: seed || 1, texts,
   };
   startRound(m);
@@ -154,7 +161,8 @@ export function startRound(m: Match) {
     f.wins = wins;
   }
   m.proj = []; m.fx = []; m.hitstop = 0; m.shake = 0; m.comboShow = null;
-  m.timer = ROUND_SECONDS * FPS;
+  m.timer = (m.opts?.seconds ?? ROUND_SECONDS) * FPS;
+  if (m.f[1].set.inert) m.f[1].x = STAGE_W / 2 + 80;
   m.phase = 'intro'; m.phaseT = 0; m.roundWinner = null;
   m.announce = { text: m.texts.roundCalls[Math.min(m.round, m.texts.roundCalls.length) - 1] ?? `ROUND ${m.round}`, t: 0, big: true };
   m.sounds.push({ id: 'roundStart' });
@@ -170,6 +178,7 @@ function overlap(a: Box, b: Box) { return a.l < b.r && a.r > b.l && a.b < b.t &&
 
 export function hurtbox(f: Fighter): Box | null {
   if (f.state === 'knockdown' || f.state === 'getup' || f.state === 'thrown' || f.state === 'finished' || f.invuln > 0) return null;
+  if (f.set.inert) return f.hp > 0 ? { l: f.x - 34, r: f.x + 34, b: 0, t: 120 } : null;
   const hw = 15;
   if (f.state === 'air' || f.state === 'airHit' || f.state === 'jumpSquat') return { l: f.x - hw, r: f.x + hw, b: f.y + 14, t: f.y + 100 };
   const h = f.crouching ? 66 : (f.set.height ?? 112);
@@ -385,6 +394,25 @@ function blocks(def: Fighter, guard: MoveDef['guard']): boolean {
 
 function applyHit(m: Match, att: Fighter, def: Fighter, mv: MoveDef | ProjDef, contactX: number, contactY: number, isProj: boolean) {
   const guard = mv.guard;
+  if (def.set.inert) {
+    const dmg = Math.max(1, mv.damage);
+    def.hp = Math.max(0, def.hp - dmg);
+    att.meter = Math.min(100, att.meter + 3);
+    m.hitstop = dmg >= 10 ? 8 : 5;
+    if (dmg >= 10) m.shake = Math.max(m.shake, 5);
+    spawnFx(m, 'spark', contactX, contactY, 8);
+    spawnFx(m, 'dust', contactX, contactY, 4);
+    m.sounds.push({ id: dmg >= 10 ? 'hitHeavy' : 'hitLight' });
+    m.comboShow = { side: att.side, hits: (m.comboShow?.hits ?? 0) + 1, dmg: 0, t: 0 };
+    if (def.hp <= 0 && m.phase === 'fight') {
+      m.phase = 'matchOver'; m.phaseT = 0; m.matchWinner = att.side;
+      m.announce = { text: m.texts.bonusDone ?? 'DESTROYED', t: 0, big: true };
+      m.sounds.push({ id: 'ko' }); m.shake = 12;
+      spawnFx(m, 'spark', def.x, 60, 30);
+    }
+    if (!isProj) pushBackAttacker(att, def, 0);
+    return;
+  }
   if (blocks(def, guard)) {
     def.hp = Math.max(1, def.hp - Math.round((mv.chip ?? 0)));
     setState(def, 'blockstun'); def.stun = mv.blockstun;
@@ -508,6 +536,11 @@ function onKO(m: Match, att: Fighter, def: Fighter) {
 
 function timeUp(m: Match) {
   const [a, b] = m.f;
+  if (b.set.inert) {
+    m.phase = 'matchOver'; m.phaseT = 0; m.matchWinner = null;
+    m.announce = { text: m.texts.bonusFail ?? 'TIME', t: 0, big: true };
+    return;
+  }
   m.phase = 'timeup'; m.phaseT = 0;
   if (a.hp === b.hp) { m.roundWinner = null; m.announce = { text: m.texts.draw, t: 0, big: true }; }
   else {
@@ -520,6 +553,7 @@ function timeUp(m: Match) {
 function faceEachOther(m: Match) {
   const [a, b] = m.f;
   for (const [f, o] of [[a, b], [b, a]] as const) {
+    if (f.set.inert) continue;
     if (!actionable(f) && f.state !== 'jumpSquat') continue;
     const want: 1 | -1 = o.x >= f.x ? 1 : -1;
     if (want !== f.facing && f.y <= 0) f.facing = want;
@@ -533,10 +567,11 @@ function resolvePush(m: Match) {
   const vertical = Math.abs(a.y - b.y) < 46;
   if (!bothSolid || !vertical) return;
   const gap = Math.abs(a.x - b.x);
-  const min = PUSH_HALF * 2;
+  const min = b.set.inert ? PUSH_HALF + 34 : PUSH_HALF * 2;
   if (gap >= min) return;
   const over = (min - gap) / 2;
   const dir = a.x <= b.x ? 1 : -1;
+  if (b.set.inert) { a.x -= dir * over * 2; return; }
   a.x -= dir * over; b.x += dir * over;
   // wall: push the other one out instead of overlapping
   if (a.x < WALL_L) { b.x += WALL_L - a.x; a.x = WALL_L; }
@@ -572,13 +607,14 @@ export function step(m: Match, in1: InputFrame, in2: InputFrame) {
     const inp = inputs[f.side];
     const active = live || (finishing && f.side === m.roundWinner);
     pushHist(f, active ? inp : NO_INPUT);
+    if (f.set.inert) { f.prev = { ...NO_INPUT }; continue; }
     if (live) readInput(m, f, o, inp);
     else if (finishing && f.side === m.roundWinner) readFinisher(m, f, o, inp);
     f.prev = { ...inp };
     if (!f.crouching || !(inp.down)) f.crouching = f.state === 'crouch' || (f.state === 'attack' && !!f.move?.crouch) || (f.state === 'blockstun' && f.crouching && inp.down);
   }
 
-  for (const f of m.f) updateFighter(m, f);
+  for (const f of m.f) if (!f.set.inert) updateFighter(m, f);
   updateThrow(m, a, b); updateThrow(m, b, a);
   resolvePush(m);
   faceEachOther(m);
@@ -611,7 +647,7 @@ export function step(m: Match, in1: InputFrame, in2: InputFrame) {
     }
   }
   if (m.phase === 'finisher') {
-    if (m.phaseT >= 150) endMatch(m, true);
+    if (m.phaseT >= FINISHER_FRAMES) endMatch(m, true);
   }
 }
 
@@ -623,7 +659,7 @@ function readFinisher(m: Match, f: Fighter, o: Fighter, inp: InputFrame) {
   if (close && press.hp && motion(f, [6, 6], 24) && actionable(f)) {
     m.phase = 'finisher'; m.phaseT = 0;
     setState(f, 'finisher'); setState(o, 'finished');
-    m.announce = { text: f.set.finisher.name, t: 0, big: false };
+    m.announce = null;
     m.sounds.push({ id: 'fatality' });
     spawnFx(m, 'blood', o.x, 80, 30);
     m.shake = 10;

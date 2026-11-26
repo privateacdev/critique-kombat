@@ -46,6 +46,7 @@ export interface Special { motion: number[]; button: 'lp' | 'hp' | 'lk' | 'hk'; 
 
 export interface MoveSet {
   maxHp: number;
+  inert?: boolean;           // a bonus-stage target: takes hits, never acts or moves
   height?: number;
   shortName: string;
   normals: {
@@ -88,6 +89,10 @@ function special(id: string, name: string, anim: string, over: Partial<MoveDef>)
 }
 
 export const MOVESETS: Record<string, MoveSet> = {
+  commodity: {
+    maxHp: 160, inert: true, height: 120, shortName: 'COMMODITY',
+    normals: baseNormals({}), specials: [], finisher: { name: '' },
+  },
   khayati: {
     maxHp: 120, shortName: 'KHAYATI',
     normals: baseNormals({ lp: 'Critique', hp: 'Antithesis', lk: 'Low Theory', hk: 'Radical Subjectivity', uppercut: 'Revolutionary Uppercut', sweep: 'Dialectical Sweep' }, 1),

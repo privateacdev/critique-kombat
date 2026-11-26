@@ -174,7 +174,7 @@ export function drawMatch(ctx: CanvasRenderingContext2D, m: Match, s: Scene) {
 
   // fighters: the one attacking is drawn in front
   const order = [...m.f].sort((a, b) => (a.state === 'attack' ? 1 : 0) - (b.state === 'attack' ? 1 : 0));
-  for (const f of order) drawFighter(ctx, f, s.banks[f.side], cx, false);
+  for (const f of order) if (!f.set.inert) drawFighter(ctx, f, s.banks[f.side], cx, false);
 
   // projectiles
   for (const p of m.proj) {

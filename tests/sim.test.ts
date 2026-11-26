@@ -57,7 +57,7 @@ function run(m: Match, n: number, a: (i: number) => InputFrame = () => NO_INPUT,
   run(m, 1, () => I({ hp: true })); run(m, 40); ok(m.phase === 'finish', `finish phase: ${m.phase}`);
   run(m, 30, () => I({ right: true })); 
   const seq = [I({}), I({ right: true }), I({}), I({ right: true }), I({ right: true, hp: true })]; run(m, seq.length, i => seq[i]);
-  ok(m.phase === 'finisher', `finisher triggered: ${m.phase}`); run(m, 200); ok(m.phase === 'matchOver' && m.matchWinner === 0, `match over winner ${m.matchWinner}`); }
+  ok(m.phase === 'finisher', `finisher triggered: ${m.phase}`); run(m, 400); ok(m.phase === 'matchOver' && m.matchWinner === 0, `match over winner ${m.matchWinner}`); }
 
 // 12. jump forward clears a good distance
 { const m = fresh(); m.f[0].x = 200; m.f[1].x = 500; const x0 = m.f[0].x; run(m, 60, i => i < 2 ? I({ up: true, right: true }) : NO_INPUT); ok(m.f[0].x - x0 > 80 && m.f[0].y === 0, `jump distance ${(m.f[0].x - x0).toFixed(0)}`); }
@@ -67,5 +67,12 @@ function run(m: Match, n: number, a: (i: number) => InputFrame = () => NO_INPUT,
 
 // 14. corner: no overlap
 { const m = fresh(); m.f[0].x = 600; m.f[1].x = 610; run(m, 60, () => I({ right: true })); const d = Math.abs(m.f[0].x - m.f[1].x); ok(d >= 29.9, `corner gap ${d.toFixed(1)}`); }
+
+// 15. bonus stage: inert target takes hits, never moves; destroying it wins
+{ const m = makeMatch('khayati', 'commodity', texts, 3, { seconds: 20, bonus: true }); run(m, 110);
+  const x0 = m.f[1].x; for (let k = 0; k < 40 && m.phase === 'fight'; k++) { run(m, 30, i => i < 25 ? I({ right: true }) : i === 26 ? I({ hk: true }) : NO_INPUT); }
+  ok(m.f[1].x === x0, `target did not move (${x0} -> ${m.f[1].x})`); ok(m.phase === 'matchOver' && m.matchWinner === 0, `bonus cleared: ${m.phase} ${m.matchWinner} hp ${m.f[1].hp}`); }
+// 16. bonus timeout -> matchOver with no winner
+{ const m = makeMatch('khayati', 'commodity', texts, 3, { seconds: 2, bonus: true }); run(m, 110 + 150); ok(m.phase === 'matchOver' && m.matchWinner === null, `bonus timeout ${m.phase} ${m.matchWinner}`); }
 
 console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);
