@@ -1987,7 +1987,7 @@ function App() {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/80" />
         <div className="relative shrink-0 w-full flex flex-col items-center gap-1 pt-4">
-          <img src="/assets/logo.png" alt="logo" className="w-auto max-h-[12vh] drop-shadow-[0_0_16px_rgba(0,0,0,0.8)]" />
+          <img src="/assets/wordmark.png" alt="Society of the Smacktacle" className="w-auto max-h-[14vh] drop-shadow-[0_0_16px_rgba(0,0,0,0.8)]" />
           <div className="font-black tracking-[0.3em] text-center" style={{ fontFamily: 'Orbitron, monospace', textShadow: '0 0 12px #000', fontSize: 'clamp(1.5rem, 5vh, 2.25rem)' }}>
             {currentScenario.title}
           </div>
