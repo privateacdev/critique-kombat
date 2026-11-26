@@ -1,4 +1,4 @@
-import { makeMatch, step, NO_INPUT, type InputFrame, type Match, FPS } from '../src/engine/sim';
+import { makeMatch, step, NO_INPUT, type InputFrame, type Match } from '../src/engine/sim';
 
 const texts = { roundCalls: ['ROUND 1', 'ROUND 2', 'ROUND 3'], fight: 'FIGHT', ko: 'KO', timeUp: 'TIME', draw: 'DRAW', finish: 'FINISH', finisherDone: 'DONE', wins: (n: string) => n + ' WINS', perfect: 'PERFECT', comboTitles: [] };
 const I = (o: Partial<InputFrame>): InputFrame => ({ ...NO_INPUT, ...o });
