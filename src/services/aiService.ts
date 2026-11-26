@@ -1,7 +1,8 @@
 import type { FighterState } from '../types';
 import type { ActionType } from '../assets';
 import { CHARACTER_DATA, MOVE_SPEED, MAX_HP } from '../assets';
-import { getStyleModifiers } from '../utils';
+import { getStyleModifiers, isAttackAction } from '../utils';
+import { MIN_SEPARATION, THROW_RANGE } from '../physics';
 
 export type AIState = 'IDLE' | 'APPROACH' | 'RETREAT' | 'DEFEND' | 'ATTACK' | 'JUMP_IN' | 'ANTI_AIR' | 'ZONING' | 'FATALITY_SETUP';
 
@@ -13,6 +14,10 @@ export interface AIContext {
   recoveryTimer: number; // Cooldown after attacking
   lastAction: string;
 }
+
+// Grounded fighters cannot get closer than MIN_SEPARATION, so "close enough to attack" has to be
+// a little past that or the AI would keep walking into the player forever.
+const CLOSE_RANGE = THROW_RANGE;
 
 export const getInitialAIContext = (): AIContext => ({
   state: 'IDLE',
@@ -33,7 +38,7 @@ export const updateAI = (
   const aiData = CHARACTER_DATA[ai.id];
 
   // Detect transition from Attack -> Idle to trigger recovery
-  const wasAttacking = ctx.lastAction.includes('ATTACK') || ctx.lastAction.includes('SPECIAL');
+  const wasAttacking = isAttackAction(ctx.lastAction);
   const isIdle = ai.action === 'IDLE' || ai.action.includes('WALK');
   
   if (wasAttacking && isIdle && nextCtx.recoveryTimer === 0) {
@@ -48,7 +53,7 @@ export const updateAI = (
       nextCtx.recoveryTimer--;
       // During recovery, allow blocking
       const dist = Math.abs(ai.x - opponent.x);
-      if (dist < 200 && (opponent.action.includes('ATTACK') || opponent.action.includes('SPECIAL'))) {
+      if (dist < 200 && isAttackAction(opponent.action)) {
           updates.action = 'BLOCK';
           updates.isBlocking = true;
           return { ctx: nextCtx, updates };
@@ -73,48 +78,51 @@ export const updateAI = (
   else if (opponent.hp < MAX_HP * 0.3) nextCtx.aggression = 0.9; // Killer instinct
   else nextCtx.aggression = 0.6;
 
-  // Don't update if stunned or busy with an uncancellable action
-  const canAct = ai.stunFrames === 0 && 
-    (ai.action === 'IDLE' || ai.action.includes('WALK') || ai.action === 'CROUCH' || ai.action === 'BLOCK');
+  // Don't update if stunned or busy with an uncancellable action. JUMP is allowed so a jump-in can
+  // still throw its air attack, and VICTORY so the winner can go for the finisher.
+  const canAct = ai.stunFrames === 0 &&
+    (ai.action === 'IDLE' || ai.action.includes('WALK') || ai.action === 'CROUCH' || ai.action === 'BLOCK' ||
+     ai.action === 'JUMP' || ai.action === 'VICTORY');
 
   if (!canAct) {
      return { ctx: nextCtx, updates };
   }
 
   nextCtx.decisionTimer++;
-  // Faster reaction time
+  // Faster reaction time. A new decision is only made every few frames, but movement and blocking
+  // carry on every frame in between so the AI walks at full speed.
   const reactionThreshold = Math.max(1, 5 - Math.floor(nextCtx.aggression * 4));
-  if (nextCtx.decisionTimer < reactionThreshold) return { ctx: nextCtx, updates };
-  nextCtx.decisionTimer = 0;
+  const decide = nextCtx.decisionTimer >= reactionThreshold;
+  if (decide) nextCtx.decisionTimer = 0;
 
   const dist = Math.abs(ai.x - opponent.x);
   const isClose = dist < 140;
   const isMid = dist >= 140 && dist < 400;
   const isFar = dist >= 400;
-  const opponentAttacking = opponent.action.includes('ATTACK') || opponent.action.includes('SPECIAL');
+  const opponentAttacking = isAttackAction(opponent.action);
   const opponentAirborne = opponent.y > 0;
   const opponentDizzy = opponent.action === 'DIZZY';
 
-  // --- TRANSITIONS ---
+  // --- TRANSITIONS (decision frames only) ---
 
   // 0. Fatality Opportunity
-  if (opponentDizzy) {
+  if (decide && opponentDizzy) {
     nextCtx.state = 'FATALITY_SETUP';
   }
   // 1. Anti-Air (High Priority)
-  else if (opponentAirborne && isClose && Math.random() < 0.85) {
+  else if (decide && opponentAirborne && isClose && Math.random() < 0.85) {
     nextCtx.state = 'ANTI_AIR';
   }
   // 2. Defend if threatened
-  else if (opponentAttacking && isClose && Math.random() < 0.75) { 
+  else if (decide && opponentAttacking && isClose && Math.random() < 0.75) {
     nextCtx.state = 'DEFEND';
   }
   // 3. Zoning (if character has projectile and is far)
-  else if (isFar && Math.random() < 0.6) {
+  else if (decide && isFar && Math.random() < 0.6) {
     nextCtx.state = 'ZONING';
   }
   // 4. Standard transitions
-  else {
+  else if (decide) {
     switch (nextCtx.state) {
       case 'IDLE':
         if (isFar) nextCtx.state = Math.random() > 0.3 ? 'APPROACH' : 'ZONING';
@@ -143,10 +151,14 @@ export const updateAI = (
   }
 
   // --- EXECUTION ---
+  // Walking, retreating and blocking run every frame. One-shot actions (attacks, jumps,
+  // projectiles) only fire on a decision frame.
   const speedMod = getStyleModifiers(ai).speed;
+  const grounded = ai.y === 0;
 
   switch (nextCtx.state) {
     case 'APPROACH':
+       if (!grounded) break;
        if (ai.x < opponent.x) {
          updates.x = ai.x + MOVE_SPEED * aiData.stats.speed * speedMod;
          updates.facingLeft = false;
@@ -159,6 +171,7 @@ export const updateAI = (
        break;
 
     case 'RETREAT':
+       if (!grounded) break;
        if (ai.x < opponent.x) {
          updates.x = ai.x - MOVE_SPEED * aiData.stats.speed * speedMod;
        } else {
@@ -169,17 +182,20 @@ export const updateAI = (
        break;
 
     case 'DEFEND':
+       if (!grounded) break;
        updates.action = 'BLOCK';
        updates.isBlocking = true;
        break;
 
     case 'ANTI_AIR':
+       if (!decide) break;
        // Perform uppercut or high kick
        updates.action = Math.random() > 0.5 ? 'CROUCH_ATTACK_P' : 'ATTACK_RK';
        updates.actionFrame = 0;
        break;
 
     case 'ZONING':
+       if (!decide) break;
        // Use projectile special if available
        if (ai.meter >= 10 && Math.random() > 0.3) {
          // Assuming SPECIAL_1 is usually projectile for most
@@ -190,12 +206,13 @@ export const updateAI = (
        updates.actionFrame = 0;
        break;
 
-    case 'ATTACK':
+    case 'ATTACK': {
+       if (!decide) break;
        // Smarter attack selection
        const rand = Math.random();
        let attack: ActionType = 'ATTACK_LP';
-       
-       if (opponent.action === 'BLOCK' && dist < 70) {
+
+       if (opponent.action === 'BLOCK' && dist < THROW_RANGE) {
          // Throw if blocking close
          attack = 'SPECIAL_2'; // Assuming SPECIAL_2 is often a grab/close move
        } else {
@@ -214,13 +231,18 @@ export const updateAI = (
        updates.actionFrame = 0;
        updates.isBlocking = false;
        break;
+    }
 
     case 'JUMP_IN':
+       if (!decide) break;
        if (ai.y === 0) {
            updates.velocityY = 32;
            updates.action = 'JUMP';
            updates.actionFrame = 0;
-           updates.velocityX = (ai.x < opponent.x ? 1 : -1) * MOVE_SPEED * 1.5;
+           // Aim the jump to land next to the player (a jump lasts about 80 frames) instead of
+           // flying over them
+           const reach = Math.max(0, dist - MIN_SEPARATION);
+           updates.velocityX = (ai.x < opponent.x ? 1 : -1) * Math.min(MOVE_SPEED * 1.5, reach / 80);
        } else {
            // Attack late in jump for better hit confirm
            if (ai.velocityY < -5) {
@@ -232,13 +254,15 @@ export const updateAI = (
        break;
 
     case 'IDLE':
+       if (!grounded) break;
        updates.action = 'IDLE';
        updates.isBlocking = false;
        break;
 
     case 'FATALITY_SETUP':
-       // Walk up close
-       if (dist > 80) {
+       if (!grounded) break;
+       // Walk up close (to just past the push separation, the closest grounded fighters get)
+       if (dist > CLOSE_RANGE) {
          if (ai.x < opponent.x) {
            updates.x = ai.x + MOVE_SPEED * aiData.stats.speed;
            updates.facingLeft = false;
@@ -247,9 +271,9 @@ export const updateAI = (
            updates.facingLeft = true;
          }
          updates.action = 'WALK_FORWARD';
-       } else {
+       } else if (decide) {
          // Perform Fatality (Any punch usually works with my new logic, but let's use LP)
-         updates.action = 'ATTACK_LP'; 
+         updates.action = 'ATTACK_LP';
          updates.actionFrame = 0;
        }
        updates.isBlocking = false;
