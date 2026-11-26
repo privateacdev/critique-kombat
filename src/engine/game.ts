@@ -359,7 +359,7 @@ export class Game {
       [set.normals.uppercut.name, 'D + W'],
       [set.normals.sweep.name, 'D + E'],
       [set.normals.roundhouse.name, 'B + E'],
-      ['Throw', 'A, CLOSE'],
+      [set.normals.throw.name, 'A, CLOSE'],
       [set.finisher.name || 'Finisher', 'F,F + W, CLOSE'],
     ];
     rows.forEach(([n, how], i) => {

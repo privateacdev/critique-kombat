@@ -97,7 +97,7 @@ export const MOVESETS: Record<string, MoveSet> = {
     maxHp: 120, shortName: 'KHAYATI',
     normals: baseNormals({ throw: 'Dissolve the Union', lp: 'Captive Word', hp: 'Modest Proposal', lk: 'Low Theory', hk: 'Without Dead Time', uppercut: 'Raise the Dues', sweep: 'Swept the Ballot', cp: 'Below Contempt', ck: "Bursar's Ankle", jp: 'Tomatoes for Moles', jk: 'Leaflet Drop' }, 1),
     specials: [
-      { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', '10,000 Copies', 'SPECIAL_1', { startup: 12, active: 1, recovery: 20, damage: 0, projectile: proj({ name: '10,000 Copies', color: '#f4e9c8', sprite: '/assets/liukang/sprites/special/book-sprites.png', damage: 9 }) }) },
+      { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Union Print Run', 'SPECIAL_1', { startup: 12, active: 1, recovery: 20, damage: 0, projectile: proj({ name: 'Union Print Run', color: '#f4e9c8', sprite: '/assets/liukang/sprites/special/book-sprites.png', damage: 9 }) }) },
       { motion: BF, button: 'hk', notation: 'B,F + HK', move: special('s2', 'Seize the Bureau', 'SPECIAL_4', { startup: 8, active: 14, recovery: 18, damage: 12, selfVxActive: 6, knock: 'blowback', hitbox: { x: 4, y: 56, w: 46, h: 40 } }) },
       { motion: FF, button: 'lk', notation: 'F,F + LK', move: special('s3', 'Durruti Column', 'SPECIAL_3', { startup: 6, active: 18, recovery: 20, damage: 10, selfVxActive: 3.6, hitbox: { x: 4, y: 40, w: 50, h: 40 } }) },
     ],
