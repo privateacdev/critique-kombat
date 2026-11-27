@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "npx tsx tests/sim.test.ts",
+    "balance": "tests/run_balance.sh"
   },
   "dependencies": {
     "react": "^19.2.0",

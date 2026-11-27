@@ -20,8 +20,9 @@ const JUMP_VX = 2.6;
 const WALK_F = 2.1;
 const WALK_B = 1.7;
 const RUN_V = 4.4;
-const PUSH_HALF = 15;            // half width of the body pushbox
-const THROW_RANGE = 48;          // centre-to-centre distance for a throw
+const PUSH_HALF = 22;            // half the body width, measured from the sprites' torsos            // half width of the body pushbox
+const THROW_RANGE = 60;
+const THROW_TECH = 10;             // frames after a grab in which a punch breaks it          // centre-to-centre distance for a throw
 const MAX_JUGGLE = 3;
 const BUFFER = 24;
 export const FINISHER_FRAMES = 330;   // length of the finisher sequence               // frames of input history kept for motions
@@ -84,7 +85,19 @@ export type Phase = 'intro' | 'fight' | 'ko' | 'timeup' | 'finish' | 'finisher' 
 
 export interface SoundEvent { id: string; vol?: number }
 
+// Optional event log for the balance lab (tests/balance.ts); off in the game.
+export interface SimEvent {
+  k: 'start' | 'hit' | 'block' | 'whiff' | 'throw' | 'projWhiff' | 'tech';
+  side: 0 | 1; move: string; frame: number;
+  dmg?: number; combo?: number; dist?: number;
+  punish?: boolean;      // defender was recovering from their own move
+  counter?: boolean;     // defender was in the startup of their own move
+  air?: boolean;         // defender was airborne
+}
+function ev(m: Match, e: Omit<SimEvent, 'frame'>) { if (m.events) m.events.push({ ...e, frame: m.frame }); }
+
 export interface Match {
+  events?: SimEvent[];
   f: [Fighter, Fighter];
   proj: Projectile[];
   fx: Fx[];
@@ -179,7 +192,7 @@ function overlap(a: Box, b: Box) { return a.l < b.r && a.r > b.l && a.b < b.t &&
 export function hurtbox(f: Fighter): Box | null {
   if (f.state === 'knockdown' || f.state === 'getup' || f.state === 'thrown' || f.state === 'finished' || f.invuln > 0) return null;
   if (f.set.inert) return f.hp > 0 ? { l: f.x - 34, r: f.x + 34, b: 0, t: 120 } : null;
-  const hw = 15;
+  const hw = PUSH_HALF;
   if (f.state === 'air' || f.state === 'airHit' || f.state === 'jumpSquat') return { l: f.x - hw, r: f.x + hw, b: f.y + 14, t: f.y + 100 };
   const h = f.crouching ? 66 : (f.set.height ?? 112);
   return { l: f.x - hw, r: f.x + hw, b: f.y, t: f.y + h };
@@ -202,16 +215,20 @@ function pushHist(f: Fighter, inp: InputFrame) {
   if (f.hist.length > BUFFER) f.hist.shift();
 }
 
-// Did the player enter `seq` (numpad dirs, in order) recently? The history is
-// compressed into runs of the same direction and matched from the newest run
-// backward; unrelated runs in between are skipped, and the final direction
-// must have been held within the last 8 frames. Diagonals count for cardinals.
-function motion(f: Fighter, seq: number[], window = 18): boolean {
+// Did the player just enter `seq` (numpad dirs, in order)? The history is
+// compressed into runs of one direction and matched from the newest run back.
+// Arcade rules: the final direction must have started within the last 8
+// frames, the whole motion must fit in the window, and only short (<= 3 frame)
+// runs of other directions may sit between steps. Diagonals count for the
+// cardinals next to them.
+function motion(f: Fighter, seq: number[], window = 16): boolean {
   const h = f.hist.slice(-window);
-  const runs: { dir: number; end: number }[] = [];
+  if (!h.length) return false;
+  const runs: { dir: number; start: number; end: number }[] = [];
   h.forEach((e, i) => {
-    if (runs.length && runs[runs.length - 1].dir === e.dir) runs[runs.length - 1].end = i;
-    else runs.push({ dir: e.dir, end: i });
+    const last = runs[runs.length - 1];
+    if (last && last.dir === e.dir) last.end = i;
+    else runs.push({ dir: e.dir, start: i, end: i });
   });
   const matches = (want: number, got: number) => {
     if (want === got) return true;
@@ -221,11 +238,22 @@ function motion(f: Fighter, seq: number[], window = 18): boolean {
     if (want === 8) return got === 7 || got === 9;
     return false;
   };
+  let r = runs.length - 1;
+  // the button may come a frame or two after letting go of the last direction
+  if (!matches(seq[seq.length - 1], runs[r].dir)) {
+    // only a brief release to neutral (or a neighbouring diagonal) is forgiven;
+    // pressing a button while holding some other direction is that direction's move
+    const fin = seq[seq.length - 1];
+    const near = runs[r].dir === 5 || matches(fin, runs[r].dir);
+    if (r > 0 && near && runs[r].end - runs[r].start < 2) r--; else return false;
+  }
+  if (runs[r].start < h.length - 8) return false;
   let k = seq.length - 1;
-  for (let r = runs.length - 1; r >= 0 && k >= 0; r--) {
-    if (!matches(seq[k], runs[r].dir)) continue;
-    if (k === seq.length - 1 && runs[r].end < h.length - 8) return false;
-    k--;
+  let gap = 0;
+  for (; r >= 0 && k >= 0; r--) {
+    if (matches(seq[k], runs[r].dir)) { k--; gap = 0; continue; }
+    gap += runs[r].end - runs[r].start + 1;
+    if (gap > 3) return false;
   }
   return k < 0;
 }
@@ -235,6 +263,7 @@ function pressedNow(f: Fighter): HistEntry['press'] {
 }
 
 function startMove(m: Match, f: Fighter, mv: MoveDef) {
+  ev(m, { k: 'start', side: f.side, move: mv.id, dist: Math.round(Math.abs(f.x - m.f[1 - f.side].x)) });
   f.move = mv; f.moveHit = false;
   setState(f, 'attack');
   if (mv.selfVx) f.vx = mv.selfVx * f.facing;
@@ -260,8 +289,8 @@ function readInput(m: Match, f: Fighter, o: Fighter, inp: InputFrame) {
   }
 
   if (f.state === 'air') {
-    if (!f.airMove && (press.lp || press.hp)) { f.airMove = true; f.move = set.normals.jp; f.moveHit = false; f.state = 'attack'; f.t = 0; m.sounds.push({ id: 'whoosh', vol: 0.4 }); }
-    else if (!f.airMove && (press.lk || press.hk)) { f.airMove = true; f.move = set.normals.jk; f.moveHit = false; f.state = 'attack'; f.t = 0; m.sounds.push({ id: 'whoosh', vol: 0.4 }); }
+    if (!f.airMove && (press.lp || press.hp)) { ev(m, { k: 'start', side: f.side, move: 'jp' }); f.airMove = true; f.move = set.normals.jp; f.moveHit = false; f.state = 'attack'; f.t = 0; m.sounds.push({ id: 'whoosh', vol: 0.4 }); }
+    else if (!f.airMove && (press.lk || press.hk)) { ev(m, { k: 'start', side: f.side, move: 'jk' }); f.airMove = true; f.move = set.normals.jk; f.moveHit = false; f.state = 'attack'; f.t = 0; m.sounds.push({ id: 'whoosh', vol: 0.4 }); }
     return;
   }
   if (!actionable(f)) return;
@@ -271,6 +300,7 @@ function readInput(m: Match, f: Fighter, o: Fighter, inp: InputFrame) {
 
   // Throw: low punch up close against a grounded, open opponent.
   if (press.lp && !down && dist <= THROW_RANGE && grounded(o) && ['idle', 'walkF', 'walkB', 'crouch', 'run', 'land'].includes(o.state) && o.invuln === 0) {
+    ev(m, { k: 'throw', side: f.side, move: 'throw', dmg: set.normals.throw.damage });
     setState(f, 'throwing'); setState(o, 'thrown');
     f.move = set.normals.throw; o.vx = 0; f.vx = 0;
     m.sounds.push({ id: 'grab' });
@@ -320,7 +350,7 @@ function updateFighter(m: Match, f: Fighter) {
       if (f.t >= 3) { setState(f, 'air'); f.vy = JUMP_VY; f.airMove = false; f.crouching = false; m.sounds.push({ id: 'jump', vol: 0.4 }); }
       break;
     case 'land':
-      if (f.t >= 4) setState(f, 'idle');
+      if (f.t >= (f.airMove ? 8 : 3)) { setState(f, 'idle'); f.airMove = false; }
       break;
     case 'attack': {
       const mv = f.move!;
@@ -334,6 +364,7 @@ function updateFighter(m: Match, f: Fighter) {
       const airborne = f.y > 0 || f.vy !== 0;
       if (!airborne || !mv.airOnly) {
         if (f.t >= mv.startup + mv.active + mv.recovery) {
+          if (!f.moveHit && !mv.projectile) ev(m, { k: 'whiff', side: f.side, move: mv.id });
           f.move = null; f.vx = 0;
           setState(f, f.y > 0 ? 'air' : f.crouching && mv.crouch ? 'crouch' : 'idle');
           if ((f.state as FState) === 'air') f.airMove = true;
@@ -364,7 +395,8 @@ function updateFighter(m: Match, f: Fighter) {
     if (f.y <= 0) {
       f.y = 0; f.vy = 0;
       if (f.state === 'airHit') { setState(f, 'knockdown'); m.shake = Math.max(m.shake, 4); m.sounds.push({ id: 'land', vol: 0.6 }); spawnFx(m, 'dust', f.x, 2, 6); }
-      else if (f.state === 'air' || f.state === 'attack') { setState(f, 'land'); f.vx = 0; f.move = null; }
+      else if (f.state === 'attack' && f.move && !f.move.airOnly) { f.vx = 0; /* a rising special lands into its own recovery */ }
+      else if (f.state === 'air' || f.state === 'attack') { if (f.state === 'attack' && f.move && !f.moveHit && !f.move.projectile) ev(m, { k: 'whiff', side: f.side, move: f.move.id }); const attacked = f.state === 'attack' || f.airMove; setState(f, 'land'); f.airMove = attacked; f.vx = 0; f.move = null; }
     }
   }
 
@@ -394,6 +426,11 @@ function blocks(def: Fighter, guard: MoveDef['guard']): boolean {
 
 function applyHit(m: Match, att: Fighter, def: Fighter, mv: MoveDef | ProjDef, contactX: number, contactY: number, isProj: boolean) {
   const guard = mv.guard;
+  const mvId = 'id' in mv ? mv.id : 'proj';
+  const dm = def.move;
+  const punish = def.state === 'attack' && !!dm && def.t >= dm.startup + dm.active;
+  const counter = def.state === 'attack' && !!dm && def.t < dm.startup;
+  const wasAir = def.y > 0;
   if (def.set.inert) {
     const dmg = Math.max(1, mv.damage);
     def.hp = Math.max(0, def.hp - dmg);
@@ -416,12 +453,14 @@ function applyHit(m: Match, att: Fighter, def: Fighter, mv: MoveDef | ProjDef, c
   if (blocks(def, guard)) {
     def.hp = Math.max(1, def.hp - Math.round((mv.chip ?? 0)));
     setState(def, 'blockstun'); def.stun = mv.blockstun;
-    def.vx = -def.facing * (mv.push ?? 2.2);
+    // pushback on block is smaller than on hit, so blocked pokes stay punishable
+    def.vx = -def.facing * (mv.push ?? 2.2) * 0.6;
     att.meter = Math.min(100, att.meter + 2); def.meter = Math.min(100, def.meter + 3);
     m.hitstop = 5;
     spawnFx(m, 'block', contactX, contactY, 5);
     m.sounds.push({ id: 'block', vol: 0.6 });
     if (!isProj) pushBackAttacker(att, def, mv.push ?? 2.2);
+    ev(m, { k: 'block', side: att.side, move: mvId, dmg: mv.chip ?? 0 });
     return;
   }
   // combo scaling: each extra hit in a combo does 10% less, floor 50%
@@ -429,6 +468,7 @@ function applyHit(m: Match, att: Fighter, def: Fighter, mv: MoveDef | ProjDef, c
   const dmg = Math.max(1, Math.round(mv.damage * scale));
   def.hp = Math.max(0, def.hp - dmg);
   def.combo++;
+  ev(m, { k: 'hit', side: att.side, move: mvId, dmg, combo: def.combo, punish, counter, air: wasAir });
   att.meter = Math.min(100, att.meter + (('meter' in mv && mv.meter) || 4));
   def.meter = Math.min(100, def.meter + 3);
   def.move = null;
@@ -501,7 +541,7 @@ function checkHits(m: Match) {
 // ---------- throws ----------
 function updateThrow(m: Match, att: Fighter, def: Fighter) {
   if (att.state !== 'throwing') return;
-  if (att.t === 14) {
+  if (att.t === 14 && def.state === 'thrown') {
     // toss over the shoulder: defender lands behind the attacker
     def.x = att.x - att.facing * 40;
     setState(def, 'airHit'); def.y = 30; def.vy = 3; def.vx = -att.facing * 2.6; def.juggle = MAX_JUGGLE;
@@ -608,6 +648,14 @@ export function step(m: Match, in1: InputFrame, in2: InputFrame) {
     const active = live || (finishing && f.side === m.roundWinner);
     pushHist(f, active ? inp : NO_INPUT);
     if (f.set.inert) { f.prev = { ...NO_INPUT }; continue; }
+    if (live && f.state === 'thrown' && f.t <= THROW_TECH && (pressedNow(f).lp || pressedNow(f).hp)) {
+      // a broken throw leaves the thrower off balance
+      setState(f, 'blockstun'); f.stun = 8; f.vx = -f.facing * 3.2;
+      setState(o, 'blockstun'); o.stun = 16; o.vx = -o.facing * 3.2; o.move = null;
+      m.sounds.push({ id: 'block' }); spawnFx(m, 'block', (f.x + o.x) / 2, 80, 6);
+      ev(m, { k: 'tech', side: f.side, move: 'tech' });
+      f.prev = { ...inp }; continue;
+    }
     if (live) readInput(m, f, o, inp);
     else if (finishing && f.side === m.roundWinner) readFinisher(m, f, o, inp);
     f.prev = { ...inp };
@@ -619,7 +667,7 @@ export function step(m: Match, in1: InputFrame, in2: InputFrame) {
   resolvePush(m);
   faceEachOther(m);
 
-  for (const p of m.proj) { p.x += p.vx; p.t++; if (p.x < -40 || p.x > STAGE_W + 40) p.alive = false; }
+  for (const p of m.proj) { p.x += p.vx; p.t++; if (p.x < -40 || p.x > STAGE_W + 40) { p.alive = false; ev(m, { k: 'projWhiff', side: p.owner, move: 'proj' }); } }
   if (live || finishing) checkHits(m);
   m.proj = m.proj.filter(p => p.alive);
 

@@ -12,7 +12,7 @@ function run(m: Match, n: number, a: (i: number) => InputFrame = () => NO_INPUT,
 
 // 2. walking closes distance, pushbox stops overlap
 { const m = fresh(); run(m, 200, () => I({ right: true }));
-  const d = Math.abs(m.f[0].x - m.f[1].x); ok(d >= 29 && d < 40, `walk-in distance ${d.toFixed(1)}`); }
+  const d = Math.abs(m.f[0].x - m.f[1].x); ok(d >= 43 && d < 52, `walk-in distance ${d.toFixed(1)}`); }
 
 // 3. a single jab hits exactly once
 { const m = fresh(); run(m, 200, () => I({ right: true })); const hp0 = m.f[1].hp;
@@ -66,7 +66,7 @@ function run(m: Match, n: number, a: (i: number) => InputFrame = () => NO_INPUT,
 { const m = fresh(); m.f[0].x = 300; m.f[1].x = 360; run(m, 60, i => i < 2 ? I({ up: true, right: true }) : NO_INPUT); ok(m.f[0].x > m.f[1].x && m.f[0].facing === -1, `crossed: p1 ${m.f[0].x.toFixed(0)} p2 ${m.f[1].x.toFixed(0)} facing ${m.f[0].facing}`); }
 
 // 14. corner: no overlap
-{ const m = fresh(); m.f[0].x = 600; m.f[1].x = 610; run(m, 60, () => I({ right: true })); const d = Math.abs(m.f[0].x - m.f[1].x); ok(d >= 29.9, `corner gap ${d.toFixed(1)}`); }
+{ const m = fresh(); m.f[0].x = 600; m.f[1].x = 610; run(m, 60, () => I({ right: true })); const d = Math.abs(m.f[0].x - m.f[1].x); ok(d >= 43.9, `corner gap ${d.toFixed(1)}`); }
 
 // 15. bonus stage: inert target takes hits, never moves; destroying it wins
 { const m = makeMatch('khayati', 'commodity', texts, 3, { seconds: 20, bonus: true }); run(m, 110);
@@ -74,5 +74,14 @@ function run(m: Match, n: number, a: (i: number) => InputFrame = () => NO_INPUT,
   ok(m.f[1].x === x0, `target did not move (${x0} -> ${m.f[1].x})`); ok(m.phase === 'matchOver' && m.matchWinner === 0, `bonus cleared: ${m.phase} ${m.matchWinner} hp ${m.f[1].hp}`); }
 // 16. bonus timeout -> matchOver with no winner
 { const m = makeMatch('khayati', 'commodity', texts, 3, { seconds: 2, bonus: true }); run(m, 110 + 150); ok(m.phase === 'matchOver' && m.matchWinner === null, `bonus timeout ${m.phase} ${m.matchWinner}`); }
+
+// 17. no accidental special: crouch, walk forward for a while, then punch = plain punch
+{ const m = fresh(); m.f[0].x = 200; m.f[1].x = 420;
+  run(m, 10, () => I({ down: true })); run(m, 12, () => I({ right: true })); run(m, 1, () => I({ right: true, lp: true }));
+  ok(m.f[0].move?.id !== 's1', `no accidental projectile (move ${m.f[0].move?.id ?? m.f[0].state})`); }
+// 18. a quick down, down-forward, forward + punch still fires
+{ const m = fresh(); m.f[0].x = 200; m.f[1].x = 420;
+  const seq = [I({ down: true }), I({ down: true }), I({ down: true, right: true }), I({ right: true }), I({ right: true, lp: true })];
+  run(m, seq.length, i => seq[i]); ok(m.f[0].move?.id === 's1', `quick motion fires (${m.f[0].move?.id})`); }
 
 console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);

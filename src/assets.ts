@@ -188,12 +188,12 @@ export const CHARACTERS = {
       "/assets/liukang/sprites/punch/u05.png"
     ],
     CROUCH_ATTACK_K: [
-      "/assets/liukang/sprites/kick/s01.png",
-      "/assets/liukang/sprites/kick/s02.png",
-      "/assets/liukang/sprites/kick/s03.png",
-      "/assets/liukang/sprites/kick/s04.png",
-      "/assets/liukang/sprites/kick/s05.png",
-      "/assets/liukang/sprites/kick/s06.png"
+      "/assets/liukang/sprites/kick/d01.png",
+      "/assets/liukang/sprites/kick/d02.png",
+      "/assets/liukang/sprites/kick/d03.png",
+      "/assets/liukang/sprites/kick/d04.png",
+      "/assets/liukang/sprites/kick/d05.png",
+      "/assets/liukang/sprites/kick/d06.png"
     ],
     THROW: [
       "/assets/liukang/sprites/throw/01.png",
@@ -390,10 +390,11 @@ export const CHARACTERS = {
       "/assets/stryker/sprites/punch/09.png"
     ],
     CROUCH_ATTACK_K: [
-      "/assets/stryker/sprites/kick/s01.png",
-      "/assets/stryker/sprites/kick/s02.png",
-      "/assets/stryker/sprites/kick/s03.png",
-      "/assets/stryker/sprites/kick/s04.png"
+      "/assets/stryker/sprites/kick/d01.png",
+      "/assets/stryker/sprites/kick/d02.png",
+      "/assets/stryker/sprites/kick/d03.png",
+      "/assets/stryker/sprites/kick/d04.png",
+      "/assets/stryker/sprites/kick/d05.png"
     ],
     THROW: [
       "/assets/stryker/sprites/throw/01.png",
@@ -590,10 +591,12 @@ export const CHARACTERS = {
       "/assets/shangtsung/sprites/punch/09.png"
     ],
     CROUCH_ATTACK_K: [
-      "/assets/shangtsung/sprites/kick/s01.png",
-      "/assets/shangtsung/sprites/kick/s02.png",
-      "/assets/shangtsung/sprites/kick/s03.png",
-      "/assets/shangtsung/sprites/kick/s04.png"
+      "/assets/shangtsung/sprites/kick/d01.png",
+      "/assets/shangtsung/sprites/kick/d02.png",
+      "/assets/shangtsung/sprites/kick/d03.png",
+      "/assets/shangtsung/sprites/kick/d04.png",
+      "/assets/shangtsung/sprites/kick/d05.png",
+      "/assets/shangtsung/sprites/kick/d06.png"
     ],
     THROW: [
       "/assets/shangtsung/sprites/throw/01.png",
@@ -723,16 +726,16 @@ export const CHARACTERS = {
       "/assets/kunglao/sprites/walk/01.gif"
     ],
     RUN: [
-      "/assets/kunglao/sprites/run/01.png",
-      "/assets/kunglao/sprites/run/02.png",
-      "/assets/kunglao/sprites/run/03.png",
-      "/assets/kunglao/sprites/run/04.png",
-      "/assets/kunglao/sprites/run/05.png",
-      "/assets/kunglao/sprites/run/06.png",
-      "/assets/kunglao/sprites/run/07.png",
-      "/assets/kunglao/sprites/run/08.png",
-      "/assets/kunglao/sprites/run/09.png",
-      "/assets/kunglao/sprites/run/10.png"
+      "/assets/kunglao/sprites/run/01.gif",
+      "/assets/kunglao/sprites/run/02.gif",
+      "/assets/kunglao/sprites/run/03.gif",
+      "/assets/kunglao/sprites/run/04.gif",
+      "/assets/kunglao/sprites/run/05.gif",
+      "/assets/kunglao/sprites/run/06.gif",
+      "/assets/kunglao/sprites/run/07.gif",
+      "/assets/kunglao/sprites/run/08.gif",
+      "/assets/kunglao/sprites/run/09.gif",
+      "/assets/kunglao/sprites/run/10.gif"
     ],
     CROUCH: [
       "/assets/kunglao/sprites/block/d01.gif",
@@ -772,14 +775,14 @@ export const CHARACTERS = {
       "/assets/kunglao/sprites/kick/06.gif"
     ],
     ATTACK_RK: [
-      "/assets/kunglao/sprites/kick/r01.png",
-      "/assets/kunglao/sprites/kick/r02.png",
-      "/assets/kunglao/sprites/kick/r03.png",
-      "/assets/kunglao/sprites/kick/r04.png",
-      "/assets/kunglao/sprites/kick/r05.png",
-      "/assets/kunglao/sprites/kick/r06.png",
-      "/assets/kunglao/sprites/kick/r07.png",
-      "/assets/kunglao/sprites/kick/r08.png"
+      "/assets/kunglao/sprites/kick/r01.gif",
+      "/assets/kunglao/sprites/kick/r02.gif",
+      "/assets/kunglao/sprites/kick/r03.gif",
+      "/assets/kunglao/sprites/kick/r04.gif",
+      "/assets/kunglao/sprites/kick/r05.gif",
+      "/assets/kunglao/sprites/kick/r06.gif",
+      "/assets/kunglao/sprites/kick/r07.gif",
+      "/assets/kunglao/sprites/kick/r08.gif"
     ],
     UPPERCUT: [
       "/assets/kunglao/sprites/punch/u01.gif",
@@ -802,11 +805,32 @@ export const CHARACTERS = {
       "/assets/kunglao/sprites/punch/08.gif",
       "/assets/kunglao/sprites/punch/09.gif"
     ],
+    THROW: [
+      "/assets/kunglao/sprites/throw/01.png",
+      "/assets/kunglao/sprites/throw/02.png",
+      "/assets/kunglao/sprites/throw/03.png",
+      "/assets/kunglao/sprites/throw/04.png",
+      "/assets/kunglao/sprites/throw/05.png",
+      "/assets/kunglao/sprites/throw/06.png",
+      "/assets/kunglao/sprites/throw/07.png",
+      "/assets/kunglao/sprites/throw/08.png",
+      "/assets/kunglao/sprites/throw/09.png",
+      "/assets/kunglao/sprites/throw/10.png",
+      "/assets/kunglao/sprites/throw/11.png",
+      "/assets/kunglao/sprites/throw/12.png",
+      "/assets/kunglao/sprites/throw/13.png",
+      "/assets/kunglao/sprites/throw/14.png",
+      "/assets/kunglao/sprites/throw/15.png",
+      "/assets/kunglao/sprites/throw/16.png",
+      "/assets/kunglao/sprites/throw/17.png"
+    ],
     CROUCH_ATTACK_K: [
-      "/assets/kunglao/sprites/kick/s01.png",
-      "/assets/kunglao/sprites/kick/s02.png",
-      "/assets/kunglao/sprites/kick/s03.png",
-      "/assets/kunglao/sprites/kick/s04.png"
+      "/assets/kunglao/sprites/kick/d01.gif",
+      "/assets/kunglao/sprites/kick/d02.gif",
+      "/assets/kunglao/sprites/kick/d03.gif",
+      "/assets/kunglao/sprites/kick/d04.gif",
+      "/assets/kunglao/sprites/kick/d05.gif",
+      "/assets/kunglao/sprites/kick/d06.gif"
     ],
     JUMP_ATTACK_P: [
       "/assets/kunglao/sprites/punch/a01.gif",
@@ -869,9 +893,9 @@ export const CHARACTERS = {
       "/assets/kunglao/sprites/block/03.gif"
     ],
     DIZZY: [
-      "/assets/kunglao/sprites/dizzy/01.png",
-      "/assets/kunglao/sprites/dizzy/02.png",
-      "/assets/kunglao/sprites/dizzy/03.png"
+      "/assets/kunglao/sprites/dizzy/01.gif",
+      "/assets/kunglao/sprites/dizzy/02.gif",
+      "/assets/kunglao/sprites/dizzy/03.gif"
     ],
     VICTORY: "/assets/kunglao/sprites/victory/a1.gif",
     DEFEAT: [
@@ -939,7 +963,16 @@ export const CHARACTERS = {
       "/assets/noobsaibot/sprites/kick/s07.png"
     ],
     CROUCH_ATTACK_P: "/assets/noobsaibot/sprites/punch/06.png",
-    CROUCH_ATTACK_K: "/assets/noobsaibot/sprites/kick/12.png",
+    CROUCH_ATTACK_K: [
+      "/assets/noobsaibot/sprites/kick/d01.png",
+      "/assets/noobsaibot/sprites/kick/d02.png",
+      "/assets/noobsaibot/sprites/kick/d03.png",
+      "/assets/noobsaibot/sprites/kick/d04.png",
+      "/assets/noobsaibot/sprites/kick/d05.png",
+      "/assets/noobsaibot/sprites/kick/d06.png",
+      "/assets/noobsaibot/sprites/kick/d07.png",
+      "/assets/noobsaibot/sprites/kick/d08.png"
+    ],
     JUMP_ATTACK_P: "/assets/noobsaibot/sprites/punch/u05.png",
     JUMP_ATTACK_K: "/assets/noobsaibot/sprites/kick/06.png",
     SPECIAL_1: "/assets/noobsaibot/sprites/special/103.png",

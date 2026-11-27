@@ -2,7 +2,7 @@
 // canvas is scaled up by the host with smoothing off.
 
 import { W, H, FLOOR, STAGE_W, FPS, type Match, type Fighter } from './sim';
-import type { Bank, Frame } from './sprites';
+import { centreOffset, type Bank, type Frame } from './sprites';
 import { drawText, measureText } from './font';
 
 export interface Scene {
@@ -90,11 +90,12 @@ function drawFighter(ctx: CanvasRenderingContext2D, f: Fighter, bank: Bank, cx: 
     return;
   }
   const y = Math.round(FLOOR - f.y - frame.h);
+  const ax = frame.anchorX + centreOffset(bank); // body centre within the frame
   ctx.save();
   if (f.facing === 1) {
-    ctx.drawImage(frame.img, sx - frame.anchorX, y);
+    ctx.drawImage(frame.img, sx - ax, y);
   } else {
-    const x = sx - (frame.w - frame.anchorX);
+    const x = sx - (frame.w - ax);
     ctx.translate(x + frame.w, y);
     ctx.scale(-1, 1);
     ctx.drawImage(frame.img, 0, 0);
