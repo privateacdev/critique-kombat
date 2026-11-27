@@ -67,7 +67,22 @@ export function scenarioFor(p: string, e: string): Scenario {
   };
 }
 export const loseScenario = (p: string): Scenario | undefined => LOSE_SCENARIOS[p];
-export const endingScenario = ENDING_SCENARIO;
+const SPEAKER: Record<string, string> = { khayati: 'KHAYATI', bureaucrat: 'BUREAUCRAT', professor: 'PROFESSOR', maoist: 'MAOIST', debord: 'DEBORD' };
+// The ending is spoken by the last boss. Debord's own ladder ends with Khayati.
+export function endingFor(player: string): Scenario {
+  if (player === 'debord') return {
+    ...ENDING_SCENARIO,
+    actors: [{ characterId: 'khayati', position: 'center', action: 'IDLE', direction: 1 }],
+    dialogue: [
+      { speaker: 'KHAYATI', text: 'You have beaten everyone. Who is left in the organization?' },
+      { speaker: 'DEBORD', text: 'Sanguinetti. For now.' },
+      { speaker: 'KHAYATI', text: 'And when he goes?' },
+      { speaker: 'DEBORD', text: 'Then the organization will have succeeded.' },
+      { speaker: 'NARRATOR', text: 'IN 1972 THE LAST TWO MEMBERS DISSOLVED THE SI. NOBODY WAS EXCLUDED FROM THAT.' },
+    ],
+  };
+  return { ...ENDING_SCENARIO, dialogue: ENDING_SCENARIO.dialogue.map(l => (l.speaker === 'The Winner' ? { ...l, speaker: SPEAKER[player] ?? l.speaker } : l)) };
+}
 
 export const STAGE_BGS = [
   '/assets/arenas/scislacbusorez/p_bg.png',
@@ -91,13 +106,13 @@ export const UI = {
   paused: 'PAUSED',
   pauseHelp: 'ENTER RESUME   BACKSPACE QUIT',
   moveList: 'MOVES',
-  controls: 'ARROWS MOVE  A W PUNCH  S E KICK  Q BLOCK  SHIFT RUN  ESC PAUSE',
+  controls: 'ARROWS MOVE  Q/A PUNCH  E/D KICK  W BLOCK  S RUN',
   credits: 'INSERT COIN',
 };
 
 export const BONUS_STATES = ['FULL PRICE', 'ON SALE', 'CLEARANCE', 'FREE'];
 
-export function matchTexts(playerId: string): MatchTexts {
+export function matchTexts(playerId: string, opponentId: string): MatchTexts {
   return {
     roundCalls: ['ROUND 1', 'ROUND 2', 'FINAL ROUND'],
     fight: 'FIGHT!',
@@ -105,10 +120,11 @@ export function matchTexts(playerId: string): MatchTexts {
     timeUp: 'DEAD TIME',
     draw: 'REAL SPLIT',
     finish: 'EXCLUDE HIM!',
+    finishLoss: 'CONFESS!',
     finisherDone: '',
     wins: (n: string) => `${n} WINS`,
     perfect: 'FLAWLESS',
-    comboTitles: ROSTER[playerId]?.combo ?? [],
+    comboTitles: [ROSTER[playerId]?.combo ?? [], ROSTER[opponentId]?.combo ?? []],
     bonusDone: "NOW IT'S FREE",
     bonusFail: 'DEAD TIME',
   };
@@ -116,7 +132,7 @@ export function matchTexts(playerId: string): MatchTexts {
 
 export interface FinisherText { critique: string; final: string; prop?: string }
 export const FINISHERS: Record<string, FinisherText> = {
-  khayati: { critique: 'THE COURT FINDS THE AUTHORS CYNICAL, ARROGANT, AND BARELY ADULT. THE AUTHORS THANK THE COURT AND REPRINT THE VERDICT.', final: 'A MODEST REMEDY', prop: '/assets/liukang/sprites/special/book-sprites.png' },
+  khayati: { critique: 'ON THE POVERTY OF YOUR LIFE, CONSIDERED IN ITS ECONOMIC, POLITICAL, PSYCHOLOGICAL, SEXUAL, AND PARTICULARLY INTELLECTUAL ASPECTS. 10,000 COPIES, PRINTED AT YOUR EXPENSE.', final: 'A MODEST REMEDY', prop: '/assets/liukang/sprites/special/book-sprites.png' },
   bureaucrat: { critique: "THE COMRADE'S DEATH WAS NOT ON THE AGENDA. IT IS MOVED TO ANY OTHER BUSINESS. IN FAVOUR? UNANIMOUS. THE COMRADE ABSTAINS.", final: 'UNANIMOUS', prop: '/assets/props/finalities/bureaucrat-finality-paperwork.png' },
   professor: { critique: 'QUESTION 1: ON A SCALE OF 1 TO 5, HOW ALIENATED ARE YOU? QUESTION 2: AND NOW? PLEASE ANSWER IN BLOCK CAPITALS.', final: 'N = 0', prop: '/assets/props/finalities/professor-finality-paper.png' },
   maoist: { critique: 'ONE DIVIDES INTO TWO. THE CELL HAS NOW DIVIDED YOU INTO TWO. BOTH HALVES ARE REVISIONIST.', final: 'ONE INTO TWO', prop: '/assets/props/finalities/little-red-book.png' },

@@ -11,7 +11,7 @@ const [sliceI, sliceN] = (args.slice ?? '0/1').split('/').map(Number);
 const N = Number(args.n ?? 20);
 const OUT = args.out ?? '/dev/stdout';
 const CHARS = ['khayati', 'bureaucrat', 'professor', 'maoist', 'debord'];
-const texts = { roundCalls: ['R1', 'R2', 'R3'], fight: 'F', ko: 'KO', timeUp: 'T', draw: 'D', finish: 'FIN', finisherDone: '', wins: (n: string) => n, perfect: 'P', comboTitles: [] };
+const texts = { roundCalls: ['R1', 'R2', 'R3'], fight: 'F', ko: 'KO', timeUp: 'T', draw: 'D', finish: 'FIN', finisherDone: '', wins: (n: string) => n, perfect: 'P', comboTitles: [[], []] as [string[], string[]] };
 
 type MoveStat = { starts: number; hits: number; blocks: number; whiffs: number; dmg: number; punishedOn: number; counterHits: number; airHits: number };
 const moveStats: Record<string, MoveStat> = {};
@@ -48,7 +48,7 @@ function spamsFor(c: string): Spam[] {
     { name: 'ck', range: reach(n.ck), macro: [{ down: true, lk: true }, { down: true }] },
     { name: 'uppercut', range: reach(n.uppercut), macro: [{ down: true, hp: true }, { down: true }] },
     { name: 'sweep', range: reach(n.sweep), macro: [{ down: true, hk: true }, { down: true }] },
-    { name: 'throw', range: 50, macro: [{ lp: true }, {}] },
+    { name: 'throw', range: 50, macro: [{ fwd: true, lp: true }, {}] },
     { name: 'njk', range: 60, macro: [{ up: true }, { up: true }, {}, { hk: true }, ...Array(10).fill({})] },
     { name: 'jumpin', range: 120, macro: [{ up: true, fwd: true }, { up: true, fwd: true }, ...Array(16).fill({}), { hk: true }, ...Array(30).fill({})] },
   ];

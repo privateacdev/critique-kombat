@@ -34,7 +34,7 @@ export const ENDING_SCENARIO: Scenario = {
     { speaker: 'The Winner', text: 'So I am finally free?' },
     { speaker: 'DEBORD', text: 'No. You are just a high score.' },
     { speaker: 'DEBORD', text: 'The SI dissolved itself in 1972 to avoid this. I suggest you do the same.' },
-    { speaker: 'NARRATOR', text: 'ENTER YOUR INITIALS. THEY WILL BE RECUPERATED.' }
+    { speaker: 'NARRATOR', text: 'YOUR INITIALS HAVE BEEN RECUPERATED.' }
   ]
 };
 

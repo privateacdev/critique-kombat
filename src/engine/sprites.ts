@@ -60,6 +60,16 @@ const TABLES = CHARACTERS as unknown as Record<string, Table>;
 // their first frame). His sprite folder follows the same naming as Khayati's,
 // so derive a full table from Khayati's and keep his own entries as fallback.
 const DERIVE: Record<string, [base: string, from: string, to: string]> = { debord: ['khayati', 'liukang', 'noobsaibot'] };
+// Where the derived table points at frames Noob Saibot's folder lacks.
+const N = (names: string[]) => names.map(n => `/assets/noobsaibot/sprites/${n}`);
+const PATCH: Record<string, Table> = {
+  debord: {
+    SPECIAL_1: N(['special/101.png', 'special/102.png', 'special/103.png', 'special/104.png', 'special/105.png', 'special/106.png', 'special/107.png']),
+    SPECIAL_4: N(['special/401.png', 'special/402.png', 'special/403.png']),
+  },
+};
+// The hit frame is the widest one, except an uppercut, which hits at its tallest.
+const TALLEST = new Set(['UPPERCUT']);
 
 export async function loadBank(charId: string): Promise<Bank> {
   const own = TABLES[charId];
@@ -67,14 +77,14 @@ export async function loadBank(charId: string): Promise<Bank> {
   if (!own) return bank;
   const d = DERIVE[charId];
   const derived: Table = d ? Object.fromEntries(Object.entries(TABLES[d[0]]).map(([k, v]) => [k, (Array.isArray(v) ? v : [v as string]).map(p => p.replace(`/${d[1]}/`, `/${d[2]}/`))])) : {};
-  const keys = new Set([...Object.keys(own), ...Object.keys(derived)]);
+  const keys = new Set([...Object.keys(own), ...Object.keys(derived), ...Object.keys(PATCH[charId] ?? {})]);
   await Promise.all([...keys].map(async key => {
     const load = async (v: string | readonly string[] | undefined) => v ? (await Promise.all((Array.isArray(v) ? v : [v as string]).filter(p => !p.endsWith('a1.gif')).map(loadFrame))).filter((f): f is Frame => !!f) : [];
-    let frames = await load(derived[key]);
+    let frames = await load(PATCH[charId]?.[key] ?? derived[key]);
     if (frames.length < 2) { const mine = await load(own[key]); if (mine.length >= frames.length) frames = mine; }
     if (!frames.length) return;
     let peak = 0;
-    frames.forEach((f, i) => { if (f.w > frames[peak].w) peak = i; });
+    frames.forEach((f, i) => { if (TALLEST.has(key) ? f.h > frames[peak].h : f.w > frames[peak].w) peak = i; });
     bank[key] = { frames, peak };
   }));
   return bank;

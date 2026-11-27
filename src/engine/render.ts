@@ -1,7 +1,7 @@
 // Draws a Match into the 400x240 canvas. Every shape is whole pixels; the
 // canvas is scaled up by the host with smoothing off.
 
-import { W, H, FLOOR, STAGE_W, FPS, type Match, type Fighter } from './sim';
+import { W, H, FLOOR, STAGE_W, FPS, hitbox, hurtbox, type Match, type Fighter } from './sim';
 import { centreOffset, type Bank, type Frame } from './sprites';
 import { drawText, measureText } from './font';
 
@@ -11,6 +11,7 @@ export interface Scene {
   projImgs: Record<string, HTMLImageElement | null>;
   names: [string, string];
   hpShown: [number, number];   // lagging "damage trail" values
+  debug?: boolean;             // draw hurtboxes (blue), hitboxes (red), projectile boxes (yellow)
 }
 
 export const PAL = {
@@ -31,6 +32,8 @@ function camX(m: Match): number {
   const mid = (m.f[0].x + m.f[1].x) / 2;
   return Math.round(Math.max(0, Math.min(STAGE_W - W, mid - W / 2)));
 }
+
+export function animFrame(f: Fighter, bank: Bank): Frame | null { return animFor(f, bank).frame; }
 
 function animFor(f: Fighter, bank: Bank): { frame: Frame | null } {
   const pick = (key: string, idx: (n: number, peak: number) => number) => {
@@ -77,7 +80,7 @@ function animFor(f: Fighter, bank: Bank): { frame: Frame | null } {
 }
 const bankHas = (b: Bank, k: string) => !!b[k];
 
-function drawFighter(ctx: CanvasRenderingContext2D, f: Fighter, bank: Bank, cx: number, flash: boolean) {
+export function drawFighter(ctx: CanvasRenderingContext2D, f: Fighter, bank: Bank, cx: number, flash: boolean) {
   const { frame } = animFor(f, bank);
   const sx = Math.round(f.x - cx);
   // shadow on the floor
@@ -182,12 +185,12 @@ export function drawMatch(ctx: CanvasRenderingContext2D, m: Match, s: Scene) {
     const px = Math.round(p.x - cx), py = Math.round(FLOOR - p.y);
     const img = p.def.sprite ? s.projImgs[p.def.sprite] : null;
     if (img) {
-      const fw = img.naturalHeight; // horizontal strip of square frames
-      const n = Math.max(1, Math.floor(img.naturalWidth / fw));
-      const i = Math.floor(p.t / 4) % n;
+      // sprites are drawn 1:1 and match the collision box (def.w x def.h)
+      const w = img.naturalWidth, h = img.naturalHeight;
       ctx.save();
-      if (p.vx < 0) { ctx.translate(px + fw / 2, py - fw / 2); ctx.scale(-1, 1); ctx.drawImage(img, i * fw, 0, fw, fw, 0, 0, fw, fw); }
-      else ctx.drawImage(img, i * fw, 0, fw, fw, px - fw / 2, py - fw / 2, fw, fw);
+      ctx.translate(px, py);
+      if (p.vx < 0) ctx.scale(-1, 1);
+      ctx.drawImage(img, -Math.round(w / 2), -Math.round(h / 2));
       ctx.restore();
     } else {
       const w = p.def.w, h = p.def.h;
@@ -199,6 +202,8 @@ export function drawMatch(ctx: CanvasRenderingContext2D, m: Match, s: Scene) {
       ctx.globalAlpha = 1;
     }
   }
+
+  if (s.debug) drawBoxes(ctx, m, cx);
 
   // effects
   for (const e of m.fx) {
@@ -236,7 +241,7 @@ export function drawMatch(ctx: CanvasRenderingContext2D, m: Match, s: Scene) {
   if (m.comboShow && m.comboShow.hits >= 2) {
     const left = m.comboShow.side === 0;
     const x = left ? 12 : W - 12;
-    const titles = m.texts.comboTitles;
+    const titles = m.texts.comboTitles[m.comboShow.side];
     const title = titles.length ? titles[Math.min(titles.length - 1, m.comboShow.hits - 2)] : '';
     drawText(ctx, `${m.comboShow.hits} HITS`, x, 52, { color: PAL.gold, scale: 2, align: left ? 'left' : 'right' });
     if (title) drawText(ctx, title, x, 70, { color: PAL.white, align: left ? 'left' : 'right' });
@@ -251,4 +256,17 @@ export function drawMatch(ctx: CanvasRenderingContext2D, m: Match, s: Scene) {
     drawText(ctx, text, W / 2 + 2, y + 2, { color: PAL.ink, shadow: null, scale: pop, align: 'center' });
     drawText(ctx, text, W / 2, y, { color: big ? PAL.gold : PAL.white, shadow: PAL.redDark, scale: pop, align: 'center' });
   }
+}
+
+// Collision boxes over the scene, for checking hitboxes against the art.
+export function drawBoxes(ctx: CanvasRenderingContext2D, m: Match, cx: number) {
+  const rect = (b: { l: number; r: number; b: number; t: number }, c: string) => {
+    ctx.strokeStyle = c; ctx.lineWidth = 1;
+    ctx.strokeRect(Math.round(b.l - cx) + 0.5, Math.round(FLOOR - b.t) + 0.5, Math.round(b.r - b.l), Math.round(b.t - b.b));
+  };
+  for (const f of m.f) {
+    const hu = hurtbox(f); if (hu) rect(hu, '#3aa0ff');
+    const hi = hitbox(f); if (hi) rect(hi, '#ff3030');
+  }
+  for (const p of m.proj) rect({ l: p.x - p.def.w / 2, r: p.x + p.def.w / 2, b: p.y - p.def.h / 2, t: p.y + p.def.h / 2 }, '#ffe040');
 }

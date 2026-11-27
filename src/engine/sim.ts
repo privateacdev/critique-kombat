@@ -21,7 +21,7 @@ const WALK_F = 2.1;
 const WALK_B = 1.7;
 const RUN_V = 4.4;
 const PUSH_HALF = 22;            // half the body width, measured from the sprites' torsos            // half width of the body pushbox
-const THROW_RANGE = 60;
+const THROW_RANGE = 54;
 const THROW_TECH = 10;             // frames after a grab in which a punch breaks it          // centre-to-centre distance for a throw
 const MAX_JUGGLE = 3;
 const BUFFER = 24;
@@ -64,6 +64,9 @@ export interface Fighter {
   crouching: boolean;
   move: MoveDef | null;
   moveHit: boolean;          // this swing already connected
+  chain: string[];           // moves of the current button string so far
+  stopPress: HistEntry['press']; // buttons tapped during hitstop
+  chainNext: MoveDef | null; // next move of the string, pressed early
   stun: number;              // remaining hit/block stun
   juggle: number;
   invuln: number;
@@ -110,6 +113,7 @@ export interface Match {
   announce: { text: string; t: number; big: boolean } | null;
   comboShow: { side: 0 | 1; hits: number; dmg: number; t: number } | null;
   roundWinner: 0 | 1 | null;
+  koFrame?: number;          // frame of the last KO, to catch double KOs
   matchWinner: 0 | 1 | null;
   sounds: SoundEvent[];      // drained by the host each frame
   frame: number;
@@ -124,13 +128,14 @@ export interface MatchTexts {
   ko: string;
   timeUp: string;
   draw: string;
-  finish: string;            // the "finish him" call
+  finish: string;            // the "finish him" call, when the player won
+  finishLoss?: string;       // the same call when the CPU won
   finisherDone: string;
   bonusDone?: string;
   bonusFail?: string;
   wins: (name: string) => string;
   perfect: string;
-  comboTitles: string[];
+  comboTitles: [string[], string[]];   // per side
 }
 
 export function rand(m: Match): number {
@@ -148,7 +153,7 @@ export function makeFighter(side: 0 | 1, charId: string): Fighter {
     facing: side === 0 ? 1 : -1,
     hp: set.maxHp, meter: 0, stamina: 100,
     state: 'idle', t: 0, crouching: false,
-    move: null, moveHit: false, stun: 0, juggle: 0, invuln: 0, combo: 0,
+    move: null, moveHit: false, chain: [], stopPress: {}, chainNext: null, stun: 0, juggle: 0, invuln: 0, combo: 0,
     wins: 0, hist: [], prev: { ...NO_INPUT }, airMove: false,
   };
 }
@@ -194,7 +199,7 @@ export function hurtbox(f: Fighter): Box | null {
   if (f.set.inert) return f.hp > 0 ? { l: f.x - 34, r: f.x + 34, b: 0, t: 120 } : null;
   const hw = PUSH_HALF;
   if (f.state === 'air' || f.state === 'airHit' || f.state === 'jumpSquat') return { l: f.x - hw, r: f.x + hw, b: f.y + 14, t: f.y + 100 };
-  const h = f.crouching ? 66 : (f.set.height ?? 112);
+  const h = f.crouching ? (f.set.crouchHeight ?? 66) : (f.set.height ?? 112);
   return { l: f.x - hw, r: f.x + hw, b: f.y, t: f.y + h };
 }
 
@@ -211,6 +216,7 @@ export function hitbox(f: Fighter): Box | null {
 function pushHist(f: Fighter, inp: InputFrame) {
   const press: HistEntry['press'] = {};
   for (const b of ['lp', 'hp', 'lk', 'hk'] as const) if (inp[b] && !f.prev[b]) press[b] = true;
+  Object.assign(press, f.stopPress); f.stopPress = {};
   f.hist.push({ dir: dirOf(inp, f.facing), press });
   if (f.hist.length > BUFFER) f.hist.shift();
 }
@@ -262,9 +268,20 @@ function pressedNow(f: Fighter): HistEntry['press'] {
   return f.hist.length ? f.hist[f.hist.length - 1].press : {};
 }
 
+// A button pressed a few frames before the fighter could act still counts,
+// so a press during recovery or stun comes out on the first free frame.
+const PRESS_BUFFER = 4;
+function pressedRecent(f: Fighter): HistEntry['press'] {
+  const out: HistEntry['press'] = {};
+  for (const h of f.hist.slice(-PRESS_BUFFER)) Object.assign(out, h.press);
+  return out;
+}
+function consumePresses(f: Fighter) { for (const h of f.hist.slice(-PRESS_BUFFER)) h.press = {}; }
+
 function startMove(m: Match, f: Fighter, mv: MoveDef) {
   ev(m, { k: 'start', side: f.side, move: mv.id, dist: Math.round(Math.abs(f.x - m.f[1 - f.side].x)) });
-  f.move = mv; f.moveHit = false;
+  f.move = mv; f.moveHit = false; f.chain = []; f.chainNext = null;
+  consumePresses(f);
   setState(f, 'attack');
   if (mv.selfVx) f.vx = mv.selfVx * f.facing;
   if (mv.meterCost) f.meter = Math.max(0, f.meter - mv.meterCost);
@@ -272,8 +289,20 @@ function startMove(m: Match, f: Fighter, mv: MoveDef) {
 }
 
 // ---------- input -> action ----------
+// The ground normal a button press asks for, given the stick direction.
+function normalFor(set: MoveSet, press: HistEntry['press'], d: number): MoveDef | null {
+  const n = set.normals;
+  if (d === 1 || d === 2 || d === 3) return press.hp ? n.uppercut : press.hk ? n.sweep : press.lp ? n.cp : press.lk ? n.ck : null;
+  const backward = d === 4 || d === 7;
+  return press.hk ? (backward ? n.roundhouse : n.hk) : press.lk ? n.lk : press.hp ? n.hp : press.lp ? n.lp : null;
+}
+
+function chainContinues(f: Fighter): boolean {
+  return !!f.set.chains?.some(c => c.length > f.chain.length && f.chain.every((id, i) => c[i] === id));
+}
+
 function readInput(m: Match, f: Fighter, o: Fighter, inp: InputFrame) {
-  const press = pressedNow(f);
+  const press = pressedRecent(f);
   const d = dirOf(inp, f.facing);
   const set = f.set;
 
@@ -288,9 +317,23 @@ function readInput(m: Match, f: Fighter, o: Fighter, inp: InputFrame) {
     }
   }
 
+  // Dial-a-combo: the next button in one of the character's strings cancels
+  // the current move once it has connected (hit or block). A press made
+  // early, while the move is still coming out, is kept until then.
+  if (f.state === 'attack' && f.move && f.chain.length) {
+    const next = normalFor(set, press, d);
+    if (next && set.chains?.some(c => c.length > f.chain.length && f.chain.every((id, i) => c[i] === id) && c[f.chain.length] === next.id)) { f.chainNext = next; consumePresses(f); }
+    if (f.chainNext && f.moveHit && f.t < f.move.startup + f.move.active + Math.min(12, f.move.recovery)) {
+      const chain = [...f.chain, f.chainNext.id];
+      startMove(m, f, f.chainNext);
+      f.chain = chain;
+      return;
+    }
+  }
+
   if (f.state === 'air') {
-    if (!f.airMove && (press.lp || press.hp)) { ev(m, { k: 'start', side: f.side, move: 'jp' }); f.airMove = true; f.move = set.normals.jp; f.moveHit = false; f.state = 'attack'; f.t = 0; m.sounds.push({ id: 'whoosh', vol: 0.4 }); }
-    else if (!f.airMove && (press.lk || press.hk)) { ev(m, { k: 'start', side: f.side, move: 'jk' }); f.airMove = true; f.move = set.normals.jk; f.moveHit = false; f.state = 'attack'; f.t = 0; m.sounds.push({ id: 'whoosh', vol: 0.4 }); }
+    if (!f.airMove && (press.lp || press.hp)) { consumePresses(f); ev(m, { k: 'start', side: f.side, move: 'jp' }); f.airMove = true; f.move = set.normals.jp; f.moveHit = false; f.state = 'attack'; f.t = 0; m.sounds.push({ id: 'whoosh', vol: 0.4 }); }
+    else if (!f.airMove && (press.lk || press.hk)) { consumePresses(f); ev(m, { k: 'start', side: f.side, move: 'jk' }); f.airMove = true; f.move = set.normals.jk; f.moveHit = false; f.state = 'attack'; f.t = 0; m.sounds.push({ id: 'whoosh', vol: 0.4 }); }
     return;
   }
   if (!actionable(f)) return;
@@ -298,27 +341,19 @@ function readInput(m: Match, f: Fighter, o: Fighter, inp: InputFrame) {
   const down = d === 1 || d === 2 || d === 3;
   const dist = Math.abs(f.x - o.x);
 
-  // Throw: low punch up close against a grounded, open opponent.
-  if (press.lp && !down && dist <= THROW_RANGE && grounded(o) && ['idle', 'walkF', 'walkB', 'crouch', 'run', 'land'].includes(o.state) && o.invuln === 0) {
+  // Throw: toward + low punch up close against a grounded, open opponent.
+  // (A plain jab up close stays a jab.)
+  if (press.lp && (d === 6 || d === 9) && dist <= THROW_RANGE && grounded(o) && ['idle', 'walkF', 'walkB', 'crouch', 'run', 'land'].includes(o.state) && o.invuln === 0) {
     ev(m, { k: 'throw', side: f.side, move: 'throw', dmg: set.normals.throw.damage });
+    consumePresses(f);
     setState(f, 'throwing'); setState(o, 'thrown');
     f.move = set.normals.throw; o.vx = 0; f.vx = 0;
     m.sounds.push({ id: 'grab' });
     return;
   }
 
-  if (down) {
-    if (press.hp) return startMove(m, f, set.normals.uppercut);
-    if (press.hk) return startMove(m, f, set.normals.sweep);
-    if (press.lp) return startMove(m, f, set.normals.cp);
-    if (press.lk) return startMove(m, f, set.normals.ck);
-  } else {
-    const backward = d === 4 || d === 7;
-    if (press.hk) return startMove(m, f, backward ? set.normals.roundhouse : set.normals.hk);
-    if (press.lk) return startMove(m, f, set.normals.lk);
-    if (press.hp) return startMove(m, f, set.normals.hp);
-    if (press.lp) return startMove(m, f, set.normals.lp);
-  }
+  const normal = normalFor(set, press, d);
+  if (normal) { startMove(m, f, normal); f.chain = [normal.id]; return; }
 
   // Movement
   f.crouching = down;
@@ -431,6 +466,16 @@ function applyHit(m: Match, att: Fighter, def: Fighter, mv: MoveDef | ProjDef, c
   const punish = def.state === 'attack' && !!dm && def.t >= dm.startup + dm.active;
   const counter = def.state === 'attack' && !!dm && def.t < dm.startup;
   const wasAir = def.y > 0;
+  // A plain hit on the dazed loser during the finish window ends the match
+  // there: knocked down, no finisher.
+  if (m.phase === 'finish' && def.side !== m.roundWinner) {
+    setState(def, 'airHit'); def.y = 1; def.vy = 4; def.vx = -att.facing * 3;
+    m.hitstop = 8; m.shake = 6;
+    m.sounds.push({ id: 'hitHeavy' });
+    spawnFx(m, 'blood', contactX, contactY, 10);
+    endMatch(m, false);
+    return;
+  }
   if (def.set.inert) {
     const dmg = Math.max(1, mv.damage);
     def.hp = Math.max(0, def.hp - dmg);
@@ -488,8 +533,10 @@ function applyHit(m: Match, att: Fighter, def: Fighter, mv: MoveDef | ProjDef, c
     setState(def, 'airHit'); def.vy = 4.6; def.vx = -def.facing * 4.2; def.y = 1;
   } else {
     setState(def, 'hitstun'); def.stun = mv.hitstun;
-    def.vx = -def.facing * (mv.push ?? 2.6);
-    if (!isProj) pushBackAttacker(att, def, mv.push ?? 2.6);
+    // mid-string hits push less, so the rest of the string stays in reach
+    const push = (mv.push ?? 2.6) * (!isProj && chainContinues(att) ? 0.35 : 1);
+    def.vx = -def.facing * push;
+    if (!isProj) pushBackAttacker(att, def, push);
   }
   const heavy = mv.damage >= 10;
   m.hitstop = heavy ? 10 : 7;
@@ -556,8 +603,15 @@ function updateThrow(m: Match, att: Fighter, def: Fighter) {
 
 // ---------- round flow ----------
 function onKO(m: Match, att: Fighter, def: Fighter) {
-  if (m.phase !== 'fight' && m.phase !== 'finish') return;
-  if (m.phase === 'finish') return;
+  // both fighters fell on the same frame (a trade): nobody wins the round
+  if ((m.phase === 'ko' || m.phase === 'finish') && m.koFrame === m.frame && m.roundWinner !== null && m.roundWinner !== att.side) {
+    m.f[m.roundWinner].wins--; m.roundWinner = null;
+    m.phase = 'ko'; m.phaseT = 0;
+    m.announce = { text: m.texts.draw, t: 0, big: true };
+    return;
+  }
+  if (m.phase !== 'fight') return;
+  m.koFrame = m.frame;
   att.wins++;
   m.roundWinner = att.side;
   const perfect = att.hp === att.set.maxHp;
@@ -565,7 +619,7 @@ function onKO(m: Match, att: Fighter, def: Fighter) {
     // last round: the loser is left standing, dazed, for the finisher
     def.hp = 0;
     m.phase = 'finish'; m.phaseT = 0;
-    m.announce = { text: m.texts.finish, t: 0, big: true };
+    m.announce = { text: att.side === 0 || !m.texts.finishLoss ? m.texts.finish : m.texts.finishLoss, t: 0, big: true };
     m.sounds.push({ id: 'finishHim' });
   } else {
     m.phase = 'ko'; m.phaseT = 0;
@@ -631,7 +685,12 @@ export function step(m: Match, in1: InputFrame, in2: InputFrame) {
   for (const e of m.fx) { e.t++; e.x += e.vx; e.y += e.vy; if (e.kind === 'blood') e.vy -= 0.22; }
   m.fx = m.fx.filter(e => e.t < e.life && e.y > -2);
 
-  if (m.hitstop > 0) { m.hitstop--; return; }
+  if (m.hitstop > 0) {
+    // the game freezes on impact, but a tap made during the freeze still counts
+    m.hitstop--;
+    [in1, in2].forEach((inp, i) => { const f = m.f[i]; for (const b of ['lp', 'hp', 'lk', 'hk'] as const) { if (inp[b] && !f.prev[b]) f.stopPress[b] = true; f.prev[b] = inp[b]; } });
+    return;
+  }
   m.phaseT++;
 
   const [a, b] = m.f;
@@ -702,9 +761,11 @@ export function step(m: Match, in1: InputFrame, in2: InputFrame) {
 // Finisher: forward, forward, then high punch, up close, during the finish window.
 // Any normal hit simply finishes the match without the special animation.
 function readFinisher(m: Match, f: Fighter, o: Fighter, inp: InputFrame) {
-  const press = pressedNow(f);
+  const press = pressedRecent(f);
   const close = Math.abs(f.x - o.x) <= 80;
-  if (close && press.hp && motion(f, [6, 6], 24) && actionable(f)) {
+  // the finisher input cancels whatever the winner is doing
+  if (close && press.hp && motion(f, [6, 6], 24) && (actionable(f) || f.state === 'attack')) {
+    consumePresses(f);
     m.phase = 'finisher'; m.phaseT = 0;
     setState(f, 'finisher'); setState(o, 'finished');
     m.announce = null;

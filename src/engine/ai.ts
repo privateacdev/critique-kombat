@@ -18,7 +18,7 @@ export interface AIState {
 }
 
 export function makeAI(level: number): AIState {
-  return { queue: [], wait: 20, level: Math.max(0, Math.min(1, level)), decided: new Map(), hold: null, seen: [] };
+  return { queue: [], wait: 20, level: Math.max(-1, Math.min(1, level)), decided: new Map(), hold: null, seen: [] };
 }
 
 function toInput(r: Rel, f: Fighter): InputFrame {
@@ -44,10 +44,12 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
     return toInput(ai.queue.shift()!, me);
   }
 
-  const L = ai.level;
+  // level 0..1 sets skill; below 0 the CPU gets sloppier: slower to react,
+  // slower to start things, and less likely to defend or punish at all.
+  const L = Math.max(0, ai.level), ease = Math.max(0, -ai.level), sk = 1 - ease;
   const dist = Math.abs(me.x - foe.x);
   const canAct = ['idle', 'walkF', 'walkB', 'run', 'crouch', 'block', 'land'].includes(me.state);
-  const react = Math.round(15 - 9 * L);          // frames before it notices a swing
+  const react = Math.round(15 - 9 * L + 14 * ease);          // frames before it notices a swing
   const fm = foe.move;
   const inst = fm ? `${m.frame - foe.t}:${fm.id}` : '';
   const once = (key: string, p: number, yes: string, no = 'no') => {
@@ -60,14 +62,14 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
   if (me.state === 'thrown') {
     const k = `throw:${m.frame - me.t}`;
     const throwHabit = ai.seen.filter(id => id === 'throw').length >= 2 ? 0.25 : 0;
-    if (me.t >= 3 && once(k, 0.2 + 0.55 * L + throwHabit, 'tech') === 'tech') return toInput({ lp: true }, me);
+    if (me.t >= 3 && once(k, sk * (0.3 + 0.55 * L) + throwHabit, 'tech') === 'tech') return toInput({ lp: true }, me);
     return NO_INPUT;
   }
 
   // remember what the enemy keeps doing
   if (fm && foe.t === 1 && (foe.state === 'attack' || foe.state === 'throwing')) { ai.seen.push(foe.state === 'throwing' ? 'throw' : fm.id); if (ai.seen.length > 6) ai.seen.shift(); }
   const repeats = fm ? ai.seen.filter(id => id === fm.id).length : 0;
-  const adapt = repeats >= 3 ? 0.3 : 0;
+  const adapt = repeats >= 3 ? 0.3 * sk : 0;
 
   // 1. Keep a guard up that was already decided.
   if (ai.hold) {
@@ -80,18 +82,18 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
   const airborneFoe = foe.state === 'air' || (foe.state === 'attack' && foe.y > 0);
   const comingAtMe = Math.sign(foe.vx) === Math.sign(me.x - foe.x) && Math.abs(foe.vx) > 0.5;
   // a straight-up jump: step out of reach and wait for the landing lag
-  if (airborneFoe && canAct && !comingAtMe && dist < 85 && once(`nj:${m.frame - foe.t}`, 0.3 + 0.6 * L, 'back') === 'back') {
+  if (airborneFoe && canAct && !comingAtMe && dist < 85 && once(`nj:${m.frame - foe.t}`, sk * (0.3 + 0.6 * L), 'back') === 'back') {
     return toInput({ back: true }, me);
   }
   if (airborneFoe && canAct && comingAtMe && dist < 95 && foe.vy < 4 && foe.y < 90) {
     const k = `aa:${m.frame - foe.t}`;
-    if (once(k, 0.25 + 0.6 * L + adapt, 'aa') === 'aa') {
+    if (once(k, sk * (0.25 + 0.6 * L) + adapt, 'aa') === 'aa') {
       ai.queue = [{ down: true, hp: true }, ...rep({ down: true }, 10)];
       return toInput(ai.queue.shift()!, me);
     }
   }
   // 1d. Punish a landing: an air attack leaves 8 frames of landing lag.
-  if (foe.state === 'land' && foe.airMove && canAct && dist < 70 && once(`land:${m.frame - foe.t}`, 0.3 + 0.6 * L, 'go') === 'go') {
+  if (foe.state === 'land' && foe.airMove && canAct && dist < 70 && once(`land:${m.frame - foe.t}`, sk * (0.3 + 0.6 * L), 'go') === 'go') {
     const p = bestPunish(me, 8 - foe.t, dist, false);
     if (p) { ai.queue = [p, ...rep(p.down ? { down: true } : {}, 6)]; return toInput(ai.queue.shift()!, me); }
   }
@@ -103,16 +105,16 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
   const lows = ai.seen.filter(id => ['sweep', 'ck', 'cp'].includes(id) || foe.set.specials.some(sp => sp.move.id === id && sp.move.guard === 'low')).length;
   const guardRel: Rel = lows * 2 > ai.seen.length ? { block: true, down: true } : { block: true };
   if ((me.state === 'getup' || (me.state === 'idle' && me.t < 6 && ai.decided.get('wake') === 'yes')) && dist < 100) {
-    if (me.state === 'getup' && me.t === 1) ai.decided.set('wake', rand(m) < 0.3 + 0.6 * L ? 'yes' : 'no');
+    if (me.state === 'getup' && me.t === 1) ai.decided.set('wake', rand(m) < sk * (0.3 + 0.6 * L) ? 'yes' : 'no');
     if (ai.decided.get('wake') === 'yes') return toInput(guardRel, me);
   }
   const foeReach = Math.max(...[foe.set.normals.hk, foe.set.normals.sweep, foe.set.normals.uppercut].map(reachOf));
   if (dist < foeReach + 4 && !recovering && foe.y <= 0 && foe.state !== 'hitstun' && foe.state !== 'blockstun' && foe.state !== 'knockdown' && !ai.queue.length && me.state !== 'attack') {
     // a crouching enemy up close threatens uppercuts, sweeps and low jabs: crouch-guard
-    if (foe.crouching && dist < 75 && once(`cclose:${m.frame >> 3}`, 0.3 + 0.5 * L, 'guard') === 'guard') return toInput({ block: true, down: true }, me);
-    if (once(`close:${m.frame >> 3}`, 0.1 + 0.3 * L, 'guard') === 'guard') return toInput(guardRel, me);
+    if (foe.crouching && dist < 75 && once(`cclose:${m.frame >> 3}`, sk * (0.3 + 0.5 * L), 'guard') === 'guard') return toInput({ block: true, down: true }, me);
+    if (once(`close:${m.frame >> 3}`, sk * (0.1 + 0.3 * L), 'guard') === 'guard') return toInput(guardRel, me);
     // or stuff a walk-in / throw attempt with a jab
-    if (dist < 68 && (foe.state === 'walkF' || foe.state === 'idle') && once(`stuff:${m.frame >> 3}`, 0.2 + 0.4 * L, 'jab') === 'jab') {
+    if (dist < 68 && (foe.state === 'walkF' || foe.state === 'idle') && once(`stuff:${m.frame >> 3}`, sk * (0.2 + 0.4 * L), 'jab') === 'jab') {
       ai.queue = [foe.crouching ? { down: true, lp: true } : { lp: true }, ...rep(foe.crouching ? { down: true } : {}, 6)];
       return toInput(ai.queue.shift()!, me);
     }
@@ -125,7 +127,7 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
   const pressured = dist < 90 && recentAttack && ai.seen.length >= 2 && ai.seen.slice(-3).every(id => id === lastSeen);
   if (pressured && me.state !== 'attack' && !ai.queue.length) {
     const mvSeen = Object.values(foe.set.normals).find(n => n.id === lastSeen) ?? foe.set.specials.find(sp => sp.move.id === lastSeen)?.move;
-    if (mvSeen && once(`pg:${m.frame >> 4}`, 0.25 + 0.6 * L, 'guard') === 'guard') {
+    if (mvSeen && once(`pg:${m.frame >> 4}`, sk * (0.25 + 0.6 * L), 'guard') === 'guard') {
       if (foe.state === 'attack' && fm && foe.t >= fm.startup + fm.active && canAct) {
         // their move is ending: hit them before the next one starts
         const left = fm.startup + fm.active + fm.recovery - foe.t;
@@ -141,12 +143,12 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
   if (fm && foe.state === 'attack' && !fm.projectile && foe.t >= react && foe.t < fm.startup + fm.active) {
     const threat = dist < reachOf(fm) + 24 || foe.y > 0;
     if (threat) {
-      const choice = once(inst, Math.min(0.95, 0.3 + 0.55 * L + adapt), 'defend');
+      const choice = once(inst, Math.min(0.95, sk * (0.3 + 0.55 * L) + adapt), 'defend');
       if (choice === 'defend') {
         let rel: Rel;
         if (fm.guard === 'low') rel = { block: true, down: true };
         else if (fm.guard === 'overhead' || foe.y > 0) rel = { block: true };
-        else if (fm.guard === 'high' && rand(m) < 0.5 + 0.3 * L) rel = { down: true };   // duck under it
+        else if (fm.guard === 'high' && rand(m) < sk * (0.5 + 0.3 * L)) rel = { down: true };   // duck under it
         else rel = { block: true, down: fm.guard === 'mid' && rand(m) < 0.3 };
         ai.hold = { rel, until: inst };
         ai.queue = [];
@@ -160,7 +162,7 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
     const left = fm.startup + fm.active + fm.recovery - foe.t;
     if (foe.t >= fm.startup + fm.active && left > 4) {
       const pick = bestPunish(me, left, dist, foe.crouching);
-      if (pick && once('p' + inst, 0.25 + 0.65 * L, 'punish') === 'punish') {
+      if (pick && once('p' + inst, sk * (0.25 + 0.65 * L), 'punish') === 'punish') {
         ai.queue = [pick, ...rep(pick.down ? { down: true } : {}, 6)];
         return toInput(ai.queue.shift()!, me);
       }
@@ -170,7 +172,7 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
   // 4. Anti-air.
   if ((foe.state === 'air' || (foe.state === 'attack' && foe.y > 0)) && dist < 105 && foe.vy < 1.5) {
     const k = `aa:${m.frame - foe.t}`;
-    if (once(k, 0.2 + 0.6 * L + adapt, 'aa') === 'aa') {
+    if (once(k, sk * (0.2 + 0.6 * L) + adapt, 'aa') === 'aa') {
       ai.queue = [{ down: true }, { down: true, hp: true }, ...rep({ down: true }, 10)];
       return toInput(ai.queue.shift()!, me);
     }
@@ -178,7 +180,7 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
 
   // 5. Incoming projectile: block it or jump over.
   const proj = m.proj.find(p => p.owner !== side && Math.abs(p.x - me.x) < 110 && Math.sign(me.x - p.x) === Math.sign(p.vx));
-  if (proj && once(`pr:${proj.t === 0 ? m.frame : m.frame - proj.t}`, 0.3 + 0.6 * L, 'dodge') === 'dodge') {
+  if (proj && once(`pr:${proj.t === 0 ? m.frame : m.frame - proj.t}`, sk * (0.3 + 0.6 * L), 'dodge') === 'dodge') {
     ai.queue = dist > 140 && rand(m) < 0.5 ? [...rep({ up: true, fwd: true }, 2), ...rep({}, 14), { hk: true }, ...rep({}, 20)] : rep({ block: true }, 16);
     return toInput(ai.queue.shift()!, me);
   }
@@ -193,7 +195,7 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
     if (dist < 34 && rand(m) < 0.2) return toInput({ back: true }, me);
     return toInput({}, me);
   }
-  ai.wait = Math.round((14 - 8 * L) * (0.5 + rand(m)));
+  ai.wait = Math.round((14 - 8 * L) * (1 + 2.5 * ease) * (0.5 + rand(m)));
 
   // 6. Offense by distance.
   const set = me.set;
@@ -202,7 +204,7 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
   const pick = rand(m);
   const foeBusy = foe.state === 'hitstun' || foe.state === 'blockstun' || foe.state === 'knockdown' || foe.state === 'getup';
   if (dist > 170) {
-    if (projSpecial && !myProjOut && pick < 0.3 + 0.2 * L) ai.queue = [...motionMacro(projSpecial.motion), { [projSpecial.button]: true, fwd: true }, ...rep({}, 6)];
+    if (projSpecial && !myProjOut && pick < sk * (0.3 + 0.2 * L)) ai.queue = [...motionMacro(projSpecial.motion), { [projSpecial.button]: true, fwd: true }, ...rep({}, 6)];
     else if (pick < 0.7) ai.queue = rep({ fwd: true, run: me.stamina > 40 && pick < 0.45 }, 14);
     else if (pick < 0.82) ai.queue = [...rep({ up: true, fwd: true }, 2), ...rep({}, 14), { hk: true }, ...rep({}, 20)];
     else ai.queue = rep({ block: true }, 10);
@@ -222,10 +224,16 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
     else ai.queue = [{ down: true }, { down: true, hp: true }, ...rep({ down: true }, 14)];
   } else {
     if (foeBusy && pick < 0.5) ai.queue = [{ hp: true }, ...rep({}, 12)];
-    else if (pick < 0.22) ai.queue = [{ lp: true }, ...rep({}, 5), { lp: true }, ...rep({}, 5), { hp: true }, ...rep({}, 10)];
+    else if (pick < 0.22) {
+      // one of its button strings, a press every 9 frames
+      const chains = set.chains ?? [['lp', 'lp', 'hp']];
+      const c = chains[Math.floor(rand(m) * chains.length)];
+      const btn: Record<string, Rel> = { lp: { lp: true }, hp: { hp: true }, lk: { lk: true }, hk: { hk: true }, uppercut: { down: true, hp: true } };
+      ai.queue = c.flatMap(id => [btn[id] ?? { lp: true }, ...rep({}, 8)]);
+    }
     else if (pick < 0.34) ai.queue = [{ down: true, lk: true }, ...rep({ down: true }, 5), { down: true, hk: true }, ...rep({ down: true }, 10)];
     else if (pick < 0.44) ai.queue = [{ hk: true }, ...rep({}, 14)];
-    else if (pick < 0.52 && dist < 58 && foe.state !== 'attack') ai.queue = [{ lp: true }, ...rep({}, 20)]; // throw
+    else if (pick < 0.52 && dist < 58 && foe.state !== 'attack') ai.queue = [{ fwd: true, lp: true }, ...rep({}, 20)]; // throw
     else if (pick < 0.62) ai.queue = rep({ block: true }, 16);
     else if (pick < 0.7) ai.queue = rep({ down: true, block: true }, 14);
     else if (pick < 0.78 && reaching(set.specials, dist).length) { const r = reaching(set.specials, dist); const s = r[Math.floor(rand(m) * r.length)]; ai.queue = [...motionMacro(s.motion), { [s.button]: true }, ...rep({}, 10)]; }

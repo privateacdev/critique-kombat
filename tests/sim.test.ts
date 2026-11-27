@@ -1,6 +1,6 @@
 import { makeMatch, step, NO_INPUT, type InputFrame, type Match } from '../src/engine/sim';
 
-const texts = { roundCalls: ['ROUND 1', 'ROUND 2', 'ROUND 3'], fight: 'FIGHT', ko: 'KO', timeUp: 'TIME', draw: 'DRAW', finish: 'FINISH', finisherDone: 'DONE', wins: (n: string) => n + ' WINS', perfect: 'PERFECT', comboTitles: [] };
+const texts = { roundCalls: ['ROUND 1', 'ROUND 2', 'ROUND 3'], fight: 'FIGHT', ko: 'KO', timeUp: 'TIME', draw: 'DRAW', finish: 'FINISH', finisherDone: 'DONE', wins: (n: string) => n + ' WINS', perfect: 'PERFECT', comboTitles: [[], []] as [string[], string[]] };
 const I = (o: Partial<InputFrame>): InputFrame => ({ ...NO_INPUT, ...o });
 let fails = 0;
 const ok = (c: boolean, msg: string) => { console.log((c ? 'PASS ' : 'FAIL ') + msg); if (!c) fails++; };
@@ -83,5 +83,21 @@ function run(m: Match, n: number, a: (i: number) => InputFrame = () => NO_INPUT,
 { const m = fresh(); m.f[0].x = 200; m.f[1].x = 420;
   const seq = [I({ down: true }), I({ down: true }), I({ down: true, right: true }), I({ right: true }), I({ right: true, lp: true })];
   run(m, seq.length, i => seq[i]); ok(m.f[0].move?.id === 's1', `quick motion fires (${m.f[0].move?.id})`); }
+
+// a plain jab up close is a jab; toward + jab up close is a throw
+{ const m = fresh(); run(m, 200, () => I({ right: true })); run(m, 30);
+  run(m, 1, () => I({ lp: true })); ok(m.f[0].state === 'attack' && m.f[0].move?.id === 'lp', `close jab stays a jab (${m.f[0].state} ${m.f[0].move?.id})`);
+  run(m, 40); run(m, 1, () => I({ right: true, lp: true })); ok(m.f[0].state === 'throwing', `toward + jab throws (${m.f[0].state})`); }
+
+// a press made in the last frames of recovery comes out when free
+{ const m = fresh(); m.f[0].x = 300; m.f[1].x = 420;
+  run(m, 1, () => I({ hp: true })); const mv = m.f[0].move!; const total = mv.startup + mv.active + mv.recovery;
+  run(m, total - 3); run(m, 1, () => I({ lk: true })); run(m, 4);
+  ok(m.f[0].move?.id === 'lk', `buffered press comes out (${m.f[0].move?.id})`); }
+
+// both fighters KO'd on the same frame: nobody wins the round
+{ const m = fresh(); m.f[0].x = 300; m.f[1].x = 345; m.f[0].hp = 1; m.f[1].hp = 1;
+  run(m, 1, () => I({ hp: true }), () => I({ hp: true })); run(m, 20);
+  ok(m.roundWinner === null && m.f[0].wins === 0 && m.f[1].wins === 0, `double KO is a draw (winner ${m.roundWinner}, wins ${m.f[0].wins}/${m.f[1].wins})`); }
 
 console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);
