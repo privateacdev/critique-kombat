@@ -1,8 +1,9 @@
 // Can a player beat the ladder by repeating one move? Runs spam bots
 // (fireball, sweep, throw) as every character against the CPU at the
-// STUDENT and MILITANT ladder levels.
+// STUDENT and MILITANT ladder levels (read from src/engine/difficulty.ts).
 import { makeMatch, step, NO_INPUT, type Match, type InputFrame } from '../src/engine/sim';
 import { makeAI, aiInput } from '../src/engine/ai';
+import { DIFFICULTY } from '../src/engine/difficulty';
 const texts = { roundCalls: ['1', '2', '3'], fight: 'F', ko: 'K', timeUp: 'T', draw: 'D', finish: 'F', finisherDone: '', wins: (n: string) => n, perfect: 'P', comboTitles: [[], []] as [string[], string[]] };
 const CH = ['khayati', 'bureaucrat', 'professor', 'maoist', 'debord'];
 type Kind = 'fireball' | 'sweep' | 'throw';
@@ -19,7 +20,8 @@ function bot(kind: Kind) {
     return { ...NO_INPUT, ...q.shift()! };
   };
 }
-const LEVELS: [string, number][] = [['STUDENT 1', -0.7], ['STUDENT 4', -0.45], ['MILITANT 1', -0.65], ['MILITANT 4', -0.28]];
+// the game's own levels: first fight and boss on STUDENT and MILITANT
+const LEVELS: [string, number][] = DIFFICULTY.slice(0, 2).flatMap(d => [[`${d.name} 1`, d.levels[0]], [`${d.name} boss`, d.levels[d.levels.length - 1]]] as [string, number][]);
 for (const kind of ['fireball', 'sweep', 'throw'] as Kind[]) {
   const row: string[] = [];
   for (const [name, L] of LEVELS) {

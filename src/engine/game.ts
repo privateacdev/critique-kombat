@@ -6,31 +6,12 @@ import { W, H, FPS, FLOOR, makeMatch, step, NO_INPUT, FINISHER_FRAMES, type Inpu
 import { loadBank, loadImage, type Bank } from './sprites';
 import { drawMatch, PAL, type Scene } from './render';
 import { makeAI, aiInput, type AIState } from './ai';
+import { DIFFICULTY, stageLevel } from './difficulty';
 import { MOVESETS } from './moves';
 import { drawText, wrapText, measureText } from './font';
 import { ROSTER, SELECT_IDS, OPPONENT_IDS, ladderFor, scenarioFor, loseScenario, endingFor, STAGE_BGS, STORY_BG, UI, BONUS_STATES, matchTexts, FINISHERS } from './content';
 import type { Scenario } from '../narrative';
 import audioManager from '../audioManager';
-
-// CPU skill at four points of the ladder (first fight, two middle points,
-// boss), stretched over its length by stageLevel(). Tuned with
-// tests/difficulty.ts against stand-in players. STUDENT: a first-timer wins
-// the first fight about 70% of the time and the boss about 40%. MILITANT: a
-// casual player wins the first about 85% and the boss about 50%. SITUATIONIST
-// is for people who know fighting games. Each continue makes the CPU sloppier.
-export const DIFFICULTY = [
-  { name: 'STUDENT', levels: [-0.95, -0.85, -0.75, -0.65] },
-  { name: 'MILITANT', levels: [-0.9, -0.75, -0.6, -0.48] },
-  { name: 'SITUATIONIST', levels: [-0.4, -0.2, 0, 0.2] },
-];
-
-// The four tuned points (first stage, two middle points, boss) stretched over
-// a ladder of any length, linearly between them.
-export function stageLevel(levels: number[], stage: number, ladderLen: number): number {
-  const t = ladderLen > 1 ? Math.min(1, stage / (ladderLen - 1)) * (levels.length - 1) : 0;
-  const i = Math.min(levels.length - 2, Math.floor(t));
-  return levels[i] + (levels[i + 1] - levels[i]) * (t - i);
-}
 
 export type ScreenId = 'title' | 'select' | 'story' | 'versus' | 'fight' | 'bonusIntro' | 'bonus' | 'lose' | 'continue' | 'gameover' | 'ending';
 
@@ -84,6 +65,14 @@ function frame(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h
   ctx.fillStyle = fill; ctx.fillRect(x, y, w, h);
 }
 
+// The in-game wordmark, set in the pixel font at its display size: a small
+// "SOCIETY OF THE" over "SMACKTACLE" in gold with a dark red drop.
+function drawWordmark(ctx: CanvasRenderingContext2D, cx: number, y: number, scale: number) {
+  drawText(ctx, 'SOCIETY OF THE', cx, y, { color: PAL.gold, shadow: '#5a0a0a', align: 'center' });
+  drawText(ctx, 'SMACKTACLE', cx + 1, y + 9, { color: '#5a0a0a', shadow: null, scale, align: 'center' });
+  drawText(ctx, 'SMACKTACLE', cx, y + 8, { color: PAL.gold, shadow: '#2a0806', scale, align: 'center' });
+}
+
 function dim(ctx: CanvasRenderingContext2D, a: number) { ctx.fillStyle = `rgba(0,0,0,${a})`; ctx.fillRect(0, 0, W, H); }
 
 const blink = (t: number, rate = 30) => Math.floor(t / rate) % 2 === 0;
@@ -106,7 +95,7 @@ export class Game {
   pauseCursor = 0;
   continues = 0;
   debug = false;                 // F2 in dev: show hitboxes
-  difficulty = Math.min(DIFFICULTY.length - 1, Number(localStorage.getItem('sos.difficulty') ?? 1) || 0);
+  difficulty = Math.min(DIFFICULTY.length - 1, Number(localStorage.getItem('sos.difficulty') ?? 0) || 0);
   unlockedDebord = localStorage.getItem('sos.debord') === '1';
   loading = false;
 
@@ -301,8 +290,7 @@ export class Game {
   }
 
   drawSelect(ctx: CanvasRenderingContext2D) {
-    const wm = img('/assets/wordmark.png');
-    if (wm) { const h = 20, w = Math.round(wm.naturalWidth * h / wm.naturalHeight); blit(ctx, wm, (W - w) / 2, 2, w, h); }
+    drawWordmark(ctx, W / 2, 2, 2);
     drawText(ctx, UI.selectTitle, W / 2, 25, { color: PAL.white, align: 'center' });
     // left half: the 3x3 grid of full mugshot cards (48x59 in a 2 px frame)
     const r = this.roster();
@@ -336,8 +324,7 @@ export class Game {
     const sc = this.scenario!;
     const bg = img(this.screen === 'ending' ? '/assets/backgrounds/blueportal.png' : STORY_BG);
     if (bg) { blit(ctx, bg, 0, 0, W, H); dim(ctx, 0.55); }
-    const wm = img('/assets/wordmark.png');
-    if (wm) { const h = 26, w = Math.round(wm.naturalWidth * h / wm.naturalHeight); blit(ctx, wm, (W - w) / 2, 4, w, h); }
+    drawWordmark(ctx, W / 2, 3, 2);
     drawText(ctx, sc.title, W / 2, 36, { color: PAL.gold, scale: 2, align: 'center' });
     const ln = sc.dialogue[Math.min(this.line, sc.dialogue.length - 1)];
     // portraits: player left, opponent right; the speaker is lit, the other dimmed
@@ -419,7 +406,7 @@ export class Game {
       frame(ctx, 24, 70, W - 48, 18 + lines.length * 10, '#0c0a08', PAL.red);
       lines.forEach((l, i) => drawText(ctx, l, 30, 78 + i * 10, { color: PAL.white }));
       const prop = fin.prop ? this.scene?.projImgs[fin.prop] : null;
-      if (prop) { const p = Math.min(1, (t - 20) / 60); const sz = 40; blit(ctx, prop, 40 + p * (W - 120), 150 - Math.sin(p * Math.PI) * 40, sz, sz); }
+      if (prop) { const p = Math.min(1, (t - 20) / 60); const pw = prop.naturalWidth * 2, ph = prop.naturalHeight * 2; blit(ctx, prop, Math.round(40 + p * (W - 120)), Math.round(150 - Math.sin(p * Math.PI) * 40), pw, ph); }
     }
     if (t >= 200 && t < 212) { ctx.fillStyle = (t % 4 < 2) ? PAL.red : PAL.white; ctx.fillRect(0, 0, W, H); }
     if (t >= 212 && fin) {
@@ -449,9 +436,10 @@ export class Game {
     });
     keyRow([['Q', 'HP'], ['W', 'BLOCK'], ['E', 'HK']], ly); ly += 9;
     keyRow([['A', 'LP'], ['S', 'RUN'], ['D', 'LK']], ly); ly += 9;
-    L('UPPERCUT', ly, PAL.white); R('D+HP', ly, PAL.gold); ly += 9;
-    L('SWEEP', ly, PAL.white); R('D+HK', ly, PAL.gold); ly += 9;
-    L('THROW, CLOSE', ly, PAL.white); R('F+LP', ly, PAL.gold); ly += 12;
+    L('UPPERCUT', ly, PAL.white); drawText(ctx, 'D+HP', x + 58, ly, { color: PAL.gold });
+    drawText(ctx, 'SWEEP', x + 96, ly, { color: PAL.white }); R('D+HK', ly, PAL.gold); ly += 9;
+    L('THROW, CLOSE', ly, PAL.white); R('F+LP', ly, PAL.gold); ly += 9;
+    L('FINISH, CLOSE', ly, PAL.white); R('F,F+HP', ly, PAL.gold); ly += 12;
     const short = (t: string, max: number) => (t.length > max ? t.slice(0, max - 1).trimEnd() + '.' : t);
     for (const sp of set.specials) { const n = sp.notation.replace(/ /g, ''); L(short(sp.move.name.toUpperCase(), Math.floor((w - 12 - measureText(n)) / 6)), ly, DIM); R(n, ly, DIMKEY); ly += 9; }
     const label = (id: string) => (id === 'uppercut' ? 'D+HP' : id === 'sweep' ? 'D+HK' : id.toUpperCase());
@@ -466,12 +454,13 @@ export class Game {
     drawText(ctx, UI.moveList, 48, 72, { color: PAL.gold });
     const rows: [string, string][] = [
       ...set.specials.map(s => [s.move.name, s.notation] as [string, string]),
-      [set.normals.uppercut.name, 'D + W'],
-      [set.normals.sweep.name, 'D + E'],
-      [set.normals.roundhouse.name, 'B + E'],
-      [set.normals.throw.name, 'A, CLOSE'],
-      [set.finisher.name || 'Finisher', 'F,F + W, CLOSE'],
+      [set.normals.uppercut.name, 'D + HP'],
+      [set.normals.sweep.name, 'D + HK'],
+      [set.normals.roundhouse.name, 'B + HK'],
+      [set.normals.throw.name, 'F + LP, CLOSE'],
+      [set.finisher.name || 'Finisher', 'F,F + HP, CLOSE'],
     ];
+    drawText(ctx, 'Q HP  W BLOCK  E HK  A LP  S RUN  D LK', W / 2, 184, { color: PAL.gold, align: 'center' });
     rows.forEach(([n, how], i) => {
       drawText(ctx, n, 48, 86 + i * 12, { color: PAL.white });
       drawText(ctx, how, W - 48, 86 + i * 12, { color: '#90b8ff', align: 'right' });

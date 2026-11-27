@@ -44,7 +44,7 @@ P(`Match length ${avgSec.toFixed(0)} s on average; ${pct(ai.reduce((s, r) => s +
 P();
 // spam bots
 const spam = results.filter(r => r.kind === 'spam');
-P(`## Single-move spam bot vs AI 0.6 (win rate; a move above ~35% is a problem)`);
+P(`## Single-move spam bot vs the MILITANT first-fight CPU (win rate; a move above ~35% is a problem)`);
 const tags = [...new Set(spam.map(r => r.tag))];
 P(`| move | ${CH.join(' | ')} |`);
 P(`|---|${CH.map(() => '---').join('|')}|`);

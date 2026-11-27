@@ -65,7 +65,7 @@ export async function audit() {
       const ox = (i % cols) * CW, oy = ci * CH;
       sg.save(); sg.beginPath(); sg.rect(ox, oy, CW, CH); sg.clip();
       sg.translate(ox + 50, oy + CH - 10 - FLOOR);
-      drawFighter(sg, f, bank, 0, false);
+      drawFighter(sg, f, bank, 0);
       const r = (b: { l: number; r: number; b: number; t: number } | null, col: string) => { if (!b) return; sg.strokeStyle = col; sg.strokeRect(Math.round(b.l) + 0.5, Math.round(FLOOR - b.t) + 0.5, Math.round(b.r - b.l), Math.round(b.t - b.b)); };
       r(hurtbox(f), '#3aa0ff'); r(hitbox(f), '#ff3030');
       sg.restore();

@@ -209,6 +209,9 @@ export async function loadBank(charId: string): Promise<Bank> {
   if (!own) return bank;
   const d = DERIVE[charId];
   const derived: Table = d ? Object.fromEntries(Object.entries(TABLES[d[0]]).map(([k, v]) => [k, (Array.isArray(v) ? v : [v as string]).map(p => p.replace(`/${d[1]}/`, `/${d[2]}/`))])) : {};
+  // crouch guard: every character's block/ folder has it as d01-d03
+  const blockSrc = derived.BLOCK ?? own.BLOCK;
+  if (blockSrc) derived.CROUCH_BLOCK = (Array.isArray(blockSrc) ? blockSrc : [blockSrc as string]).map(p => p.replace(/\/block\/0(\d)\./, '/block/d0$1.'));
   const keys = new Set([...Object.keys(own), ...Object.keys(derived), ...Object.keys(PATCH[charId] ?? {}), ...Object.keys(HITS[charId] ?? {})]);
   await Promise.all([...keys].map(async key => {
     const load = async (v: string | readonly string[] | undefined) => v ? (await Promise.all((Array.isArray(v) ? v : [v as string]).filter(p => !p.endsWith('a1.gif')).map(loadFrame))).filter((f): f is Frame => !!f) : [];

@@ -67,7 +67,7 @@ export interface MoveSet {
 function baseNormals(names: Partial<Record<keyof MoveSet['normals'], string>>, power = 1): MoveSet['normals'] {
   const d = (n: number) => Math.round(n * power);
   return {
-    lp: { id: 'lp', name: names.lp ?? 'Jab', anim: 'ATTACK_LP', startup: 4, active: 3, recovery: 7, damage: d(4), hitstun: 13, blockstun: 9, push: 2.2, guard: 'high', hitbox: { x: 10, y: 78, w: 40, h: 18 } },
+    lp: { id: 'lp', name: names.lp ?? 'Jab', anim: 'ATTACK_LP', startup: 4, active: 3, recovery: 7, damage: d(4), hitstun: 12, blockstun: 8, push: 2.2, guard: 'high', hitbox: { x: 10, y: 78, w: 40, h: 18 } },
     hp: { id: 'hp', name: names.hp ?? 'Straight', anim: 'ATTACK_RP', startup: 6, active: 3, recovery: 11, damage: d(7), hitstun: 16, blockstun: 11, push: 2.8, guard: 'high', hitbox: { x: 10, y: 80, w: 42, h: 18 } },
     lk: { id: 'lk', name: names.lk ?? 'Front Kick', anim: 'ATTACK_LK', startup: 6, active: 3, recovery: 17, damage: d(7), hitstun: 15, blockstun: 9, push: 3, guard: 'mid', hitbox: { x: 10, y: 40, w: 52, h: 24 } },
     hk: { id: 'hk', name: names.hk ?? 'High Kick', anim: 'ATTACK_RK', startup: 8, active: 4, recovery: 15, damage: d(10), hitstun: 17, blockstun: 12, push: 3.6, guard: 'high', hitbox: { x: 10, y: 74, w: 52, h: 26 } },
@@ -86,7 +86,7 @@ function baseNormals(names: Partial<Record<keyof MoveSet['normals'], string>>, p
 const QCF = [2, 6], QCB = [2, 4], BF = [4, 6], FF = [6, 6], DU = [2, 8];
 
 function proj(over: Partial<ProjDef> & Pick<ProjDef, 'name' | 'color'>): ProjDef {
-  return { damage: 9, chip: 2, hitstun: 18, blockstun: 14, push: 2.4, guard: 'mid', speed: 4.6, spawnX: 48, spawnY: 76, w: 22, h: 14, meter: 6, ...over };
+  return { damage: 9, chip: 1, hitstun: 18, blockstun: 10, push: 2.4, guard: 'mid', speed: 4.6, spawnX: 48, spawnY: 76, w: 22, h: 14, meter: 6, ...over };
 }
 
 function special(id: string, name: string, anim: string, over: Partial<MoveDef>): MoveDef {
@@ -100,7 +100,7 @@ export const MOVESETS: Record<string, MoveSet> = {
   },
   khayati: {
     maxHp: 118, shortName: 'KHAYATI',
-    normals: baseNormals({ throw: 'Dissolve the Union', lp: 'Captive Word', hp: 'Modest Proposal', lk: 'Low Theory', hk: 'Without Dead Time', uppercut: 'Raise the Dues', sweep: 'Swept the Ballot', cp: 'Below Contempt', ck: "Bursar's Ankle", jp: 'Tomatoes for Moles', jk: 'Leaflet Drop' }, 1),
+    normals: baseNormals({ throw: 'Dissolve the Union', lp: 'Captive Word', hp: 'Algiers Address', lk: 'Low Theory', hk: 'Without Dead Time', uppercut: 'Raise the Dues', sweep: 'Swept the Ballot', cp: 'Below Contempt', ck: "Bursar's Ankle", jp: 'Tomatoes for Moles', jk: 'Opening Ceremony' }, 1),
     specials: [
       { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Union Print Run', 'SPECIAL_1', { startup: 12, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Union Print Run', color: '#f4e9c8', sprite: '/assets/proj/pamphlets.png', w: 24, h: 19, damage: 9 }) }) },
       { motion: BF, button: 'hk', notation: 'B,F + HK', move: special('s2', 'Seize the Bureau', 'SPECIAL_4', { startup: 8, active: 14, recovery: 18, damage: 13, selfVxActive: 6, knock: 'blowback', hitbox: { x: 4, y: 56, w: 46, h: 40 } }) },
@@ -110,11 +110,11 @@ export const MOVESETS: Record<string, MoveSet> = {
     finisher: { name: '10,000 COPIES' },
   },
   bureaucrat: {
-    maxHp: 112, shortName: 'BUREAUCRAT',
-    normals: baseNormals({ throw: 'Struck From Rolls', lp: 'Point of Order', hp: 'Second the Motion', lk: 'Sub-Clause', hk: 'Five-Year Plan', uppercut: 'Kicked Upstairs', sweep: 'Autumn Purge', cp: 'Lower Party Organ', ck: 'Under the Table', jp: 'Line From Above', jk: 'Fraternal Aid' }, 1),
+    maxHp: 117, shortName: 'BUREAUCRAT',
+    normals: baseNormals({ throw: 'Struck From Rolls', lp: 'Point of Order', hp: 'Second the Motion', lk: 'German Anarchist', hk: 'Grenelle Accords', uppercut: "Séguy's Report", sweep: 'Autumn Purge', cp: 'Lower Party Organ', ck: 'Under the Table', jp: 'Line From Above', jk: 'Fraternal Aid' }, 1),
     specials: [
       { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Memo to All Cells', 'SPECIAL_1', { startup: 14, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Memo to All Cells', color: '#d03020', sprite: '/assets/proj/memo.png', w: 24, h: 21, speed: 3.8, damage: 10 }) }) },
-      { motion: BF, button: 'hp', notation: 'B,F + HP', move: special('s2', "Service d'Ordre", 'SPECIAL_3', { startup: 9, active: 10, recovery: 16, damage: 11, blockstun: 15, selfVxActive: 5, knock: 'blowback', hitbox: { x: 4, y: 60, w: 50, h: 36 } }) },
+      { motion: BF, button: 'hp', notation: 'B,F + HP', move: special('s2', "Service d'Ordre", 'SPECIAL_3', { startup: 9, active: 10, recovery: 22, damage: 11, blockstun: 15, selfVxActive: 5, knock: 'blowback', hitbox: { x: 4, y: 60, w: 50, h: 36 } }) },
       { motion: QCB, button: 'lk', notation: 'D,B + LK', move: special('s3', 'End the Strike', 'SPECIAL_4', { startup: 10, active: 10, recovery: 26, damage: 14, selfVxActive: 4.6, knock: 'trip', guard: 'low', hitbox: { x: 4, y: 0, w: 50, h: 40 } }) },
     ],
     chains: [['hp', 'hp', 'lp'], ['lk', 'lk', 'hk']],
@@ -122,11 +122,11 @@ export const MOVESETS: Record<string, MoveSet> = {
   },
   professor: {
     maxHp: 148, shortName: 'PROFESSOR',
-    normals: baseNormals({ throw: 'Office Hours', lp: 'Questionnaire', hp: 'Reviewer Two', lk: 'Required Reading', hk: 'Faculty Meeting', uppercut: 'Raised Hand', sweep: 'Sweeping Claim', cp: 'Footnote', ck: 'Fieldwork Trip', jp: 'Travel Grant', jk: "Bird's-Eye Survey" }, 1),
+    normals: baseNormals({ throw: 'Fouchet Reform', lp: 'Questionnaire', hp: 'The Inheritors', lk: 'Leisure Society', hk: 'Post-Industrial', uppercut: 'Information Theory', sweep: 'Plagiarized Theses', cp: 'Footnote', ck: 'Psychosociology', jp: 'Letter to the SI', jk: 'New Wave Survey' }, 1),
     specials: [
       { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Standard Deviation', 'SPECIAL_1', { startup: 11, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Standard Deviation', color: '#6ad0ff', sprite: '/assets/proj/survey.png', w: 24, h: 22, speed: 5.2, damage: 10 }) }) },
-      { motion: QCB, button: 'hp', notation: 'D,B + HP', move: special('s2', 'Ibid. Ibid. Ibid.', 'SPECIAL_3', { startup: 8, active: 6, recovery: 22, damage: 12, knock: 'launch', launchVy: 6.5, hitbox: { x: 0, y: 40, w: 50, h: 80 } }) },
-      { motion: DU, button: 'hk', notation: 'D,U + HK', move: special('s3', 'More of a Comment', 'SPECIAL_4', { startup: 8, active: 8, recovery: 30, damage: 10, selfVy: 6.6, knock: 'launch', hitbox: { x: 0, y: 50, w: 44, h: 70 } }) },
+      { motion: QCB, button: 'hp', notation: 'D,B + HP', move: special('s2', 'Theory of Moments', 'SPECIAL_3', { startup: 8, active: 6, recovery: 22, damage: 12, knock: 'launch', launchVy: 6.5, hitbox: { x: 0, y: 40, w: 50, h: 80 } }) },
+      { motion: DU, button: 'hk', notation: 'D,U + HK', move: special('s3', 'Stalled Society', 'SPECIAL_4', { startup: 8, active: 8, recovery: 30, damage: 10, selfVy: 6.6, knock: 'launch', hitbox: { x: 0, y: 50, w: 44, h: 70 } }) },
     ],
     chains: [['lp', 'lp', 'hp'], ['hp', 'hp', 'uppercut']],
     finisher: { name: 'DESK REJECT' },
@@ -143,7 +143,7 @@ export const MOVESETS: Record<string, MoveSet> = {
     finisher: { name: 'SELF-CRITICISM' },
   },
   debord: {
-    maxHp: 121, height: 116, shortName: 'DEBORD',
+    maxHp: 116, height: 116, shortName: 'DEBORD',
     normals: baseNormals({ throw: 'Exclusion', lp: 'Thesis 1', hp: 'Sandpaper Cover', lk: 'Chez Moineau', hk: 'Kriegspiel Cavalry', uppercut: 'Howl for Sade', sweep: 'Cut Supply Lines', cp: 'Second Bottle', ck: 'Rue de Seine Chalk', jp: 'In Girum Imus', jk: 'Build the Hacienda' }, 1),
     specials: [
       { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'White Screen', 'SPECIAL_1', { startup: 10, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'White Screen', color: '#bfbfbf', sprite: '/assets/proj/reel.png', w: 24, h: 17, speed: 5.6, damage: 10 }) }) },
@@ -156,7 +156,7 @@ export const MOVESETS: Record<string, MoveSet> = {
   // ---- CPU opponents (not on the select screen) ----
   crs: {
     maxHp: 100, shortName: 'CRS',
-    normals: baseNormals({ throw: 'Into the Van', lp: 'Show Your Papers', hp: 'Baton Charge', lk: 'Boot', hk: 'Riot Shield', uppercut: 'CRS = SS', sweep: 'Clear the Square', cp: 'Kidney Shot', ck: 'Ankle Cuffs', jp: 'Charge', jk: 'Over the Barricade' }, 1),
+    normals: baseNormals({ throw: 'Off to Beaujon', lp: 'Sorbonne Courtyard', hp: "Fouchet's Orders", lk: 'Place Saint-Michel', hk: "Grimaud's Letter", uppercut: 'CRS = SS', sweep: 'Clear the Sorbonne', cp: 'Night of May 10', ck: 'Odéon Retaken', jp: 'Rue Saint-Jacques', jk: 'Over the Barricade' }, 1),
     specials: [
       { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Tear Gas Canister', 'SPECIAL_1', { startup: 12, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Tear Gas Canister', color: '#8a8a8a', sprite: '/assets/proj/canister.png', w: 26, h: 16, speed: 3.6, damage: 10 }) }) },
       { motion: BF, button: 'hk', notation: 'B,F + HK', move: special('s2', 'Clear Gay-Lussac', 'SPECIAL_3', { startup: 8, active: 14, recovery: 18, damage: 13, selfVxActive: 6.2, knock: 'blowback', hitbox: { x: 4, y: 50, w: 46, h: 44 } }) },
@@ -177,7 +177,7 @@ export const MOVESETS: Record<string, MoveSet> = {
     finisher: { name: 'FIXED-EXPLOSIVE' },
   },
   isou: {
-    maxHp: 98, shortName: 'ISOU',
+    maxHp: 103, shortName: 'ISOU',
     normals: baseNormals({ throw: 'Priority Claim', lp: 'The Letter A', hp: 'Hypergraphic', lk: 'Chiseling', hk: 'Amplic Phase', uppercut: 'Messiah Complex', sweep: 'Nuclear Economy', cp: 'Lower Case', ck: 'Onomatopoeia', jp: 'Cannes 1951', jk: 'The Chaplin Affair' }, 1),
     specials: [
       { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Slime and Eternity', 'SPECIAL_1', { startup: 11, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Slime and Eternity', color: '#8acb3a', sprite: '/assets/proj/glyph.png', w: 22, h: 22, speed: 5.4, damage: 9 }) }) },
@@ -188,12 +188,12 @@ export const MOVESETS: Record<string, MoveSet> = {
     finisher: { name: 'CHISELING PHASE' },
   },
   recuperator: {
-    maxHp: 120, shortName: 'RECUPERATOR',
-    normals: baseNormals({ throw: 'Close the Deal', lp: 'Cold Call', hp: 'Upsell', lk: 'Foot in the Door', hk: 'Brand Refresh', uppercut: 'Rising Stock', sweep: 'Clearance Sale', cp: 'Small Print', ck: 'Loss Leader', jp: 'Billboard', jk: 'Airdrop' }, 1),
+    maxHp: 112, shortName: 'RECUPERATOR',
+    normals: baseNormals({ throw: 'Recuperation', lp: 'Pseudo-Need', hp: 'Sold by the Meter', lk: 'Hypermarket, 1963', hk: 'Salut les Copains', uppercut: 'Star System', sweep: 'Club Med', cp: 'Pro-Situ Knockoff', ck: 'Yé-Yé Hit Parade', jp: 'Free Key Chain', jk: 'Paris Match Cover' }, 1),
     specials: [
       { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Poster Reprint', 'SPECIAL_1', { startup: 12, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Poster Reprint', color: '#c42a20', sprite: '/assets/proj/poster.png', w: 20, h: 24, speed: 4.2, damage: 10 }) }) },
-      { motion: BF, button: 'hp', notation: 'B,F + HP', move: special('s2', 'Hard Sell', 'SPECIAL_3', { startup: 9, active: 12, recovery: 18, damage: 12, blockstun: 15, selfVxActive: 6.6, knock: 'blowback', hitbox: { x: 4, y: 50, w: 48, h: 44 } }) },
-      { motion: DU, button: 'hk', notation: 'D,U + HK', move: special('s3', 'Product Launch', 'SPECIAL_4', { startup: 8, active: 8, recovery: 30, damage: 10, selfVy: 6.6, knock: 'launch', hitbox: { x: 0, y: 50, w: 44, h: 70 } }) },
+      { motion: BF, button: 'hp', notation: 'B,F + HP', move: special('s2', 'Publicis Pitch', 'SPECIAL_3', { startup: 9, active: 12, recovery: 18, damage: 12, blockstun: 15, selfVxActive: 6.6, knock: 'blowback', hitbox: { x: 4, y: 50, w: 48, h: 44 } }) },
+      { motion: DU, button: 'hk', notation: 'D,U + HK', move: special('s3', 'Tenth Anniversary', 'SPECIAL_4', { startup: 8, active: 8, recovery: 30, damage: 10, selfVy: 6.6, knock: 'launch', hitbox: { x: 0, y: 50, w: 44, h: 70 } }) },
     ],
     chains: [['hp', 'hp', 'lk', 'hk'], ['lp', 'lp', 'hp']],
     finisher: { name: 'COMMEMORATION' },

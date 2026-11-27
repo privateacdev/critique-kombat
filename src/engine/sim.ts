@@ -20,12 +20,12 @@ const JUMP_VX = 2.6;
 const WALK_F = 2.1;
 const WALK_B = 1.7;
 const RUN_V = 4.4;
-const PUSH_HALF = 22;            // half the body width, measured from the sprites' torsos            // half width of the body pushbox
-const THROW_RANGE = 54;
-const THROW_TECH = 10;             // frames after a grab in which a punch breaks it          // centre-to-centre distance for a throw
+const PUSH_HALF = 22;              // half the body width, measured from the sprites' torsos
+const THROW_RANGE = 54;            // centre-to-centre distance for a throw
+const THROW_TECH = 10;             // frames after a grab in which a punch breaks it
 const MAX_JUGGLE = 3;
-const BUFFER = 24;
-export const FINISHER_FRAMES = 330;   // length of the finisher sequence               // frames of input history kept for motions
+const BUFFER = 24;                 // frames of input history kept for motions
+export const FINISHER_FRAMES = 330; // length of the finisher sequence
 
 // ---------- input ----------
 export interface InputFrame {
@@ -65,7 +65,7 @@ export interface Fighter {
   move: MoveDef | null;
   moveHit: boolean;          // this swing already connected
   chain: string[];           // moves of the current button string so far
-  stopPress: HistEntry['press']; // buttons tapped during hitstop
+  stopQueue: HistEntry['press'][]; // buttons tapped during hitstop, in order
   chainNext: MoveDef | null; // next move of the string, pressed early
   stun: number;              // remaining hit/block stun
   juggle: number;
@@ -154,7 +154,7 @@ export function makeFighter(side: 0 | 1, charId: string): Fighter {
     facing: side === 0 ? 1 : -1,
     hp: set.maxHp, meter: 0, stamina: 100,
     state: 'idle', t: 0, crouching: false,
-    move: null, moveHit: false, chain: [], stopPress: {}, chainNext: null, stun: 0, juggle: 0, invuln: 0, combo: 0,
+    move: null, moveHit: false, chain: [], stopQueue: [], chainNext: null, stun: 0, juggle: 0, invuln: 0, combo: 0,
     wins: 0, hist: [], prev: { ...NO_INPUT }, airMove: false,
   };
 }
@@ -219,7 +219,8 @@ export function hitbox(f: Fighter): Box | null {
 function pushHist(f: Fighter, inp: InputFrame) {
   const press: HistEntry['press'] = {};
   for (const b of ['lp', 'hp', 'lk', 'hk'] as const) if (inp[b] && !f.prev[b]) press[b] = true;
-  Object.assign(press, f.stopPress); f.stopPress = {};
+  // one press tapped during the last hitstop comes out per frame, in order
+  if (f.stopQueue.length) Object.assign(press, f.stopQueue.shift());
   f.hist.push({ dir: dirOf(inp, f.facing), press });
   if (f.hist.length > BUFFER) f.hist.shift();
 }
@@ -310,7 +311,8 @@ function readInput(m: Match, f: Fighter, o: Fighter, inp: InputFrame) {
   const set = f.set;
 
   // Specials first (motion + button), from any actionable ground state.
-  if (actionable(f) && grounded(f)) {
+  // (jumpSquat too: a D,U special's button lands a frame or two after up)
+  if ((actionable(f) || f.state === 'jumpSquat') && grounded(f)) {
     for (const sp of set.specials) {
       if (press[sp.button] && motion(f, sp.motion) && f.meter >= (sp.move.meterCost ?? 0)) {
         if (sp.move.projectile && m.proj.some(p => p.owner === f.side && p.alive)) continue;
@@ -346,7 +348,7 @@ function readInput(m: Match, f: Fighter, o: Fighter, inp: InputFrame) {
 
   // Throw: toward + low punch up close against a grounded, open opponent.
   // (A plain jab up close stays a jab.)
-  if (press.lp && (d === 6 || d === 9) && dist <= THROW_RANGE && grounded(o) && ['idle', 'walkF', 'walkB', 'crouch', 'run', 'land'].includes(o.state) && o.invuln === 0) {
+  if (press.lp && (d === 6 || d === 9) && dist <= THROW_RANGE && grounded(o) && ['idle', 'walkF', 'walkB', 'crouch', 'run', 'land', 'block'].includes(o.state) && o.invuln === 0) {
     ev(m, { k: 'throw', side: f.side, move: 'throw', dmg: set.normals.throw.damage });
     consumePresses(f);
     setState(f, 'throwing'); setState(o, 'thrown');
@@ -385,7 +387,7 @@ function updateFighter(m: Match, f: Fighter) {
 
   switch (f.state) {
     case 'jumpSquat':
-      if (f.t >= 3) { setState(f, 'air'); f.vy = JUMP_VY; f.airMove = false; f.crouching = false; m.sounds.push({ id: 'jump', vol: 0.4 }); }
+      if (f.t >= 4) { setState(f, 'air'); f.vy = JUMP_VY; f.airMove = false; f.crouching = false; m.sounds.push({ id: 'jump', vol: 0.4 }); }
       break;
     case 'land':
       if (f.t >= (f.airMove ? 8 : 3)) { setState(f, 'idle'); f.airMove = false; }
@@ -417,13 +419,17 @@ function updateFighter(m: Match, f: Fighter) {
     case 'knockdown':
       f.vx *= 0.8;
       // a KO'd fighter stays down (the finish window re-dazes its loser separately)
-      if (f.t >= 38 && f.hp > 0) { setState(f, 'getup'); f.invuln = 20; }
+      if (f.t >= 38 && f.hp > 0) { setState(f, 'getup'); f.invuln = 18; }
       break;
     case 'getup':
       if (f.t >= 18) { setState(f, 'idle'); f.combo = 0; f.juggle = 0; }
       break;
     case 'throwing':
       if (f.t >= (f.move?.recovery ?? 28)) { setState(f, 'idle'); f.move = null; }
+      break;
+    case 'thrown':
+      // released if the throw never completes (the thrower was interrupted)
+      if (f.t > 40) { setState(f, 'airHit'); f.y = 1; f.vy = 2; }
       break;
   }
 
@@ -601,6 +607,7 @@ function updateThrow(m: Match, att: Fighter, def: Fighter) {
   if (att.t === 14 && def.state === 'thrown') {
     // toss over the shoulder: defender lands behind the attacker
     def.x = att.x - att.facing * 40;
+    def.facing = att.facing; // landed behind: turn to face the thrower
     setState(def, 'airHit'); def.y = 30; def.vy = 3; def.vx = -att.facing * 2.6; def.juggle = MAX_JUGGLE;
     const dmg = att.move?.damage ?? 12;
     def.hp = Math.max(0, def.hp - dmg);
@@ -698,7 +705,16 @@ export function step(m: Match, in1: InputFrame, in2: InputFrame) {
   if (m.hitstop > 0) {
     // the game freezes on impact, but a tap made during the freeze still counts
     m.hitstop--;
-    [in1, in2].forEach((inp, i) => { const f = m.f[i]; for (const b of ['lp', 'hp', 'lk', 'hk'] as const) { if (inp[b] && !f.prev[b]) f.stopPress[b] = true; f.prev[b] = inp[b]; } });
+    [in1, in2].forEach((inp, i) => {
+      const f = m.f[i];
+      if (m.phase !== 'fight') return;
+      const press: HistEntry['press'] = {};
+      for (const b of ['lp', 'hp', 'lk', 'hk'] as const) { if (inp[b] && !f.prev[b]) press[b] = true; f.prev[b] = inp[b]; }
+      if (Object.keys(press).length) f.stopQueue.push(press);
+      // the stick keeps being read through the freeze, so motions started in it count
+      f.hist.push({ dir: dirOf(inp, f.facing), press: {} });
+      if (f.hist.length > BUFFER) f.hist.shift();
+    });
     return;
   }
   m.phaseT++;
@@ -759,7 +775,8 @@ export function step(m: Match, in1: InputFrame, in2: InputFrame) {
       if (grounded(w)) setState(w, 'victory');
     }
     if (m.phaseT >= 170) {
-      if (a.wins >= WINS_NEEDED || b.wins >= WINS_NEEDED) endMatch(m, false);
+      // as in MK, a match cannot draw forever: after five rounds it ends
+      if (a.wins >= WINS_NEEDED || b.wins >= WINS_NEEDED || m.round >= 5) endMatch(m, false);
       else { m.round++; startRound(m); }
     }
   }
@@ -789,7 +806,8 @@ function readFinisher(m: Match, f: Fighter, o: Fighter, inp: InputFrame) {
 
 function endMatch(m: Match, withFinisher: boolean) {
   if (m.phase === 'matchOver') return;
-  m.matchWinner = m.f[0].wins >= WINS_NEEDED ? 0 : m.f[1].wins >= WINS_NEEDED ? 1 : (m.roundWinner ?? null);
+  const [a, b] = m.f;
+  m.matchWinner = a.wins >= WINS_NEEDED ? 0 : b.wins >= WINS_NEEDED ? 1 : a.wins > b.wins ? 0 : b.wins > a.wins ? 1 : (m.roundWinner ?? null);
   m.phase = 'matchOver'; m.phaseT = 0;
   if (withFinisher) m.announce = { text: m.texts.finisherDone, t: 0, big: true };
 }

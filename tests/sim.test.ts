@@ -109,4 +109,24 @@ function run(m: Match, n: number, a: (i: number) => InputFrame = () => NO_INPUT,
   m.f[0].x = m.f[1].x - 45; run(m, 1, () => I({ hp: true })); run(m, 200);
   ok(m.phase === 'matchOver' && m.f[1].state === 'knockdown', `hit in finish window ends it, loser stays down (${m.phase} ${m.f[1].state})`); }
 
+// a D,U special fires when the button comes a frame or two after up (pre-jump frames)
+for (const lag of [0, 1, 2]) {
+  const m = makeMatch('professor', 'bureaucrat', texts, 7); for (let i = 0; i < 110; i++) step(m, NO_INPUT, NO_INPUT);
+  m.f[0].x = 300; m.f[1].x = 360;
+  const seq = [I({ down: true }), I({ down: true }), I({ up: true }), ...Array.from({ length: lag }, () => I({ up: true })), I({ hk: true })];
+  run(m, seq.length, i => seq[i]); run(m, 2);
+  ok(m.f[0].move?.id === 's3', `D,U+HK with the button ${lag} frame(s) after up fires the special (${m.f[0].state} ${m.f[0].move?.id})`);
+}
+
+// throws beat block
+{ const m = fresh(); run(m, 200, () => I({ right: true })); run(m, 30);
+  run(m, 1, () => I({ right: true, lp: true }), () => I({ block: true }));
+  ok(m.f[0].state === 'throwing', `toward + jab throws a blocking opponent (${m.f[0].state})`); }
+
+// two string taps inside one hit-freeze both come out, in order
+{ const m = makeMatch('crs', 'bureaucrat', texts, 7); for (let i = 0; i < 110; i++) step(m, NO_INPUT, NO_INPUT);
+  m.f[0].x = 300; m.f[1].x = 346; let best = 0;
+  for (let i = 0; i < 90; i++) { const k = i === 0 || i === 7 ? { hp: true } : i === 9 ? { lk: true } : {}; step(m, I(k), NO_INPUT); best = Math.max(best, m.f[1].combo); }
+  ok(best === 3, `hp hp lk with both later taps inside the freeze combos 3 hits (${best})`); }
+
 console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);

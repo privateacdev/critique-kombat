@@ -61,7 +61,7 @@ export const NEW_CHARACTERS: Record<string, NewCharacterText> = {
     archetype: 'Sells It Back to You',
     meter: 'Recuperation',
     combo: ['SPOTTED', 'TESTED', 'LICENSED', 'ON T-SHIRTS', 'ANNIVERSARY'],
-    specials: ['Poster Reprint', 'Hard Sell', 'Product Launch'],
+    specials: ['Poster Reprint', 'Publicis Pitch', 'Tenth Anniversary'],
     finisher: {
       critique: 'BE REALISTIC, DEMAND THE IMPOSSIBLE. YOU DID, AND WE STOCK IT IN THREE SIZES. YOUR REVOLT IS SOLD BACK TO YOU. ALLOW TEN YEARS FOR DELIVERY.',
       final: 'SOLD OUT',
@@ -260,7 +260,7 @@ export const NEW_PLAYER_SCENARIOS: Record<string, Scenario> = {
   ]),
   breton_vs_recuperator: scene('breton_vs_recuperator', 'AVIDA DOLLARS', [
     ['RECUPERATOR', 'We hired your Dalí for Lanvin chocolate. On television he says he is crazy about it.'],
-    ['BRETON', 'He is not mine. I put him on trial in 1934 and renamed him Avida Dollars.'],
+    ['BRETON', 'He is not mine. I put him on trial in 1934. A few years later I renamed him Avida Dollars.'],
     ['RECUPERATOR', 'We know. That is why he was available.'],
   ]),
   breton_vs_khayati: scene('breton_vs_khayati', 'STRASBOURG, 1966', [
@@ -406,4 +406,77 @@ export const NEW_LOSE_SCENARIOS: Record<string, Scenario> = {
     ['RECUPERATOR', 'Wonderful. A defeat, with photographs. Give it ten years and it is an anniversary.'],
     ['NARRATOR', 'BY MORNING IT WAS ON A T-SHIRT. HE OWNED THE RIGHTS.'],
   ]),
+};
+
+// Endings for every player but Debord (his is in content.ts endingFor), keyed by
+// player id. Spoken after beating Debord, the last boss.
+export const ENDINGS: Record<string, Scenario> = {
+  khayati: scene('ending_khayati', 'DOUBLE MEMBERSHIP', [
+    ['DEBORD', 'You have beaten everyone. That makes you the organization.'],
+    ['KHAYATI', 'So I am finally free?'],
+    ['DEBORD', 'No. You are just a high score. And you have joined an arcade. We forbid double membership.'],
+    ['NARRATOR', 'IN 1969 KHAYATI RESIGNED FROM THE SI TO JOIN THE DEMOCRATIC FRONT IN JORDAN. ONE MEMBERSHIP AT A TIME.'],
+  ]),
+  bureaucrat: scene('ending_bureaucrat', 'RESUMPTION OF WORK', [
+    ['DEBORD', 'You have beaten the last of us. Whom will you represent now?'],
+    ['BUREAUCRAT', 'The victory. It is too important to leave to the people who won it.'],
+    ['DEBORD', 'Millions struck in May without asking you. You negotiated them back to work.'],
+    ['BUREAUCRAT', 'Thirty-five percent on the minimum wage. They may thank us in writing.'],
+    ['NARRATOR', 'IN THE JUNE 1968 ELECTIONS THE PCF LOST MORE THAN HALF ITS SEATS. THE MINUTES RECORD A VICTORY.'],
+  ]),
+  professor: scene('ending_professor', 'THE CASE STUDY', [
+    ['DEBORD', 'So the sociologist wins. I suppose you will write it up.'],
+    ['PROFESSOR', 'It is written. The situationists, a case study. You are chapter four.'],
+    ['DEBORD', 'You never had one answer from me. Not one.'],
+    ['PROFESSOR', 'Non-response is data, Monsieur Debord. It is my longest chapter.'],
+    ['NARRATOR', 'IN 2013 THE BIBLIOTHÈQUE NATIONALE MOUNTED A DEBORD EXHIBITION. THE CATALOGUE HAS FOOTNOTES.'],
+  ]),
+  maoist: scene('ending_maoist', 'THE NEXT LINE', [
+    ['DEBORD', 'You have won. Your line is correct, until the next one.'],
+    ['MAOIST', 'I owe the cell a self-criticism. To win alone is individualism.'],
+    ['DEBORD', 'In 1967 we wrote that your Cultural Revolution was a quarrel between bureaucrats.'],
+    ['MAOIST', 'Slander! Which faction told you?'],
+    ['NARRATOR', 'IN 1973 THE GAUCHE PROLÉTARIENNE DISSOLVED ITSELF. THE SI HAD DONE IT THE YEAR BEFORE.'],
+  ]),
+  crs: scene('ending_crs', 'END OF SHIFT', [
+    ['DEBORD', 'You stayed to the end. Only the police stay to the end.'],
+    ['CRS', 'I am paid to. Overtime from midnight. Who takes you off my hands?'],
+    ['DEBORD', 'Nobody. We dissolved ourselves in 1972. You have arrested an organization that does not exist.'],
+    ['CRS', 'Then I file it under order restored.'],
+    ['NARRATOR', 'THE CRS WAS FOUNDED IN DECEMBER 1944. IT HAS RESTORED ORDER EVERY YEAR SINCE.'],
+  ]),
+  breton: scene('ending_breton', 'THE TRIAL OF DEBORD', [
+    ['DEBORD', 'You won, Monsieur Breton. Will you put me on trial, or expel me first?'],
+    ['BRETON', 'Both. In 1921 we tried Barrès without him. You may stay seated.'],
+    ['DEBORD', 'We kept your expulsions and threw out the painters in 1962. Which do you want back?'],
+    ['BRETON', 'The expulsions. The paintings are already in the museums.'],
+    ['NARRATOR', 'IN 2003 HIS COLLECTION WAS AUCTIONED IN PARIS. THE WALL OF HIS STUDIO WENT TO THE POMPIDOU CENTRE.'],
+  ]),
+  isou: scene('ending_isou', 'PRIORITY CLAIM', [
+    ['DEBORD', 'You won, Isou. I expect you predicted it.'],
+    ['ISOU', 'In 1949. I also predicted your International, your films, and this exact victory.'],
+    ['DEBORD', 'We left you in 1952, over a Chaplin tract. You have been predicting us ever since.'],
+    ['ISOU', 'Then I am first again. The first man you ever left.'],
+    ['NARRATOR', 'ISOU OUTLIVED DEBORD BY THIRTEEN YEARS. IN 2019 THE POMPIDOU CENTRE GAVE HIM A RETROSPECTIVE.'],
+  ]),
+  recuperator: scene('ending_recuperator', 'THE CAMPAIGN', [
+    ['DEBORD', 'So the advertising man wins. What will you do with me?'],
+    ['RECUPERATOR', 'Your 221 theses, one a day on a calendar. That covers most of a year.'],
+    ['DEBORD', 'I wrote that the spectacle is capital accumulated until it becomes an image.'],
+    ['RECUPERATOR', 'The best brief I have ever read. Thesis 34 goes on the cover.'],
+    ['NARRATOR', 'SINCE 2002 THE CITY OF PARIS HAS LAID A BEACH ON THE SEINE EVERY SUMMER. THE PAVING STONES STAY PUT.'],
+  ]),
+};
+
+// The announcer's "finish him" call, keyed by the WINNING character's id.
+export const FINISH_CALLS: Record<string, string> = {
+  debord: 'EXCLUDE HIM!',
+  khayati: 'DISSOLVE HIM!',
+  bureaucrat: 'LIQUIDATE HIM!',
+  professor: 'SURVEY HIM!',
+  maoist: 'SEND HIM DOWN!',
+  crs: 'IN THE VAN!',
+  breton: 'TRY HIM!',
+  isou: 'CHISEL HIM!',
+  recuperator: 'SELL HIM BACK!',
 };

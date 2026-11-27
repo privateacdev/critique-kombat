@@ -3,7 +3,7 @@
 // announcer, finishers, bonus stage and menus.
 
 import { SCENARIOS, LOSE_SCENARIOS, ENDING_SCENARIO, type Scenario } from '../narrative';
-import { NEW_CHARACTERS, NEW_SCENARIOS, NEW_PLAYER_SCENARIOS, NEW_LOSE_SCENARIOS } from '../narrative_new';
+import { NEW_CHARACTERS, NEW_SCENARIOS, NEW_PLAYER_SCENARIOS, NEW_LOSE_SCENARIOS, ENDINGS, FINISH_CALLS } from '../narrative_new';
 import { CHARACTER_DATA } from '../assets';
 import type { MatchTexts } from './sim';
 import { MOVESETS } from './moves';
@@ -23,7 +23,7 @@ const VS: Record<string, string> = {
   bureaucrat: '/assets/stryker/versus.png',
   professor: '/assets/shangtsung/versus_sos.png',
   maoist: '/assets/kunglao/versus_sos.png',
-  debord: '/assets/noobsaibot/versus.png',
+  debord: '/assets/noobsaibot/versus_sos.png',
   crs: '/assets/sektor/versus_sos.png',
   breton: '/assets/jax/versus_sos.png',
   isou: '/assets/subzero/versus_sos.png',
@@ -40,7 +40,7 @@ export const OPPONENT_IDS: Record<string, string> = { crs: 'sektor', breton: 'ja
 // Display text that replaces what CHARACTER_DATA (src/assets.ts) carries.
 // Names, the Maoist archetype, and the Professor and Debord meters stay as they are.
 const OVERRIDES: Record<string, Partial<{ name: string; archetype: string; meter: string; combo: string[] }>> = {
-  khayati: { meter: 'Union Funds', combo: ['ELECTED', 'FUNDS SPENT', '10,000 COPIES', 'SCANDAL', 'UNEF DISSOLVED'] },
+  khayati: { meter: 'Union Funds', combo: ['ELECTED', 'FUNDS SPENT', '10,000 COPIES', 'SCANDAL', 'DISSOLVE AFGES'] },
   bureaucrat: { archetype: 'Ends Strikes', meter: 'Party Dues', combo: ['TABLED', 'SECONDED', 'UNANIMOUS', 'LIQUIDATED', 'REHABILITATED'] },
   professor: { archetype: 'Participant Observer', combo: ['SAMPLED', 'CODED', 'FOOTNOTED', 'ANTHOLOGIZED', 'EMERITUS'] },
   maoist: { meter: 'Correct Line', combo: ['QUOTED', 'CRITICIZED', 'CAPPED', 'SENT DOWN', 'ONE INTO TWO'] },
@@ -98,7 +98,8 @@ export function endingFor(player: string): Scenario {
       { speaker: 'NARRATOR', text: 'IN 1972 THE LAST TWO MEMBERS DISSOLVED THE SI. NOBODY WAS EXCLUDED FROM THAT.' },
     ],
   };
-  return { ...ENDING_SCENARIO, dialogue: ENDING_SCENARIO.dialogue.map(l => (l.speaker === 'The Winner' ? { ...l, speaker: SPEAKER[player] ?? l.speaker } : l)) };
+  // each character has its own ending; the shared one is a fallback
+  return ENDINGS[player] ?? { ...ENDING_SCENARIO, dialogue: ENDING_SCENARIO.dialogue.map(l => (l.speaker === 'The Winner' ? { ...l, speaker: SPEAKER[player] ?? l.speaker } : l)) };
 }
 
 // Full MK3 arena shots (left, centre or right view), one per ladder stage;
@@ -142,8 +143,9 @@ export function matchTexts(playerId: string, opponentId: string): MatchTexts {
     ko: 'K.O.',
     timeUp: 'DEAD TIME',
     draw: 'REAL SPLIT',
-    finish: 'EXCLUDE HIM!',
-    finishLoss: 'CONFESS!',
+    // the announcer's call fits whoever won the round
+    finish: FINISH_CALLS[playerId] ?? 'EXCLUDE HIM!',
+    finishLoss: FINISH_CALLS[opponentId] ?? 'FINISH HIM!',
     finisherDone: '',
     wins: (n: string) => `${n} WINS`,
     perfect: 'FLAWLESS',
@@ -157,9 +159,9 @@ export interface FinisherText { critique: string; final: string; prop?: string }
 export const FINISHERS: Record<string, FinisherText> = {
   // CPU-only opponents: text from narrative_new.ts, their projectile as the prop
   ...Object.fromEntries(Object.entries(NEW_CHARACTERS).map(([id, t]) => [id, { critique: t.finisher.critique, final: t.finisher.final, prop: { crs: '/assets/proj/canister.png', breton: '/assets/proj/corpse.png', isou: '/assets/proj/glyph.png', recuperator: '/assets/proj/poster.png' }[id] }])),
-  khayati: { critique: 'ON THE POVERTY OF YOUR LIFE, CONSIDERED IN ITS ECONOMIC, POLITICAL, PSYCHOLOGICAL, SEXUAL, AND PARTICULARLY INTELLECTUAL ASPECTS. 10,000 COPIES, PRINTED AT YOUR EXPENSE.', final: 'A MODEST REMEDY', prop: '/assets/liukang/sprites/special/book-sprites.png' },
-  bureaucrat: { critique: "THE COMRADE'S DEATH WAS NOT ON THE AGENDA. IT IS MOVED TO ANY OTHER BUSINESS. IN FAVOUR? UNANIMOUS. THE COMRADE ABSTAINS.", final: 'UNANIMOUS', prop: '/assets/props/finalities/bureaucrat-finality-paperwork.png' },
-  professor: { critique: 'QUESTION 1: ON A SCALE OF 1 TO 5, HOW ALIENATED ARE YOU? QUESTION 2: AND NOW? PLEASE ANSWER IN BLOCK CAPITALS.', final: 'N = 0', prop: '/assets/props/finalities/professor-finality-paper.png' },
-  maoist: { critique: 'ONE DIVIDES INTO TWO. THE CELL HAS NOW DIVIDED YOU INTO TWO. BOTH HALVES ARE REVISIONIST.', final: 'ONE INTO TWO', prop: '/assets/props/finalities/little-red-book.png' },
-  debord: { critique: 'DEAR COMRADE. THE SITUATIONIST INTERNATIONAL NO LONGER INCLUDES YOU. DO NOT REPLY. YOUR REPLY HAS BEEN PUBLISHED AS EVIDENCE.', final: 'EXCLUDED', prop: '/assets/props/finalities/film-strip-finality.png' },
+  khayati: { critique: 'ON THE POVERTY OF YOUR LIFE, CONSIDERED IN ITS ECONOMIC, POLITICAL, PSYCHOLOGICAL, SEXUAL, AND PARTICULARLY INTELLECTUAL ASPECTS. 10,000 COPIES, PRINTED AT YOUR EXPENSE.', final: 'A MODEST REMEDY', prop: '/assets/proj/pamphlets.png' },
+  bureaucrat: { critique: "THE COMRADE'S DEATH WAS NOT ON THE AGENDA. IT IS MOVED TO ANY OTHER BUSINESS. IN FAVOUR? UNANIMOUS. THE COMRADE ABSTAINS.", final: 'UNANIMOUS', prop: '/assets/proj/memo.png' },
+  professor: { critique: 'QUESTION 1: ON A SCALE OF 1 TO 5, HOW ALIENATED ARE YOU? QUESTION 2: AND NOW? PLEASE ANSWER IN BLOCK CAPITALS.', final: 'N = 0', prop: '/assets/proj/survey.png' },
+  maoist: { critique: 'ONE DIVIDES INTO TWO. THE CELL HAS NOW DIVIDED YOU INTO TWO. BOTH HALVES ARE REVISIONIST.', final: 'ONE INTO TWO', prop: '/assets/proj/redbook.png' },
+  debord: { critique: 'DEAR COMRADE. THE SITUATIONIST INTERNATIONAL NO LONGER INCLUDES YOU. DO NOT REPLY. YOUR REPLY HAS BEEN PUBLISHED AS EVIDENCE.', final: 'EXCLUDED', prop: '/assets/proj/reel.png' },
 };

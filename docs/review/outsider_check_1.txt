@@ -1,0 +1,15 @@
+FINDINGS CHECK: 14 problem(s), 10 quote(s) not found; 24 passage, 18 section, 0 missing, 11 strength; 10 ran
+  read path does not exist: /Users/caitloaner/Downloads/critique-kombat/src/assets.ts (grep of CHARACTER_DATA names, archetypes, meters only)
+  NOT IN WORK (P, not a paragraph start): "Number(localStorage.getItem('sos.difficulty') ?? 1) || 0"
+  NOT IN WORK (P, not a paragraph start): "lk: 'Sub-Clause', hk: 'Five-Year Plan', uppercut: 'Kicked Upstairs'"
+  quote too short to tie to the work (F): ""Confusing! Attack!""
+  NOT IN WORK (P, not a paragraph start): "This is extremely interesting. May I ask how hitting me made you feel?"
+  quote too short to tie to the work (F): ""'UNEF DISSOLVED'""
+  NOT IN WORK (P, not a paragraph start): "He is not mine. I put him on trial in 1934 and renamed him Avida Dollars."
+  NOT IN WORK (P, not a paragraph start): "We had that one in 1952. You may have it secondhand."
+  NOT IN WORK (P, not a paragraph start): "I attended your first. You may remember the tomatoes."
+  NOT IN WORK (P, not a paragraph start): "ctx.rotate(Math.PI / 2 - 0.12)"
+  NOT IN WORK (P, not a paragraph start): "on high-DPI screens the uneven pixel widths are invisible"
+  quote too short to tie to the work (P): ""case 'throwing':""
+  NOT IN WORK (P, not a paragraph start): "standing high attacks extend down to 96 px"
+  NOT IN WORK (P, not a paragraph start): "// centre-to-centre distance for a throw"

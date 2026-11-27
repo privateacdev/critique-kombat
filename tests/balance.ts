@@ -5,6 +5,10 @@ import { writeFileSync } from 'node:fs';
 import { makeMatch, step, NO_INPUT, hitbox, hurtbox, WALL_L, WALL_R, type Match, type InputFrame, type Fighter } from '../src/engine/sim';
 import { makeAI, aiInput } from '../src/engine/ai';
 import { MOVESETS, type MoveDef } from '../src/engine/moves';
+import { DIFFICULTY } from '../src/engine/difficulty';
+// spam bots fight the CPU a real player meets: MILITANT's first fight
+// (AI-vs-AI character balance stays at 0.6)
+const SPAM_LEVEL = DIFFICULTY[1].levels[0];
 
 const args = Object.fromEntries(process.argv.slice(2).reduce<[string, string][]>((a, v, i, arr) => (v.startsWith('--') ? [...a, [v.slice(2), arr[i + 1]]] : a), []));
 const [sliceI, sliceN] = (args.slice ?? '0/1').split('/').map(Number);
@@ -126,7 +130,7 @@ for (let rep = 0; rep < N; rep++) {
   }
   for (const a of CHARS) for (const sp of spamsFor(a)) {
     const s = seed++; const b = CHARS[(rep + sp.name.length) % CHARS.length];
-    jobs.push(() => { const st = { q: [] as Rel[] }; const B = makeAI(0.6); runMatch('spam', a, b, sp.name, m => spamInput(sp, st, m, 0), m => aiInput(B, m, 1), s, false); });
+    jobs.push(() => { const st = { q: [] as Rel[] }; const B = makeAI(SPAM_LEVEL); runMatch('spam', a, b, sp.name, m => spamInput(sp, st, m, 0), m => aiInput(B, m, 1), s, false); });
   }
 }
 const mine = jobs.filter((_, i) => i % sliceN === sliceI);

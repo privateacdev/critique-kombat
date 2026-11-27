@@ -71,7 +71,7 @@ export const LOSE_SCENARIOS: Record<string, Scenario> = {
       { characterId: 'professor', position: 'center', action: 'DEFEAT', direction: 1 }
     ],
     dialogue: [
-      { speaker: 'PROFESSOR', text: 'This is extremely interesting. May I ask how hitting me made you feel?' },
+      { speaker: 'PROFESSOR', text: 'Excellent. Student violence, observed at first hand. Now I need a control group.' },
       { speaker: 'NARRATOR', text: 'THE STUDY WAS NEVER PUBLISHED. THE SAMPLE HAD LEFT THE BUILDING.' }
     ]
   },
@@ -127,7 +127,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     ],
     dialogue: [
       { speaker: 'PROFESSOR', text: 'I am surveying rebellious youth. Would you say you are very rebellious, or fairly?' },
-      { speaker: 'KHAYATI', text: 'Put me down as "other". I brought something for your first lecture.' },
+      { speaker: 'KHAYATI', text: 'Put me down as "other". Your students brought something to your first lecture.' },
       { speaker: 'PROFESSOR', text: 'Tomatoes. I see. And would you describe them as symbolic?' },
       { speaker: 'KHAYATI', text: 'No. Ripe.' }
     ]
@@ -234,7 +234,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     ],
     dialogue: [
       { speaker: 'PROFESSOR', text: 'Mr. Khayati, you have not attended one lecture this year.' },
-      { speaker: 'KHAYATI', text: 'I attended your first. You may remember the tomatoes.' },
+      { speaker: 'KHAYATI', text: 'I am not enrolled. Your students attended your first, with tomatoes.' },
       { speaker: 'PROFESSOR', text: 'I recorded them as a non-response.' }
     ]
   },
@@ -296,7 +296,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       { speaker: 'MAOIST', text: 'Comrade Khayati. The cell has read your pamphlet and prepared a criticism of it.' },
       { speaker: 'KHAYATI', text: 'How long is it?' },
       { speaker: 'MAOIST', text: 'Longer than the pamphlet. Sit down. We begin with your class origins.' },
-      { speaker: 'KHAYATI', text: "Begin with yours. I have seen your father's apartment." }
+      { speaker: 'KHAYATI', text: 'Begin with yours. Your cell was founded at the École normale supérieure.' }
     ]
   },
   maoist_vs_bureaucrat: {
@@ -311,7 +311,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       { speaker: 'MAOIST', text: "You have taken the parliamentary road! Khrushchev's road!" },
       { speaker: 'BUREAUCRAT', text: 'It has a canteen. What does your road have?' },
       { speaker: 'MAOIST', text: 'The correct line!' },
-      { speaker: 'BUREAUCRAT', text: 'We had that one in 1952. You may have it secondhand.' }
+      { speaker: 'BUREAUCRAT', text: 'We had that one until 1956, when Moscow changed it. You may have it secondhand.' }
     ]
   },
   maoist_vs_professor: {
@@ -324,9 +324,9 @@ export const SCENARIOS: Record<string, Scenario> = {
     ],
     dialogue: [
       { speaker: 'MAOIST', text: 'Professor, you will be sent to the countryside to learn from the peasants.' },
-      { speaker: 'PROFESSOR', text: 'Which countryside? I have a house in the Luberon.' },
-      { speaker: 'MAOIST', text: 'Then the peasants have been learning from YOU. Self-criticism. Now.' },
-      { speaker: 'PROFESSOR', text: 'Could it wait for my sabbatical?' }
+      { speaker: 'PROFESSOR', text: 'Mendras says there are none left. The End of the Peasants, 1967.' },
+      { speaker: 'MAOIST', text: 'Then you will learn from the last one. Self-criticism. Now.' },
+      { speaker: 'PROFESSOR', text: 'As a participant observer. I shall send him a questionnaire first.' }
     ]
   },
   maoist_vs_debord: {
@@ -340,7 +340,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     dialogue: [
       { speaker: 'MAOIST', text: 'Who is your Chairman? Whose thought do you study?' },
       { speaker: 'DEBORD', text: 'We had no chairman. I expelled everyone who looked likely.' },
-      { speaker: 'MAOIST', text: 'Confusing! Attack!' }
+      { speaker: 'MAOIST', text: 'No chairman? That is liberalism! I combat liberalism!' }
     ]
   },
 
@@ -400,7 +400,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     dialogue: [
       { speaker: 'MAOIST', text: 'Dare to struggle, dare to win!' },
       { speaker: 'DEBORD', text: 'You have dared neither. You have joined.' },
-      { speaker: 'MAOIST', text: 'Confusing! Attack!' }
+      { speaker: 'MAOIST', text: 'Joined? I have split from every organization since May!' }
     ]
   }
 };

@@ -16,10 +16,11 @@ export interface AIState {
   hold: { rel: Rel; until: string } | null; // keep a guard up through an attack
   seen: string[];                  // enemy's recent move ids
   thrown: number;                  // times thrown this match
+  guard: { rel: Rel; until: number } | null; // a guard kept up until a frame
 }
 
 export function makeAI(level: number): AIState {
-  return { queue: [], wait: 20, level: Math.max(-1, Math.min(1, level)), decided: new Map(), hold: null, seen: [], thrown: 0 };
+  return { queue: [], wait: 20, level: Math.max(-1.6, Math.min(1, level)), decided: new Map(), hold: null, seen: [], thrown: 0, guard: null };
 }
 
 function toInput(r: Rel, f: Fighter): InputFrame {
@@ -67,10 +68,23 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
     const k = `throw:${m.frame - me.t}`;
     // the more often it has been thrown lately, the readier it is to break one
     if (me.t === 1) ai.thrown++;
-    const throwHabit = Math.min(0.7, 0.2 * ai.thrown);
-    if (me.t >= 3 && once(k, sk * (0.3 + 0.55 * L) + throwHabit, 'tech') === 'tech') return toInput({ lp: true }, me);
+    const throwHabit = Math.min(0.85, 0.2 * ai.thrown);
+    if (me.t >= 3 && once(k, Math.max(0, sk * (0.3 + 0.55 * L)) + throwHabit, 'tech') === 'tech') return toInput({ lp: true }, me);
     return NO_INPUT;
   }
+
+  // a guard already decided stays up until its frame (no flickering), unless
+  // the move it was guarding against is now recovering: then hit back
+  if (ai.guard && m.frame < ai.guard.until && (canAct || me.state === 'blockstun') && !(m.timer < 25 * 60 && me.hp <= foe.hp && me.state !== 'blockstun')) {
+    if (canAct && fm && foe.state === 'attack' && foe.y <= 0 && foe.t >= fm.startup + fm.active) {
+      const left = fm.startup + fm.active + fm.recovery - foe.t;
+      // from a crouch against a quick poke, the crouching jab is the sure answer
+      const p = ai.guard.rel.down && left <= 10 && reachOf(me.set.normals.cp) >= dist ? { down: true, lp: true } : bestPunish(me, left, dist, foe.crouching);
+      if (p) { ai.guard = null; ai.queue = [p, ...rep(p.down ? { down: true } : {}, 6)]; return toInput(ai.queue.shift()!, me); }
+    }
+    return toInput(ai.guard.rel, me);
+  }
+  if (ai.guard && m.frame >= ai.guard.until) ai.guard = null;
 
   const repeats = fm ? ai.seen.filter(id => id === fm.id).length : 0;
   // adapting to a repeated move does not depend on difficulty: an easy CPU is
@@ -78,7 +92,33 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
   // (grows with every repeat: 2 -> 0.15, 3 -> 0.3, 5+ -> 0.6)
   const adapt = Math.min(0.6, 0.15 * Math.max(0, repeats - 1));
   // jump attacks repeated lately (for neutral-jump and landing answers)
-  const airHabit = Math.min(0.6, 0.15 * Math.max(0, ai.seen.filter(id => id === 'jk' || id === 'jp').length - 1));
+  const airHabit = Math.min(0.7, 0.25 * Math.max(0, ai.seen.filter(id => id === 'jk' || id === 'jp').length - 1));
+  // The player's habit: the kind of attack (by height) they have used most in
+  // their last six. Once it is most of what they do the CPU guards against it
+  // before it comes, at any difficulty (4 of 6 -> 0.3, 5 -> 0.6, 6 -> 0.9);
+  // mixed play, even a novice's mashing, stays below that.
+  const moveOf = (id: string) => Object.values(foe.set.normals).find(n => n.id === id) ?? foe.set.specials.find(sp => sp.move.id === id)?.move;
+  const kindOf = (id: string) => { const mv = moveOf(id); return id === 'throw' ? 'throw' : !mv ? '' : mv.projectile ? 'proj' : mv.airOnly ? 'air' : (mv.guard ?? 'high'); };
+  const kinds = new Map<string, { n: number; reach: number }>();
+  for (const id of ai.seen) {
+    const k = kindOf(id); if (!k) continue;
+    const e = kinds.get(k) ?? { n: 0, reach: 0 }; e.n++;
+    const mv = moveOf(id); if (mv && !mv.projectile) e.reach = Math.max(e.reach, reachOf(mv)); kinds.set(k, e);
+  }
+  let habitKind = '', habitN = 0, habitReach = 0;
+  for (const [k, e] of kinds) if (e.n > habitN) { habitKind = k; habitN = e.n; habitReach = e.reach + 12; }
+  // a mix of standing highs and mids (no single kind dominant) is answered
+  // by blocking standing, which stops both
+  const hi = kinds.get('high'), mid = kinds.get('mid');
+  let mixed = false;
+  if (habitN < 4 && hi && mid && hi.n + mid.n >= 5) { habitKind = 'mid'; habitN = hi.n + mid.n; habitReach = Math.max(hi.reach, mid.reach) + 12; mixed = true; }
+  // (a mix is answered half as surely: it is closer to ordinary play)
+  // (late in a round and not ahead, the CPU stops waiting and goes in)
+  const mustAttack = m.timer < 25 * 60 && me.hp <= foe.hp;
+  const habitP = habitN >= 4 && !mustAttack ? Math.min(0.9, 0.3 * (habitN - 3)) * (mixed ? 0.5 : 1) : 0;
+  // highs are ducked under (a crouch-block also stops lows); mids, overheads,
+  // jump-ins and throws are blocked standing
+  const habitRel: Rel = habitKind === 'high' || habitKind === 'low' ? { block: true, down: true } : { block: true };
 
   // Even a sloppy CPU learns to handle a player who keeps throwing them.
   const projIds = foe.set.specials.filter(sp => sp.move.projectile).map(sp => sp.move.id);
@@ -123,8 +163,8 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
   const airborneFoe = foe.state === 'air' || (foe.state === 'attack' && foe.y > 0);
   const comingAtMe = Math.sign(foe.vx) === Math.sign(me.x - foe.x) && Math.abs(foe.vx) > 0.5;
   // A straight-up jump (or one about to leave the ground) close by: its kick
-  // lands on the way up, faster than an uppercut, so block it standing and
-  // punish the landing lag; further out, step back out of reach.
+  // can only hit on the way down (sim.ts), right on top of a standing body,
+  // so block it standing and punish the landing lag; further out, step back.
   const njDecide = (foe.state === 'jumpSquat' || (airborneFoe && !comingAtMe)) && canAct && dist < 85;
   const njKey = `nj:${foe.state === 'jumpSquat' ? m.frame - foe.t : m.frame - foe.t - 100}`;
   if (njDecide && Math.abs(foe.vx) < 0.5 && once(njKey, sk * (0.3 + 0.6 * L) + airHabit, 'back') === 'back') {
@@ -133,7 +173,7 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
   }
   if (airborneFoe && canAct && comingAtMe && dist < 95 && foe.vy < 4 && foe.y < 90) {
     const k = `aa:${m.frame - foe.t}`;
-    if (once(k, sk * (0.25 + 0.6 * L) + adapt, 'aa') === 'aa') {
+    if (once(k, sk * (0.25 + 0.6 * L) + Math.max(adapt, airHabit * 1.3), 'aa') === 'aa') {
       ai.queue = [{ down: true, hp: true }, ...rep({ down: true }, 10)];
       return toInput(ai.queue.shift()!, me);
     }
@@ -151,14 +191,29 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
   const lows = ai.seen.filter(id => ['sweep', 'ck', 'cp'].includes(id) || foe.set.specials.some(sp => sp.move.id === id && sp.move.guard === 'low')).length;
   const guardRel: Rel = lows * 2 > ai.seen.length ? { block: true, down: true } : { block: true };
   if ((me.state === 'getup' || (me.state === 'idle' && me.t < 6 && ai.decided.get('wake') === 'yes')) && dist < 100) {
-    if (me.state === 'getup' && me.t === 1) ai.decided.set('wake', rand(m) < sk * (0.3 + 0.6 * L) ? 'yes' : 'no');
-    if (ai.decided.get('wake') === 'yes') return toInput(guardRel, me);
+    if (me.state === 'getup' && me.t === 1) ai.decided.set('wake', rand(m) < Math.max(sk * (0.3 + 0.6 * L), habitP) ? 'yes' : 'no');
+    if (ai.decided.get('wake') === 'yes') {
+      const rel = habitP > 0 ? habitRel : guardRel;
+      if (me.state === 'getup') ai.guard = { rel, until: m.frame + (18 - me.t) + 16 };
+      return toInput(rel, me);
+    }
   }
   const foeReach = Math.max(...[foe.set.normals.hk, foe.set.normals.sweep, foe.set.normals.uppercut].map(reachOf));
   if (dist < foeReach + 4 && !recovering && foe.y <= 0 && foe.state !== 'hitstun' && foe.state !== 'blockstun' && foe.state !== 'knockdown' && !ai.queue.length && me.state !== 'attack') {
     // a crouching enemy up close threatens uppercuts, sweeps and low jabs: crouch-guard
     if (foe.crouching && dist < 75 && once(`cclose:${m.frame >> 3}`, sk * (0.3 + 0.5 * L), 'guard') === 'guard') return toInput({ block: true, down: true }, me);
     if (once(`close:${m.frame >> 3}`, sk * (0.1 + 0.3 * L), 'guard') === 'guard') return toInput(guardRel, me);
+    // the player's favourite move is in reach: guard against it in advance
+    // a thrower walking in: hit them first (guarding only invites the throw)
+    if (habitKind === 'throw' && habitP > 0 && dist < 72 && (foe.state === 'walkF' || foe.state === 'idle' || foe.state === 'run') && once(`thr:${m.frame >> 3}`, habitP, 'poke') === 'poke') {
+      const r: Rel = dist <= reachOf(me.set.normals.lp) - 4 ? { lp: true } : { lk: true };
+      ai.queue = [r, ...rep({}, 8)];
+      return toInput(ai.queue.shift()!, me);
+    }
+    if (habitKind !== 'throw' && habitP > 0 && dist < habitReach && (foe.state === 'walkF' || foe.state === 'idle' || foe.state === 'run' || foe.state === 'crouch' || (foe.state === 'attack' && !!fm && foe.t < fm.startup)) && once(`habit:${m.frame >> 4}`, habitP, 'guard') === 'guard') {
+      ai.guard = { rel: habitRel, until: m.frame + 16 };
+      return toInput(habitRel, me);
+    }
     // or stuff a walk-in / throw attempt with a jab
     // (a jab if it reaches, else a front kick; the more it gets thrown, the likelier)
     const thrownLately = Math.min(4, ai.thrown);
@@ -228,7 +283,7 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
   // a reaching attack takes to land: hit them.
   if (canAct && (foe.state === 'blockstun' || foe.state === 'hitstun') && foe.y <= 0 && foe.stun > 4) {
     const p = bestPunish(me, foe.stun, dist, foe.crouching);
-    if (p && once(`stun:${m.frame - foe.t}`, 0.25 + 0.5 * sk, 'go') === 'go') { ai.queue = [p, ...rep(p.down ? { down: true } : {}, 6)]; return toInput(ai.queue.shift()!, me); }
+    if (p && once(`stun:${m.frame - foe.t}`, Math.max(0.25 + 0.5 * sk, 0.2 * Math.min(4, ai.thrown)), 'go') === 'go') { ai.queue = [p, ...rep(p.down ? { down: true } : {}, 6)]; return toInput(ai.queue.shift()!, me); }
   }
 
   // 4. Anti-air.

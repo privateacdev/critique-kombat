@@ -65,7 +65,7 @@ function animFor(f: Fighter, bank: Bank): { frame: Frame | null } {
         return peak + 1 + Math.floor(r * Math.max(0, n - peak - 1));
       });
     }
-    case 'block': case 'blockstun': return pick(f.crouching && bank.CROUCH ? 'BLOCK' : 'BLOCK', n => n - 1);
+    case 'block': case 'blockstun': return pick(f.crouching && bank.CROUCH_BLOCK ? 'CROUCH_BLOCK' : 'BLOCK', n => n - 1);
     case 'hitstun': return pick(f.crouching && bank.HIT_CROUCH ? 'HIT_CROUCH' : 'HIT_STUN', n => Math.min(n - 1, Math.floor(f.t / 4)));
     // launched: the fall plays out over the flight and stops one frame short
     // of lying flat; the flat frame shows on landing
@@ -82,7 +82,7 @@ function animFor(f: Fighter, bank: Bank): { frame: Frame | null } {
 }
 const bankHas = (b: Bank, k: string) => !!b[k];
 
-export function drawFighter(ctx: CanvasRenderingContext2D, f: Fighter, bank: Bank, cx: number, flash: boolean) {
+export function drawFighter(ctx: CanvasRenderingContext2D, f: Fighter, bank: Bank, cx: number) {
   const { frame } = animFor(f, bank);
   const sx = Math.round(f.x - cx);
   // shadow on the floor
@@ -106,12 +106,6 @@ export function drawFighter(ctx: CanvasRenderingContext2D, f: Fighter, bank: Ban
     ctx.drawImage(frame.img, 0, 0);
   }
   ctx.restore();
-  if (flash) {
-    // hit flash: a white pass over the sprite for a couple of frames
-    ctx.save();
-    ctx.globalCompositeOperation = 'source-atop';
-    ctx.restore();
-  }
 }
 
 // --- HUD pieces -------------------------------------------------------------
@@ -187,7 +181,7 @@ export function drawMatch(ctx: CanvasRenderingContext2D, m: Match, s: Scene) {
 
   // fighters: the one attacking is drawn in front
   const order = [...m.f].sort((a, b) => (a.state === 'attack' ? 1 : 0) - (b.state === 'attack' ? 1 : 0));
-  for (const f of order) if (!f.set.inert) drawFighter(ctx, f, s.banks[f.side], cx, false);
+  for (const f of order) if (!f.set.inert) drawFighter(ctx, f, s.banks[f.side], cx);
 
   // projectiles
   for (const p of m.proj) {
@@ -238,8 +232,9 @@ export function drawMatch(ctx: CanvasRenderingContext2D, m: Match, s: Scene) {
   drawText(ctx, s.names[1], W - 11, 23, { color: PAL.white, align: 'right' });
   winMarks(ctx, 14, 36, a.wins, false);
   winMarks(ctx, W - 15, 36, b.wins, true);
-  meterBar(ctx, 10, H - 8, 90, a.meter / 100, false);
-  meterBar(ctx, W - 100, H - 8, 90, b.meter / 100, true);
+  // the run meter, as in MK3: drains while running, refills when not
+  meterBar(ctx, 10, H - 8, 90, a.stamina / 100, false);
+  meterBar(ctx, W - 100, H - 8, 90, b.stamina / 100, true);
 
   // timer
   const secs = Math.max(0, Math.ceil(m.timer / FPS));
