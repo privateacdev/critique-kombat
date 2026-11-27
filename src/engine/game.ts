@@ -447,10 +447,10 @@ export class Game {
     const keyRow = (cells: [string, string][], ry: number) => cells.forEach(([k, what], i) => {
       const cx = x + 4 + [0, 48, 108][i];
       drawText(ctx, k, cx, ry, { color: PAL.gold });
-      drawText(ctx, what, cx + 12, ry, { color: PAL.white });
+      drawText(ctx, what, cx + measureText(k) + 6, ry, { color: PAL.white });
     });
     keyRow([['Q', 'HP'], ['W', 'BLOCK'], ['E', 'HK']], ly); ly += 8;
-    keyRow([['A', 'LP'], ['S', 'RUN'], ['D', 'LK']], ly); ly += 8;
+    keyRow([['A', 'LP'], ['→+S', 'RUN'], ['D', 'LK']], ly); ly += 8;
     ([['←→', 'MOVE', 4, 22], ['↑', 'JUMP', 52, 64], ['↓', 'CROUCH', 94, 106]] as [string, string, number, number][]).forEach(([k, what, kx, wx]) => {
       drawText(ctx, k, x + kx, ly, { color: PAL.gold }); drawText(ctx, what, x + wx, ly, { color: PAL.white });
     }); ly += 8;
@@ -479,7 +479,7 @@ export class Game {
       [set.finisher.name || 'Finisher', '→,→ + HP, CLOSE', true],
       ...set.specials.map(s => [s.move.name, arrows(s.notation), false] as [string, string, boolean]),
     ];
-    drawText(ctx, 'Q HP  W BLOCK  E HK  A LP  S RUN  D LK', W / 2, 184, { color: PAL.gold, align: 'center' });
+    drawText(ctx, 'Q HP  W BLOCK  E HK  A LP  →+S RUN  D LK', W / 2, 184, { color: PAL.gold, align: 'center' });
     rows.forEach(([n, how, basic], i) => {
       drawText(ctx, n, 48, 86 + i * 12, { color: basic ? PAL.white : '#8a8070' });
       drawText(ctx, how, W - 48, 86 + i * 12, { color: basic ? PAL.gold : '#9a7a40', align: 'right' });

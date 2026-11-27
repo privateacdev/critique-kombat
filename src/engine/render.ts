@@ -235,6 +235,8 @@ export function drawMatch(ctx: CanvasRenderingContext2D, m: Match, s: Scene) {
   // the run meter, as in MK3: drains while running, refills when not
   meterBar(ctx, 10, H - 8, 90, a.stamina / 100, false);
   meterBar(ctx, W - 100, H - 8, 90, b.stamina / 100, true);
+  drawText(ctx, 'RUN', 10, H - 17, { color: '#90b8ff' });
+  drawText(ctx, 'RUN', W - 10, H - 17, { color: '#90b8ff', align: 'right' });
 
   // timer
   const secs = Math.max(0, Math.ceil(m.timer / FPS));

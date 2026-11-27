@@ -130,7 +130,7 @@ export const UI = {
   paused: 'PAUSED',
   pauseHelp: 'ENTER RESUME   BACKSPACE QUIT',
   moveList: 'MOVES',
-  controls: 'ARROWS MOVE  Q/A PUNCH  E/D KICK  W BLOCK  S RUN',
+  controls: 'ARROWS MOVE  Q/A PUNCH  E/D KICK  W BLOCK  →+S RUN',
   credits: 'INSERT COIN',
 };
 
