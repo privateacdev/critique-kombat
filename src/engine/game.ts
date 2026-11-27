@@ -38,7 +38,7 @@ export interface Keys { held: Set<string>; pressed: Set<string> } // pressed = w
 
 const SOUND: Record<string, string> = {
   roundStart: 'roundStart', fight: 'menuConfirm', hitLight: 'hitLight', hitHeavy: 'hitHeavy', block: 'block',
-  fireball: 'projectile', ko: 'hitHeavy', finishHim: 'finishHim', fatality: 'spectacle', grab: 'block',
+  fireball: 'projectile', ko: 'hitHeavy', finishHim: 'finishHim', fatality: 'spectacle', grab: 'block', toasty: 'toasty',
 };
 
 const MUSIC = ['arenaMusic1', 'arenaMusic2', 'arenaMusic3', 'arenaMusic4', 'arenaMusic5'];
@@ -376,6 +376,13 @@ export class Game {
     s.debug = this.debug;
     drawMatch(ctx, m, s);
     if (this.screen === 'bonus') drawCommodity(ctx, m);
+    // TOASTY!: Debord's head pops up from the bottom-right corner and drops back
+    if (m.toasty !== undefined && m.frame - m.toasty < 60) {
+      const t = m.frame - m.toasty, head = img('/assets/noobsaibot/debord-toasty.png');
+      const rise = Math.min(1, t / 8) * (t > 48 ? Math.max(0, (60 - t) / 12) : 1);
+      if (head) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); blit(ctx, head, W - 62, H - Math.round(57 * rise), 57, 56); ctx.restore(); }
+      if (t > 6 && t < 50) drawText(ctx, 'TOASTY!', W - 66, H - 50, { color: '#ff9a2a', scale: 2, align: 'right' });
+    }
     if (m.phase === 'finisher') this.drawFinisher(ctx, m);
     if (this.paused) this.drawPause(ctx);
   }

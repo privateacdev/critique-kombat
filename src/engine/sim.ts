@@ -114,6 +114,7 @@ export interface Match {
   comboShow: { side: 0 | 1; hits: number; dmg: number; t: number } | null;
   roundWinner: 0 | 1 | null;
   koFrame?: number;          // frame of the last KO, to catch double KOs
+  toasty?: number;           // frame the TOASTY! easter egg last popped
   matchWinner: 0 | 1 | null;
   sounds: SoundEvent[];      // drained by the host each frame
   frame: number;
@@ -548,6 +549,10 @@ function applyHit(m: Match, att: Fighter, def: Fighter, mv: MoveDef | ProjDef, c
   spawnFx(m, 'blood', contactX, contactY, heavy ? 10 : 4);
   m.sounds.push({ id: heavy ? 'hitHeavy' : 'hitLight' });
   if (def.combo >= 2) m.comboShow = { side: att.side, hits: def.combo, dmg: 0, t: 0 };
+  // TOASTY! now and then on an uppercut or a long combo, as in MK
+  if (m.phase === 'fight' && m.frame - (m.toasty ?? -999) > 600 && ((mvId === 'uppercut' && rand(m) < 0.15) || (def.combo === 5 && rand(m) < 0.3))) {
+    m.toasty = m.frame; m.sounds.push({ id: 'toasty' });
+  }
   if (def.hp <= 0) onKO(m, att, def);
 }
 
