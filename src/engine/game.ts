@@ -13,6 +13,20 @@ import { ROSTER, SELECT_IDS, OPPONENT_IDS, ladderFor, scenarioFor, loseScenario,
 import type { Scenario } from '../narrative';
 import audioManager from '../audioManager';
 
+// move notation with arrows for directions: 'D,F + LP' -> '↓,→ + LP'
+const ARROW: Record<string, string> = { F: '→', B: '←', D: '↓', U: '↑' };
+const arrows = (n: string) => n.split(/([,+ ])/).map(t => ARROW[t] ?? t).join('');
+
+// saved settings and unlocks: storage may be missing, full, or hold junk,
+// and none of that should stop the game from starting
+const store = {
+  get(k: string): string | null { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k: string, v: string) { try { localStorage.setItem(k, v); } catch { /* not saved */ } },
+};
+function readList(k: string): string[] {
+  try { const v = JSON.parse(store.get(k) ?? '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; } catch { return []; }
+}
+
 export type ScreenId = 'title' | 'select' | 'story' | 'versus' | 'fight' | 'bonusIntro' | 'bonus' | 'lose' | 'continue' | 'gameover' | 'ending';
 
 export interface Keys { held: Set<string>; pressed: Set<string> } // pressed = went down this frame
@@ -49,7 +63,7 @@ function img(src: string | undefined): HTMLImageElement | null {
   return imgs.get(src) ?? null;
 }
 
-// draw an image scaled by a whole-or-half factor with nearest-neighbour sampling
+// draw an image scaled to the given size with nearest-neighbour sampling
 function blit(ctx: CanvasRenderingContext2D, i: HTMLImageElement | null, x: number, y: number, w?: number, h?: number, flip = false) {
   if (!i) return;
   const dw = Math.round(w ?? i.naturalWidth), dh = Math.round(h ?? i.naturalHeight);
@@ -95,8 +109,8 @@ export class Game {
   pauseCursor = 0;
   continues = 0;
   debug = false;                 // F2 in dev: show hitboxes
-  difficulty = Math.min(DIFFICULTY.length - 1, Number(localStorage.getItem('sos.difficulty') ?? 0) || 0);
-  unlockedDebord = localStorage.getItem('sos.debord') === '1';
+  difficulty = Math.max(0, Math.min(DIFFICULTY.length - 1, Math.floor(Number(store.get('sos.difficulty') ?? 0) || 0)));
+  unlockedDebord = store.get('sos.debord') === '1';
   loading = false;
 
   go(s: ScreenId) {
@@ -107,7 +121,7 @@ export class Game {
   // every slot is on the grid; Debord's is a locked "?" until the ladder is beaten
   // the select grid, 3x3, Debord in the middle. Debord unlocks when the ladder
   // is beaten; each CPU-only opponent unlocks once the player beats them.
-  unlocked = new Set<string>(JSON.parse(localStorage.getItem('sos.unlocked') ?? '[]'));
+  unlocked = new Set<string>(readList('sos.unlocked'));
   roster(): string[] { return [...SELECT_IDS]; }
   locked(id: string): boolean {
     if (id === 'debord') return !this.unlockedDebord;
@@ -115,7 +129,7 @@ export class Game {
   }
   unlock(id: string) {
     if (!(id in OPPONENT_IDS) || this.unlocked.has(id)) return;
-    this.unlocked.add(id); localStorage.setItem('sos.unlocked', JSON.stringify([...this.unlocked]));
+    this.unlocked.add(id); store.set('sos.unlocked', JSON.stringify([...this.unlocked]));
   }
   opponent(): string { return this.ladder[this.stage]; }
 
@@ -128,7 +142,7 @@ export class Game {
         // left/right changes the difficulty; Enter starts
         if (k.pressed.has('ArrowLeft') || k.pressed.has('ArrowRight')) {
           this.difficulty = (this.difficulty + (k.pressed.has('ArrowRight') ? 1 : DIFFICULTY.length - 1)) % DIFFICULTY.length;
-          localStorage.setItem('sos.difficulty', String(this.difficulty));
+          store.set('sos.difficulty', String(this.difficulty));
           audioManager.play('menuMove', { volume: 0.6 });
         }
         if (enter) { audioManager.play('menuConfirm'); this.cursor = 0; this.go('select'); }
@@ -246,7 +260,7 @@ export class Game {
       this.unlock(this.opponent());
       this.stage++;
       if (this.stage >= this.ladder.length) {
-        this.unlockedDebord = true; localStorage.setItem('sos.debord', '1');
+        this.unlockedDebord = true; store.set('sos.debord', '1');
         this.scenario = endingFor(this.player); this.line = 0; this.typed = 0; this.go('ending');
         audioManager.stopMusic();
         return;
@@ -317,7 +331,6 @@ export class Game {
     frame(ctx, px, 192, pw, 36, '#0c0a08', '#4a3a2a');
     drawText(ctx, ROSTER[id].name, px + 5, 196, { color: PAL.gold });
     drawText(ctx, ROSTER[id].archetype, px + 5, 207, { color: PAL.white });
-    drawText(ctx, ROSTER[id].meter, px + 5, 218, { color: '#90b8ff' });
   }
 
   drawScene(ctx: CanvasRenderingContext2D) {
@@ -423,7 +436,7 @@ export class Game {
   drawHowTo(ctx: CanvasRenderingContext2D, x: number, y: number, w: number) {
     const set = MOVESETS[this.player];
     if (!set) return;
-    frame(ctx, x, y, w, 100, 'rgba(12,10,8,0.85)', PAL.grey);
+    frame(ctx, x, y, w, 109, 'rgba(12,10,8,0.85)', PAL.grey);
     const DIM = '#8a8070', DIMKEY = '#9a7a40';
     const L = (t: string, ly: number, color: string) => drawText(ctx, t, x + 4, ly, { color });
     const R = (t: string, ly: number, color: string) => drawText(ctx, t, x + w - 4, ly, { color, align: 'right' });
@@ -436,13 +449,16 @@ export class Game {
     });
     keyRow([['Q', 'HP'], ['W', 'BLOCK'], ['E', 'HK']], ly); ly += 9;
     keyRow([['A', 'LP'], ['S', 'RUN'], ['D', 'LK']], ly); ly += 9;
-    L('UPPERCUT', ly, PAL.white); drawText(ctx, 'D+HP', x + 58, ly, { color: PAL.gold });
-    drawText(ctx, 'SWEEP', x + 96, ly, { color: PAL.white }); R('D+HK', ly, PAL.gold); ly += 9;
-    L('THROW, CLOSE', ly, PAL.white); R('F+LP', ly, PAL.gold); ly += 9;
-    L('FINISH, CLOSE', ly, PAL.white); R('F,F+HP', ly, PAL.gold); ly += 12;
+    ([['←→', 'MOVE', 4, 22], ['↑', 'JUMP', 52, 64], ['↓', 'CROUCH', 94, 106]] as [string, string, number, number][]).forEach(([k, what, kx, wx]) => {
+      drawText(ctx, k, x + kx, ly, { color: PAL.gold }); drawText(ctx, what, x + wx, ly, { color: PAL.white });
+    }); ly += 9;
+    L('UPPERCUT', ly, PAL.white); drawText(ctx, '↓+HP', x + 58, ly, { color: PAL.gold });
+    drawText(ctx, 'SWEEP', x + 96, ly, { color: PAL.white }); R('↓+HK', ly, PAL.gold); ly += 9;
+    L('THROW, CLOSE', ly, PAL.white); R('→+LP', ly, PAL.gold); ly += 9;
+    L('FINISH, CLOSE', ly, PAL.white); R('→,→+HP', ly, PAL.gold); ly += 12;
     const short = (t: string, max: number) => (t.length > max ? t.slice(0, max - 1).trimEnd() + '.' : t);
-    for (const sp of set.specials) { const n = sp.notation.replace(/ /g, ''); L(short(sp.move.name.toUpperCase(), Math.floor((w - 12 - measureText(n)) / 6)), ly, DIM); R(n, ly, DIMKEY); ly += 9; }
-    const label = (id: string) => (id === 'uppercut' ? 'D+HP' : id === 'sweep' ? 'D+HK' : id.toUpperCase());
+    for (const sp of set.specials) { const n = arrows(sp.notation).replace(/ /g, ''); L(short(sp.move.name.toUpperCase(), Math.floor((w - 12 - measureText(n)) / 6)), ly, DIM); R(n, ly, DIMKEY); ly += 9; }
+    const label = (id: string) => (id === 'uppercut' ? '↓+HP' : id === 'sweep' ? '↓+HK' : id.toUpperCase());
     for (const c of set.chains ?? []) { L('COMBO', ly, DIM); R(c.map(label).join(' > '), ly, DIMKEY); ly += 9; }
   }
 
@@ -452,18 +468,19 @@ export class Game {
     const set = MOVESETS[this.player];
     frame(ctx, 40, 66, W - 80, 128);
     drawText(ctx, UI.moveList, 48, 72, { color: PAL.gold });
-    const rows: [string, string][] = [
-      ...set.specials.map(s => [s.move.name, s.notation] as [string, string]),
-      [set.normals.uppercut.name, 'D + HP'],
-      [set.normals.sweep.name, 'D + HK'],
-      [set.normals.roundhouse.name, 'B + HK'],
-      [set.normals.throw.name, 'F + LP, CLOSE'],
-      [set.finisher.name || 'Finisher', 'F,F + HP, CLOSE'],
+    // basics first and bright, specials after and dimmer, as on the pre-fight panel
+    const rows: [string, string, boolean][] = [
+      [set.normals.uppercut.name, '↓ + HP', true],
+      [set.normals.sweep.name, '↓ + HK', true],
+      [set.normals.roundhouse.name, '← + HK', true],
+      [set.normals.throw.name, '→ + LP, CLOSE', true],
+      [set.finisher.name || 'Finisher', '→,→ + HP, CLOSE', true],
+      ...set.specials.map(s => [s.move.name, arrows(s.notation), false] as [string, string, boolean]),
     ];
     drawText(ctx, 'Q HP  W BLOCK  E HK  A LP  S RUN  D LK', W / 2, 184, { color: PAL.gold, align: 'center' });
-    rows.forEach(([n, how], i) => {
-      drawText(ctx, n, 48, 86 + i * 12, { color: PAL.white });
-      drawText(ctx, how, W - 48, 86 + i * 12, { color: '#90b8ff', align: 'right' });
+    rows.forEach(([n, how, basic], i) => {
+      drawText(ctx, n, 48, 86 + i * 12, { color: basic ? PAL.white : '#8a8070' });
+      drawText(ctx, how, W - 48, 86 + i * 12, { color: basic ? PAL.gold : '#9a7a40', align: 'right' });
     });
     drawText(ctx, UI.pauseHelp, W / 2, 206, { color: PAL.grey, align: 'center' });
     drawText(ctx, UI.controls, W / 2, 222, { color: PAL.grey, align: 'center' });
@@ -488,7 +505,6 @@ function matchSpeaker(speaker: string | undefined, id: string): boolean {
   return s === id || s === name.toLowerCase() || name.toLowerCase().split(' ').some(w => w.length > 3 && s.includes(w)) || s.includes(id);
 }
 
-// The bonus target, drawn in pixels: a television set taking damage.
 // The bonus target: an MK3 arcade cabinet (the commodity you are playing on).
 // Its screen fills with static and the body cracks as it loses value; at zero
 // the top half falls off.

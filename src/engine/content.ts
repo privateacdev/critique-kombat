@@ -40,7 +40,7 @@ export const OPPONENT_IDS: Record<string, string> = { crs: 'sektor', breton: 'ja
 // Display text that replaces what CHARACTER_DATA (src/assets.ts) carries.
 // Names, the Maoist archetype, and the Professor and Debord meters stay as they are.
 const OVERRIDES: Record<string, Partial<{ name: string; archetype: string; meter: string; combo: string[] }>> = {
-  khayati: { meter: 'Union Funds', combo: ['ELECTED', 'FUNDS SPENT', '10,000 COPIES', 'SCANDAL', 'DISSOLVE AFGES'] },
+  khayati: { archetype: 'Pamphleteer', meter: 'Union Funds', combo: ['ELECTED', 'FUNDS SPENT', '10,000 COPIES', 'SCANDAL', 'DISSOLVE AFGES'] },
   bureaucrat: { archetype: 'Ends Strikes', meter: 'Party Dues', combo: ['TABLED', 'SECONDED', 'UNANIMOUS', 'LIQUIDATED', 'REHABILITATED'] },
   professor: { archetype: 'Participant Observer', combo: ['SAMPLED', 'CODED', 'FOOTNOTED', 'ANTHOLOGIZED', 'EMERITUS'] },
   maoist: { meter: 'Correct Line', combo: ['QUOTED', 'CRITICIZED', 'CAPPED', 'SENT DOWN', 'ONE INTO TWO'] },

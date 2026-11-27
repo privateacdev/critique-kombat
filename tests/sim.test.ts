@@ -129,4 +129,22 @@ for (const lag of [0, 1, 2]) {
   for (let i = 0; i < 90; i++) { const k = i === 0 || i === 7 ? { hp: true } : i === 9 ? { lk: true } : {}; step(m, I(k), NO_INPUT); best = Math.max(best, m.f[1].combo); }
   ok(best === 3, `hp hp lk with both later taps inside the freeze combos 3 hits (${best})`); }
 
+
+// F,F double taps register with a human gap between the taps (up to 8 neutral frames)
+for (const gap of [2, 5, 8]) {
+  const m = fresh(); m.f[0].x = 300; m.f[1].x = 380;
+  const seq = [I({ right: true }), I({ right: true }), I({ right: true }), ...Array.from({ length: gap }, () => NO_INPUT), I({ right: true }), I({ right: true }), I({ right: true, lk: true })];
+  run(m, seq.length, i => seq[i]); run(m, 2);
+  ok(m.f[0].move?.id === 's3', `F,F+LK with ${gap} neutral frames between taps fires the special (${m.f[0].state} ${m.f[0].move?.id})`);
+}
+
+// after a jump attack the 8 landing frames cannot be cancelled; a plain landing can
+{ const m = fresh(); m.f[0].x = 200; m.f[1].x = 420;
+  run(m, 1, () => I({ up: true })); run(m, 14); run(m, 1, () => I({ hk: true }));
+  let t = 0; while (m.f[0].state !== 'land' && t++ < 80) run(m, 1);
+  run(m, 1, () => I({ lp: true }));
+  ok(m.f[0].state === 'land', `jump-in landing lag is not cancelled by a jab (${m.f[0].state})`);
+  run(m, 8); run(m, 1, () => I({ lp: true })); run(m, 1);
+  ok(m.f[0].state === 'attack', `the jab comes out after the landing lag (${m.f[0].state})`); }
+
 console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);

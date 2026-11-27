@@ -190,7 +190,9 @@ export function startRound(m: Match) {
 // ---------- helpers ----------
 function setState(f: Fighter, s: FState) { f.state = s; f.t = 0; }
 const grounded = (f: Fighter) => f.y <= 0 && f.state !== 'air' && f.state !== 'airHit';
-const actionable = (f: Fighter) => ['idle', 'walkF', 'walkB', 'run', 'crouch', 'block', 'land'].includes(f.state);
+// landing after a jump attack is 8 frames of lag that cannot be cancelled,
+// so a jump-in that whiffs or is blocked can be punished; a plain landing is free
+const actionable = (f: Fighter) => f.state === 'land' ? !f.airMove : ['idle', 'walkF', 'walkB', 'run', 'crouch', 'block'].includes(f.state);
 
 interface Box { l: number; r: number; b: number; t: number }
 function overlap(a: Box, b: Box) { return a.l < b.r && a.r > b.l && a.b < b.t && a.t > b.b; }
@@ -229,10 +231,12 @@ function pushHist(f: Fighter, inp: InputFrame) {
 // compressed into runs of one direction and matched from the newest run back.
 // Arcade rules: the final direction must have started within the last 8
 // frames, the whole motion must fit in the window, and only short (<= 3 frame)
-// runs of other directions may sit between steps. Diagonals count for the
-// cardinals next to them.
-function motion(f: Fighter, seq: number[], window = 16): boolean {
-  const h = f.hist.slice(-window);
+// runs of other directions may come between steps; a repeated direction (F,F)
+// is a double tap, so up to 8 neutral frames may come between the two taps
+// and the window grows to 22. Diagonals count for the cardinals next to them.
+function motion(f: Fighter, seq: number[], window?: number): boolean {
+  const repeats = seq.some((d, i) => i > 0 && d === seq[i - 1]);
+  const h = f.hist.slice(-(window ?? (repeats ? 22 : 16)));
   if (!h.length) return false;
   const runs: { dir: number; start: number; end: number }[] = [];
   h.forEach((e, i) => {
@@ -263,7 +267,7 @@ function motion(f: Fighter, seq: number[], window = 16): boolean {
   for (; r >= 0 && k >= 0; r--) {
     if (matches(seq[k], runs[r].dir)) { k--; gap = 0; continue; }
     gap += runs[r].end - runs[r].start + 1;
-    if (gap > 3) return false;
+    if (gap > (k + 1 < seq.length && seq[k] === seq[k + 1] ? 8 : 3)) return false;
   }
   return k < 0;
 }

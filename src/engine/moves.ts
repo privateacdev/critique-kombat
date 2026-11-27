@@ -153,7 +153,7 @@ export const MOVESETS: Record<string, MoveSet> = {
     chains: [['hp', 'hp', 'lp', 'lk'], ['lp', 'lp', 'hk']],
     finisher: { name: 'EXCLUSION' },
   },
-  // ---- CPU opponents (not on the select screen) ----
+  // ---- the four ladder opponents, unlocked on the select grid once beaten ----
   crs: {
     maxHp: 100, shortName: 'CRS',
     normals: baseNormals({ throw: 'Off to Beaujon', lp: 'Sorbonne Courtyard', hp: "Fouchet's Orders", lk: 'Place Saint-Michel', hk: "Grimaud's Letter", uppercut: 'CRS = SS', sweep: 'Clear the Sorbonne', cp: 'Night of May 10', ck: 'Odéon Retaken', jp: 'Rue Saint-Jacques', jk: 'Over the Barricade' }, 1),

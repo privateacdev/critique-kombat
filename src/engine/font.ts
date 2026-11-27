@@ -61,6 +61,11 @@ const G: Record<string, string[]> = {
   '<': ['   # ', '  #  ', ' #   ', '#    ', ' #   ', '  #  ', '   # '],
   '$': ['  #  ', ' ####', '# #  ', ' ### ', '  # #', '#### ', '  #  '],
   '*': ['     ', '# # #', ' ### ', '#####', ' ### ', '# # #', '     '],
+  // arrows for directions in move lists, so Down never reads as the D key
+  '↓': ['  #  ', '  #  ', '  #  ', '  #  ', '# # #', ' ### ', '  #  '],
+  '↑': ['  #  ', ' ### ', '# # #', '  #  ', '  #  ', '  #  ', '  #  '],
+  '→': ['     ', '   # ', '    #', '#####', '    #', '   # ', '     '],
+  '←': ['     ', ' #   ', '#    ', '#####', '#    ', ' #   ', '     '],
 };
 
 // Accented letters fall back to their base letter (the font is caps-only).

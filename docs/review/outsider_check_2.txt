@@ -1,0 +1,28 @@
+FINDINGS CHECK: 27 problem(s), 24 quote(s) not found; 14 passage, 29 section, 1 missing, 18 strength; 10 ran
+  read path does not exist: /Users/caitloaner/Downloads/critique-kombat/src/assets.ts (roster entries only, lines 1855-2751)
+  work file not declared as read: /Users/caitloaner/Downloads/critique-kombat/src/assets.ts
+  work file not declared as read: /Users/caitloaner/Downloads/critique-kombat/package.json
+  NOT IN WORK (P, not a paragraph start): "tsc --noEmit -p tsconfig.app.json && npx tsx tests/sim.test.ts"
+  NOT IN WORK (P, not a paragraph start): "return press.hp ? n.uppercut : press.hk ? n.sweep"
+  NOT IN WORK (P, not a paragraph start): "Finisher: forward, forward, then high punch, up close, during the finish window."
+  NOT IN WORK (P, not a paragraph start): "startup: 6, active: 3, recovery: 17, damage: d(7), hitstun: 15"
+  NOT IN WORK (P, not a paragraph start): "Can a player beat the ladder by repeating one pattern? Every simple pattern"
+  NOT IN WORK (P, not a paragraph start): "the first fight about 75% of the time and the boss about 45%"
+  NOT IN WORK (P, not a paragraph start): "CPU opponents (not on the select screen)"
+  NOT IN WORK (P, not a paragraph start): "We sent your Politburo a telegram in May."
+  NOT IN WORK (P, not a paragraph start): "THE PHOTOGRAPH NOW SHOWS A POTTED PLANT. THE PLANT HAS BEEN PROMOTED."
+  NOT IN WORK (P, not a paragraph start): "THE STUDY WAS NEVER PUBLISHED. THE SAMPLE HAD LEFT THE BUILDING."
+  NOT IN WORK (P, not a paragraph start): "Then I move we proceed to heavy grappling. Seconded. Passed."
+  NOT IN WORK (P, not a paragraph start): "THE COMRADE'S DEATH WAS NOT ON THE AGENDA. IT IS MOVED TO ANY OTHER BUSINESS."
+  NOT IN WORK (P, not a paragraph start): "QUESTION 1: ON A SCALE OF 1 TO 5, HOW ALIENATED ARE YOU?"
+  NOT IN WORK (P, not a paragraph start): "That explains why he sent them all to the countryside."
+  NOT IN WORK (P, not a paragraph start): "NOBODY WAS EXCLUDED FROM THAT."
+  NOT IN WORK (P, not a paragraph start): "The Minister does not read the small print. Neither do I."
+  NOT IN WORK (P, not a paragraph start): "Then you are an internal. My nuclear economics says the externals hit back."
+  NOT IN WORK (P, not a paragraph start): "lp: 'Point of Order', hp: 'Second the Motion'"
+  NOT IN WORK (P, not a paragraph start): "lk: 'Low Theory', hk: 'Without Dead Time', uppercut: 'Raise the Dues'"
+  NOT IN WORK (P, not a paragraph start): "lp: 'Quotation', hp: 'Backyard Furnace', lk: 'Running Dog'"
+  NOT IN WORK (P, not a paragraph start): "ctx.rotate(Math.PI / 2 - 0.12);"
+  NOT IN WORK (P, not a paragraph start): "draw an image scaled by a whole-or-half factor with nearest-neighbour sampling"
+  NOT IN WORK (P, not a paragraph start): "a television set taking damage"
+  NOT IN WORK (P, not a paragraph start): "jk: 'New Wave Survey'"
