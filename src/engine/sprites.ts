@@ -107,6 +107,34 @@ const HITS: Record<string, Table> = {
     KNOCKDOWN: ["/assets/noobsaibot/sprites/fall/h06.png"],
     GETUP: ["/assets/noobsaibot/sprites/fall/h06.png", "/assets/noobsaibot/sprites/fall/h07.png", "/assets/noobsaibot/sprites/fall/h08.png", "/assets/noobsaibot/sprites/fall/h09.png", "/assets/noobsaibot/sprites/fall/h10.png", "/assets/noobsaibot/sprites/fall/h11.png", "/assets/noobsaibot/sprites/fall/h12.png"],
   },
+  crs: {
+    HIT_STUN: ["/assets/sektor/sprites/beinghit/h01.gif", "/assets/sektor/sprites/beinghit/h02.gif", "/assets/sektor/sprites/beinghit/h03.gif"],
+    HIT_CROUCH: ["/assets/sektor/sprites/beinghit/d01.gif", "/assets/sektor/sprites/beinghit/d02.gif", "/assets/sektor/sprites/beinghit/d03.gif"],
+    FALL: ["/assets/sektor/sprites/fall/h01.gif", "/assets/sektor/sprites/fall/h02.gif", "/assets/sektor/sprites/fall/h03.gif", "/assets/sektor/sprites/fall/h04.gif", "/assets/sektor/sprites/fall/h05.gif", "/assets/sektor/sprites/fall/h06.gif"],
+    KNOCKDOWN: ["/assets/sektor/sprites/fall/h06.gif"],
+    GETUP: ["/assets/sektor/sprites/fall/h06.gif", "/assets/sektor/sprites/fall/h07.gif", "/assets/sektor/sprites/fall/h08.gif", "/assets/sektor/sprites/fall/h09.gif", "/assets/sektor/sprites/fall/h10.gif", "/assets/sektor/sprites/fall/h11.gif", "/assets/sektor/sprites/fall/h12.gif"],
+  },
+  breton: {
+    HIT_STUN: ["/assets/jax/sprites/beinghit/h01.png", "/assets/jax/sprites/beinghit/h02.gif"],
+    HIT_CROUCH: ["/assets/jax/sprites/beinghit/d01.gif", "/assets/jax/sprites/beinghit/d02.gif", "/assets/jax/sprites/beinghit/d03.gif"],
+    FALL: ["/assets/jax/sprites/fall/h01.png", "/assets/jax/sprites/fall/h02.png", "/assets/jax/sprites/fall/h03.png", "/assets/jax/sprites/fall/h04.png", "/assets/jax/sprites/fall/h05.png", "/assets/jax/sprites/fall/h06.png", "/assets/jax/sprites/fall/h07.png"],
+    KNOCKDOWN: ["/assets/jax/sprites/fall/h07.png"],
+    GETUP: ["/assets/jax/sprites/fall/h07.png", "/assets/jax/sprites/fall/h08.png", "/assets/jax/sprites/fall/h09.png", "/assets/jax/sprites/fall/h10.png", "/assets/jax/sprites/fall/h11.png", "/assets/jax/sprites/fall/h12.png", "/assets/jax/sprites/fall/h13.png"],
+  },
+  isou: {
+    HIT_STUN: ["/assets/subzero/sprites/beinghit/h01.png", "/assets/subzero/sprites/beinghit/h02.png", "/assets/subzero/sprites/beinghit/h03.png"],
+    HIT_CROUCH: ["/assets/subzero/sprites/beinghit/d01.png", "/assets/subzero/sprites/beinghit/d02.png", "/assets/subzero/sprites/beinghit/d03.png"],
+    FALL: ["/assets/subzero/sprites/fall/h01.png", "/assets/subzero/sprites/fall/h02.png", "/assets/subzero/sprites/fall/h03.png", "/assets/subzero/sprites/fall/h04.png", "/assets/subzero/sprites/fall/h05.png", "/assets/subzero/sprites/fall/h06.png"],
+    KNOCKDOWN: ["/assets/subzero/sprites/fall/h06.png"],
+    GETUP: ["/assets/subzero/sprites/fall/h06.png", "/assets/subzero/sprites/fall/h07.png", "/assets/subzero/sprites/fall/h08.png", "/assets/subzero/sprites/fall/h09.png", "/assets/subzero/sprites/fall/h10.png", "/assets/subzero/sprites/fall/h11.png", "/assets/subzero/sprites/fall/h12.png"],
+  },
+  recuperator: {
+    HIT_STUN: ["/assets/kano/sprites/beinghit/h01.png", "/assets/kano/sprites/beinghit/h02.png", "/assets/kano/sprites/beinghit/h03.png"],
+    HIT_CROUCH: ["/assets/kano/sprites/beinghit/d01.png", "/assets/kano/sprites/beinghit/d02.png", "/assets/kano/sprites/beinghit/d03.png"],
+    FALL: ["/assets/kano/sprites/fall/h01.png", "/assets/kano/sprites/fall/h02.png", "/assets/kano/sprites/fall/h03.png", "/assets/kano/sprites/fall/h04.png", "/assets/kano/sprites/fall/h05.png", "/assets/kano/sprites/fall/h06.png"],
+    KNOCKDOWN: ["/assets/kano/sprites/fall/h06.png"],
+    GETUP: ["/assets/kano/sprites/fall/h06.png", "/assets/kano/sprites/fall/h07.png", "/assets/kano/sprites/fall/h08.png", "/assets/kano/sprites/fall/h09.png", "/assets/kano/sprites/fall/h10.png", "/assets/kano/sprites/fall/h11.png", "/assets/kano/sprites/fall/h12.png"],
+  },
 };
 // The hit frame is the widest one, except an uppercut, which hits at its tallest.
 const TALLEST = new Set(['UPPERCUT']);
@@ -120,8 +148,11 @@ export async function loadBank(charId: string): Promise<Bank> {
   const keys = new Set([...Object.keys(own), ...Object.keys(derived), ...Object.keys(PATCH[charId] ?? {}), ...Object.keys(HITS[charId] ?? {})]);
   await Promise.all([...keys].map(async key => {
     const load = async (v: string | readonly string[] | undefined) => v ? (await Promise.all((Array.isArray(v) ? v : [v as string]).filter(p => !p.endsWith('a1.gif')).map(loadFrame))).filter((f): f is Frame => !!f) : [];
-    let frames = await load(HITS[charId]?.[key] ?? PATCH[charId]?.[key] ?? derived[key]);
-    if (frames.length < 2) { const mine = await load(own[key]); if (mine.length >= frames.length) frames = mine; }
+    const chosen = HITS[charId]?.[key] ?? PATCH[charId]?.[key];
+    let frames = await load(chosen ?? derived[key]);
+    // fall back to the character's own table only when nothing was chosen
+    // deliberately (a one-frame HITS entry such as KNOCKDOWN is intended)
+    if (!chosen && frames.length < 2) { const mine = await load(own[key]); if (mine.length >= frames.length) frames = mine; }
     if (!frames.length) return;
     let peak = 0;
     frames.forEach((f, i) => { if (TALLEST.has(key) ? f.h > frames[peak].h : f.w > frames[peak].w) peak = i; });

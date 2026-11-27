@@ -207,6 +207,8 @@ export function hitbox(f: Fighter): Box | null {
   const mv = f.move;
   if (!mv || f.state !== 'attack' || f.moveHit || !mv.hitbox) return null;
   if (f.t < mv.startup || f.t >= mv.startup + mv.active) return null;
+  // a straight-up jump's attack connects only on the way down
+  if (mv.airOnly && f.vx === 0 && f.vy > 0) return null;
   const hb = mv.hitbox;
   const near = f.x + f.facing * hb.x;
   const far = f.x + f.facing * (hb.x + hb.w);

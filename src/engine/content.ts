@@ -3,6 +3,7 @@
 // announcer, finishers, bonus stage and menus.
 
 import { SCENARIOS, LOSE_SCENARIOS, ENDING_SCENARIO, type Scenario } from '../narrative';
+import { NEW_CHARACTERS, NEW_SCENARIOS } from '../narrative_new';
 import { CHARACTER_DATA } from '../assets';
 import type { MatchTexts } from './sim';
 import { MOVESETS } from './moves';
@@ -21,9 +22,15 @@ const VS: Record<string, string> = {
   professor: '/assets/shangtsung/versus.png',
   maoist: '/assets/kunglao/versus.png',
   debord: '/assets/noobsaibot/versus.png',
+  crs: '/assets/sektor/versus.png',
+  breton: '/assets/jax/versus.png',
+  isou: '/assets/subzero/versus.png',
+  recuperator: '/assets/kano/versus.png',
 };
 
 export const ROSTER_IDS = ['khayati', 'bureaucrat', 'professor', 'maoist', 'debord'] as const;
+// CPU-only opponents, with their sprite folders (for the mugshot)
+export const OPPONENT_IDS: Record<string, string> = { crs: 'sektor', breton: 'jax', isou: 'subzero', recuperator: 'kano' };
 
 // Display text that replaces what CHARACTER_DATA (src/assets.ts) carries.
 // Names, the Maoist archetype, and the Professor and Debord meters stay as they are.
@@ -35,7 +42,7 @@ const OVERRIDES: Record<string, Partial<{ name: string; archetype: string; meter
   debord: { archetype: 'Never Worked', combo: ['NOTED', 'DENOUNCED', 'SUMMONED', 'EXCLUDED', 'NEVER REPLIED'] },
 };
 
-export const ROSTER: Record<string, RosterEntry> = Object.fromEntries(ROSTER_IDS.map(id => {
+export const ROSTER: Record<string, RosterEntry> = Object.fromEntries(ROSTER_IDS.map((id): [string, RosterEntry] => {
   const d = CHARACTER_DATA[id];
   const o = OVERRIDES[id] ?? {};
   return [id, {
@@ -45,7 +52,10 @@ export const ROSTER: Record<string, RosterEntry> = Object.fromEntries(ROSTER_IDS
     combo: o.combo ?? d.comboTitles ?? [],
     meter: o.meter ?? d.meterName,
   }];
-}));
+}).concat(Object.entries(OPPONENT_IDS).map(([id, folder]): [string, RosterEntry] => {
+  const t = NEW_CHARACTERS[id];
+  return [id, { id, name: t.name, archetype: t.archetype, mug: `/assets/mugshots/${folder}.png`, versus: VS[id], combo: t.combo, meter: t.meter }];
+})));
 
 // Opponents before the boss, easiest first. Players never fight themselves;
 // anyone but Khayati meets him in Khayati's slot.
@@ -60,7 +70,7 @@ export function ladderFor(player: string): string[] {
 }
 
 export function scenarioFor(p: string, e: string): Scenario {
-  return SCENARIOS[`${p}_vs_${e}`] ?? {
+  return SCENARIOS[`${p}_vs_${e}`] ?? NEW_SCENARIOS[`${p}_vs_${e}`] ?? {
     id: `${p}_vs_${e}`, title: 'UNSCHEDULED MEETING', backgroundClass: '', actors: [],
     dialogue: [
       { speaker: ROSTER[p]?.name ?? p, text: "This was not on anyone's agenda." },
@@ -140,6 +150,8 @@ export function matchTexts(playerId: string, opponentId: string): MatchTexts {
 
 export interface FinisherText { critique: string; final: string; prop?: string }
 export const FINISHERS: Record<string, FinisherText> = {
+  // CPU-only opponents: text from narrative_new.ts, their projectile as the prop
+  ...Object.fromEntries(Object.entries(NEW_CHARACTERS).map(([id, t]) => [id, { critique: t.finisher.critique, final: t.finisher.final, prop: { crs: '/assets/proj/canister.png', breton: '/assets/proj/corpse.png', isou: '/assets/proj/glyph.png', recuperator: '/assets/proj/poster.png' }[id] }])),
   khayati: { critique: 'ON THE POVERTY OF YOUR LIFE, CONSIDERED IN ITS ECONOMIC, POLITICAL, PSYCHOLOGICAL, SEXUAL, AND PARTICULARLY INTELLECTUAL ASPECTS. 10,000 COPIES, PRINTED AT YOUR EXPENSE.', final: 'A MODEST REMEDY', prop: '/assets/liukang/sprites/special/book-sprites.png' },
   bureaucrat: { critique: "THE COMRADE'S DEATH WAS NOT ON THE AGENDA. IT IS MOVED TO ANY OTHER BUSINESS. IN FAVOUR? UNANIMOUS. THE COMRADE ABSTAINS.", final: 'UNANIMOUS', prop: '/assets/props/finalities/bureaucrat-finality-paperwork.png' },
   professor: { critique: 'QUESTION 1: ON A SCALE OF 1 TO 5, HOW ALIENATED ARE YOU? QUESTION 2: AND NOW? PLEASE ANSWER IN BLOCK CAPITALS.', final: 'N = 0', prop: '/assets/props/finalities/professor-finality-paper.png' },

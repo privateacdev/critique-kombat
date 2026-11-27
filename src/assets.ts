@@ -992,6 +992,863 @@ export const CHARACTERS = {
     DIZZY: "/assets/noobsaibot/sprites/dizzy/01.png",
     VICTORY: Array.from({ length: 10 }, (_, i) => `/assets/noobsaibot/sprites/victory/${String(i + 1).padStart(2, '0')}.png`),
     DEFEAT: Array.from({ length: 7 }, (_, i) => `/assets/noobsaibot/sprites/fall/f${String(i + 1).padStart(2, '0')}.png`)
+  },
+  crs: {
+    IDLE: [
+      "/assets/sektor/sprites/stance/01.gif",
+      "/assets/sektor/sprites/stance/02.gif",
+      "/assets/sektor/sprites/stance/03.gif",
+      "/assets/sektor/sprites/stance/04.gif",
+      "/assets/sektor/sprites/stance/05.gif",
+      "/assets/sektor/sprites/stance/06.gif",
+      "/assets/sektor/sprites/stance/07.gif",
+      "/assets/sektor/sprites/stance/08.gif",
+      "/assets/sektor/sprites/stance/09.gif"
+    ],
+    WALK_FORWARD: [
+      "/assets/sektor/sprites/walk/01.gif",
+      "/assets/sektor/sprites/walk/02.gif",
+      "/assets/sektor/sprites/walk/03.gif",
+      "/assets/sektor/sprites/walk/04.gif",
+      "/assets/sektor/sprites/walk/05.gif",
+      "/assets/sektor/sprites/walk/06.gif",
+      "/assets/sektor/sprites/walk/07.gif",
+      "/assets/sektor/sprites/walk/08.gif",
+      "/assets/sektor/sprites/walk/09.gif"
+    ],
+    WALK_BACKWARD: [
+      "/assets/sektor/sprites/walk/09.gif",
+      "/assets/sektor/sprites/walk/08.gif",
+      "/assets/sektor/sprites/walk/07.gif",
+      "/assets/sektor/sprites/walk/06.gif",
+      "/assets/sektor/sprites/walk/05.gif",
+      "/assets/sektor/sprites/walk/04.gif",
+      "/assets/sektor/sprites/walk/03.gif",
+      "/assets/sektor/sprites/walk/02.gif",
+      "/assets/sektor/sprites/walk/01.gif"
+    ],
+    RUN: [
+      "/assets/sektor/sprites/run/01.gif",
+      "/assets/sektor/sprites/run/02.gif",
+      "/assets/sektor/sprites/run/03.gif",
+      "/assets/sektor/sprites/run/04.gif",
+      "/assets/sektor/sprites/run/05.gif",
+      "/assets/sektor/sprites/run/06.gif",
+      "/assets/sektor/sprites/run/07.gif",
+      "/assets/sektor/sprites/run/08.gif",
+      "/assets/sektor/sprites/run/09.gif",
+      "/assets/sektor/sprites/run/10.gif",
+      "/assets/sektor/sprites/run/11.gif",
+      "/assets/sektor/sprites/run/12.gif"
+    ],
+    CROUCH: [
+      "/assets/sektor/sprites/duckjump/d01.gif",
+      "/assets/sektor/sprites/duckjump/d02.gif",
+      "/assets/sektor/sprites/duckjump/d03.gif"
+    ],
+    JUMP: [
+      "/assets/sektor/sprites/duckjump/f01.gif",
+      "/assets/sektor/sprites/duckjump/f02.gif",
+      "/assets/sektor/sprites/duckjump/f03.gif",
+      "/assets/sektor/sprites/duckjump/f04.gif",
+      "/assets/sektor/sprites/duckjump/f05.gif",
+      "/assets/sektor/sprites/duckjump/f06.gif",
+      "/assets/sektor/sprites/duckjump/f07.gif",
+      "/assets/sektor/sprites/duckjump/f08.gif"
+    ],
+    ATTACK_LP: [
+      "/assets/sektor/sprites/punch/01.gif",
+      "/assets/sektor/sprites/punch/02.gif",
+      "/assets/sektor/sprites/punch/03.gif",
+      "/assets/sektor/sprites/punch/04.gif"
+    ],
+    ATTACK_RP: [
+      "/assets/sektor/sprites/punch/04.gif",
+      "/assets/sektor/sprites/punch/05.gif",
+      "/assets/sektor/sprites/punch/06.gif",
+      "/assets/sektor/sprites/punch/07.gif",
+      "/assets/sektor/sprites/punch/08.gif",
+      "/assets/sektor/sprites/punch/09.gif"
+    ],
+    ATTACK_LK: [
+      "/assets/sektor/sprites/kick/01.gif",
+      "/assets/sektor/sprites/kick/02.gif",
+      "/assets/sektor/sprites/kick/03.gif",
+      "/assets/sektor/sprites/kick/04.gif",
+      "/assets/sektor/sprites/kick/05.gif",
+      "/assets/sektor/sprites/kick/06.gif"
+    ],
+    ATTACK_RK: [
+      "/assets/sektor/sprites/kick/r01.gif",
+      "/assets/sektor/sprites/kick/r02.gif",
+      "/assets/sektor/sprites/kick/r03.gif",
+      "/assets/sektor/sprites/kick/r04.gif",
+      "/assets/sektor/sprites/kick/r05.gif",
+      "/assets/sektor/sprites/kick/r06.gif",
+      "/assets/sektor/sprites/kick/r07.gif",
+      "/assets/sektor/sprites/kick/r08.gif"
+    ],
+    UPPERCUT: [
+      "/assets/sektor/sprites/punch/u01.gif",
+      "/assets/sektor/sprites/punch/u02.gif",
+      "/assets/sektor/sprites/punch/u03.gif",
+      "/assets/sektor/sprites/punch/u04.gif",
+      "/assets/sektor/sprites/punch/u05.gif"
+    ],
+    SWEEP: [
+      "/assets/sektor/sprites/kick/s01.gif",
+      "/assets/sektor/sprites/kick/s02.gif",
+      "/assets/sektor/sprites/kick/s03.gif",
+      "/assets/sektor/sprites/kick/s04.gif",
+      "/assets/sektor/sprites/kick/s05.gif",
+      "/assets/sektor/sprites/kick/s06.gif",
+      "/assets/sektor/sprites/kick/s07.gif",
+      "/assets/sektor/sprites/kick/s08.gif"
+    ],
+    CROUCH_ATTACK_P: [
+      "/assets/sektor/sprites/punch/d01.gif",
+      "/assets/sektor/sprites/punch/d02.gif",
+      "/assets/sektor/sprites/punch/d03.gif"
+    ],
+    CROUCH_ATTACK_K: [
+      "/assets/sektor/sprites/kick/d01.gif",
+      "/assets/sektor/sprites/kick/d02.gif",
+      "/assets/sektor/sprites/kick/d03.gif"
+    ],
+    THROW: [
+      "/assets/sektor/sprites/throw/03.gif",
+      "/assets/sektor/sprites/throw/04.gif",
+      "/assets/sektor/sprites/throw/05.gif",
+      "/assets/sektor/sprites/throw/06.gif",
+      "/assets/sektor/sprites/throw/07.gif",
+      "/assets/sektor/sprites/throw/08.gif",
+      "/assets/sektor/sprites/throw/09.gif",
+      "/assets/sektor/sprites/throw/10.gif",
+      "/assets/sektor/sprites/throw/11.gif",
+      "/assets/sektor/sprites/throw/12.gif",
+      "/assets/sektor/sprites/throw/13.gif",
+      "/assets/sektor/sprites/throw/14.gif",
+      "/assets/sektor/sprites/throw/15.gif",
+      "/assets/sektor/sprites/throw/16.gif",
+      "/assets/sektor/sprites/throw/17.gif",
+      "/assets/sektor/sprites/throw/18.gif"
+    ],
+    JUMP_ATTACK_P: [
+      "/assets/sektor/sprites/punch/a01.gif",
+      "/assets/sektor/sprites/punch/a02.gif",
+      "/assets/sektor/sprites/punch/a03.gif"
+    ],
+    JUMP_ATTACK_K: [
+      "/assets/sektor/sprites/kick/a04.gif",
+      "/assets/sektor/sprites/kick/a05.gif",
+      "/assets/sektor/sprites/kick/a06.gif"
+    ],
+    SPECIAL_1: [
+      "/assets/sektor/sprites/special/101.gif",
+      "/assets/sektor/sprites/special/102.gif"
+    ],
+    SPECIAL_2: [
+      "/assets/sektor/sprites/special/a101.png",
+      "/assets/sektor/sprites/special/a102.png",
+      "/assets/sektor/sprites/special/a103.png"
+    ],
+    SPECIAL_3: [
+      "/assets/sektor/sprites/punch/10.gif",
+      "/assets/sektor/sprites/punch/11.gif",
+      "/assets/sektor/sprites/punch/12.gif",
+      "/assets/sektor/sprites/punch/13.gif"
+    ],
+    SPECIAL_4: [
+      "/assets/sektor/sprites/special/201.png",
+      "/assets/sektor/sprites/special/202.gif",
+      "/assets/sektor/sprites/special/203.gif",
+      "/assets/sektor/sprites/special/204.gif"
+    ],
+    HIT_STUN: [
+      "/assets/sektor/sprites/beinghit/h01.gif",
+      "/assets/sektor/sprites/beinghit/h02.gif",
+      "/assets/sektor/sprites/beinghit/h03.gif"
+    ],
+    GRABBED: [
+      "/assets/sektor/sprites/beinghit/h01.gif",
+      "/assets/sektor/sprites/beinghit/h02.gif",
+      "/assets/sektor/sprites/beinghit/h03.gif"
+    ],
+    KNOCKDOWN: [
+      "/assets/sektor/sprites/fall/h06.gif"
+    ],
+    FALL: [
+      "/assets/sektor/sprites/fall/f01.gif",
+      "/assets/sektor/sprites/fall/f02.gif",
+      "/assets/sektor/sprites/fall/f03.gif"
+    ],
+    BLOCK: [
+      "/assets/sektor/sprites/block/01.gif",
+      "/assets/sektor/sprites/block/02.gif",
+      "/assets/sektor/sprites/block/03.gif"
+    ],
+    DIZZY: [
+      "/assets/sektor/sprites/dizzy/01.gif",
+      "/assets/sektor/sprites/dizzy/02.gif",
+      "/assets/sektor/sprites/dizzy/03.gif"
+    ],
+    VICTORY: [
+      "/assets/sektor/sprites/victory/01.gif",
+      "/assets/sektor/sprites/victory/02.gif",
+      "/assets/sektor/sprites/victory/03.gif",
+      "/assets/sektor/sprites/victory/04.gif",
+      "/assets/sektor/sprites/victory/05.gif",
+      "/assets/sektor/sprites/victory/06.gif",
+      "/assets/sektor/sprites/victory/a01.png",
+      "/assets/sektor/sprites/victory/a02.png",
+      "/assets/sektor/sprites/victory/a03.png",
+      "/assets/sektor/sprites/victory/a04.png",
+      "/assets/sektor/sprites/victory/a05.png",
+      "/assets/sektor/sprites/victory/a06.png"
+    ],
+    DEFEAT: [
+      "/assets/sektor/sprites/fall/f01.gif",
+      "/assets/sektor/sprites/fall/f02.gif",
+      "/assets/sektor/sprites/fall/f03.gif",
+      "/assets/sektor/sprites/fall/f04.gif",
+      "/assets/sektor/sprites/fall/f05.gif",
+      "/assets/sektor/sprites/fall/f06.gif",
+      "/assets/sektor/sprites/fall/f07.gif"
+    ]
+  },
+  breton: {
+    IDLE: [
+      "/assets/jax/sprites/stance/01.gif",
+      "/assets/jax/sprites/stance/02.gif",
+      "/assets/jax/sprites/stance/03.gif",
+      "/assets/jax/sprites/stance/04.gif",
+      "/assets/jax/sprites/stance/05.gif",
+      "/assets/jax/sprites/stance/06.gif",
+      "/assets/jax/sprites/stance/07.gif",
+      "/assets/jax/sprites/stance/08.gif"
+    ],
+    WALK_FORWARD: [
+      "/assets/jax/sprites/walk/01.gif",
+      "/assets/jax/sprites/walk/02.gif",
+      "/assets/jax/sprites/walk/03.gif",
+      "/assets/jax/sprites/walk/04.gif",
+      "/assets/jax/sprites/walk/05.gif",
+      "/assets/jax/sprites/walk/06.gif",
+      "/assets/jax/sprites/walk/07.gif",
+      "/assets/jax/sprites/walk/08.gif",
+      "/assets/jax/sprites/walk/09.gif"
+    ],
+    WALK_BACKWARD: [
+      "/assets/jax/sprites/walk/09.gif",
+      "/assets/jax/sprites/walk/08.gif",
+      "/assets/jax/sprites/walk/07.gif",
+      "/assets/jax/sprites/walk/06.gif",
+      "/assets/jax/sprites/walk/05.gif",
+      "/assets/jax/sprites/walk/04.gif",
+      "/assets/jax/sprites/walk/03.gif",
+      "/assets/jax/sprites/walk/02.gif",
+      "/assets/jax/sprites/walk/01.gif"
+    ],
+    RUN: [
+      "/assets/jax/sprites/run/01.gif",
+      "/assets/jax/sprites/run/02.gif",
+      "/assets/jax/sprites/run/03.gif",
+      "/assets/jax/sprites/run/04.gif",
+      "/assets/jax/sprites/run/05.gif",
+      "/assets/jax/sprites/run/06.gif",
+      "/assets/jax/sprites/run/07.gif",
+      "/assets/jax/sprites/run/08.gif",
+      "/assets/jax/sprites/run/09.gif",
+      "/assets/jax/sprites/run/10.gif",
+      "/assets/jax/sprites/run/11.gif",
+      "/assets/jax/sprites/run/12.gif"
+    ],
+    CROUCH: [
+      "/assets/jax/sprites/duckjump/d01.gif",
+      "/assets/jax/sprites/duckjump/d02.gif",
+      "/assets/jax/sprites/duckjump/d03.gif"
+    ],
+    JUMP: [
+      "/assets/jax/sprites/duckjump/f01.gif",
+      "/assets/jax/sprites/duckjump/f02.gif",
+      "/assets/jax/sprites/duckjump/f03.gif",
+      "/assets/jax/sprites/duckjump/f04.gif",
+      "/assets/jax/sprites/duckjump/f05.gif",
+      "/assets/jax/sprites/duckjump/f06.gif",
+      "/assets/jax/sprites/duckjump/f07.gif",
+      "/assets/jax/sprites/duckjump/f08.gif"
+    ],
+    ATTACK_LP: [
+      "/assets/jax/sprites/punch/01.gif",
+      "/assets/jax/sprites/punch/02.gif",
+      "/assets/jax/sprites/punch/03.gif"
+    ],
+    ATTACK_RP: [
+      "/assets/jax/sprites/punch/04.gif",
+      "/assets/jax/sprites/punch/05.gif",
+      "/assets/jax/sprites/punch/06.gif",
+      "/assets/jax/sprites/punch/07.gif"
+    ],
+    ATTACK_LK: [
+      "/assets/jax/sprites/kick/01.gif",
+      "/assets/jax/sprites/kick/02.gif",
+      "/assets/jax/sprites/kick/03.gif",
+      "/assets/jax/sprites/kick/04.gif",
+      "/assets/jax/sprites/kick/05.gif",
+      "/assets/jax/sprites/kick/06.gif",
+      "/assets/jax/sprites/kick/07.gif"
+    ],
+    ATTACK_RK: [
+      "/assets/jax/sprites/kick/r01.gif",
+      "/assets/jax/sprites/kick/r02.gif",
+      "/assets/jax/sprites/kick/r03.gif",
+      "/assets/jax/sprites/kick/r04.gif",
+      "/assets/jax/sprites/kick/r05.gif",
+      "/assets/jax/sprites/kick/r06.gif",
+      "/assets/jax/sprites/kick/r07.gif"
+    ],
+    UPPERCUT: [
+      "/assets/jax/sprites/punch/u01.gif",
+      "/assets/jax/sprites/punch/u02.gif",
+      "/assets/jax/sprites/punch/u03.gif",
+      "/assets/jax/sprites/punch/u04.gif",
+      "/assets/jax/sprites/punch/u05.gif"
+    ],
+    SWEEP: [
+      "/assets/jax/sprites/kick/s01.gif",
+      "/assets/jax/sprites/kick/s02.gif",
+      "/assets/jax/sprites/kick/s03.gif",
+      "/assets/jax/sprites/kick/s04.gif",
+      "/assets/jax/sprites/kick/s05.gif",
+      "/assets/jax/sprites/kick/s06.gif",
+      "/assets/jax/sprites/kick/s07.gif"
+    ],
+    CROUCH_ATTACK_P: [
+      "/assets/jax/sprites/block/d01.gif",
+      "/assets/jax/sprites/punch/d03.gif",
+      "/assets/jax/sprites/punch/d02.gif",
+      "/assets/jax/sprites/punch/d01.gif"
+    ],
+    CROUCH_ATTACK_K: [
+      "/assets/jax/sprites/kick/d01.gif",
+      "/assets/jax/sprites/kick/d02.gif",
+      "/assets/jax/sprites/kick/d03.gif",
+      "/assets/jax/sprites/kick/d04.gif"
+    ],
+    THROW: [
+      "/assets/jax/sprites/throw/01.gif",
+      "/assets/jax/sprites/throw/02.gif",
+      "/assets/jax/sprites/throw/03.gif",
+      "/assets/jax/sprites/throw/04.gif",
+      "/assets/jax/sprites/throw/05.gif",
+      "/assets/jax/sprites/throw/06.gif",
+      "/assets/jax/sprites/throw/07.gif"
+    ],
+    JUMP_ATTACK_P: [
+      "/assets/jax/sprites/punch/a01.png",
+      "/assets/jax/sprites/punch/a02.gif",
+      "/assets/jax/sprites/punch/a03.gif"
+    ],
+    JUMP_ATTACK_K: [
+      "/assets/jax/sprites/kick/a04.gif",
+      "/assets/jax/sprites/kick/a05.gif",
+      "/assets/jax/sprites/kick/a06.gif"
+    ],
+    SPECIAL_1: [
+      "/assets/jax/sprites/special/401.png",
+      "/assets/jax/sprites/special/402.png",
+      "/assets/jax/sprites/special/403.png",
+      "/assets/jax/sprites/special/407.png"
+    ],
+    SPECIAL_2: [
+      "/assets/jax/sprites/special/201.png",
+      "/assets/jax/sprites/special/202.png",
+      "/assets/jax/sprites/special/203.png",
+      "/assets/jax/sprites/special/204.png",
+      "/assets/jax/sprites/special/205.png",
+      "/assets/jax/sprites/special/206.png",
+      "/assets/jax/sprites/special/207.png"
+    ],
+    SPECIAL_3: [
+      "/assets/jax/sprites/special/501.png",
+      "/assets/jax/sprites/special/502.png",
+      "/assets/jax/sprites/special/503.png",
+      "/assets/jax/sprites/special/504.png",
+      "/assets/jax/sprites/special/505.png",
+      "/assets/jax/sprites/special/506.png"
+    ],
+    SPECIAL_4: [
+      "/assets/jax/sprites/special/101.gif",
+      "/assets/jax/sprites/special/102.gif"
+    ],
+    HIT_STUN: [
+      "/assets/jax/sprites/beinghit/h01.png",
+      "/assets/jax/sprites/beinghit/h02.gif"
+    ],
+    GRABBED: [
+      "/assets/jax/sprites/beinghit/h01.png",
+      "/assets/jax/sprites/beinghit/h02.gif"
+    ],
+    KNOCKDOWN: [
+      "/assets/jax/sprites/fall/h07.png"
+    ],
+    FALL: [
+      "/assets/jax/sprites/fall/f01.png",
+      "/assets/jax/sprites/fall/f02.png",
+      "/assets/jax/sprites/fall/f03.png"
+    ],
+    BLOCK: [
+      "/assets/jax/sprites/block/01.gif",
+      "/assets/jax/sprites/block/02.gif",
+      "/assets/jax/sprites/block/03.gif"
+    ],
+    DIZZY: [
+      "/assets/jax/sprites/dizzy/01.png",
+      "/assets/jax/sprites/dizzy/02.png",
+      "/assets/jax/sprites/dizzy/03.png"
+    ],
+    VICTORY: [
+      "/assets/jax/sprites/victory/01.gif",
+      "/assets/jax/sprites/victory/02.gif",
+      "/assets/jax/sprites/victory/03.gif",
+      "/assets/jax/sprites/victory/04.gif",
+      "/assets/jax/sprites/victory/05.gif",
+      "/assets/jax/sprites/victory/06.gif",
+      "/assets/jax/sprites/victory/07.gif",
+      "/assets/jax/sprites/victory/08.gif",
+      "/assets/jax/sprites/victory/09.gif",
+      "/assets/jax/sprites/victory/10.gif"
+    ],
+    DEFEAT: [
+      "/assets/jax/sprites/fall/f01.png",
+      "/assets/jax/sprites/fall/f02.png",
+      "/assets/jax/sprites/fall/f03.png",
+      "/assets/jax/sprites/fall/f04.png",
+      "/assets/jax/sprites/fall/f05.png",
+      "/assets/jax/sprites/fall/f06.png",
+      "/assets/jax/sprites/fall/f07.png",
+      "/assets/jax/sprites/fall/f08.png"
+    ]
+  },
+  isou: {
+    IDLE: [
+      "/assets/subzero/sprites/stance/01.png",
+      "/assets/subzero/sprites/stance/02.png",
+      "/assets/subzero/sprites/stance/03.png",
+      "/assets/subzero/sprites/stance/04.png",
+      "/assets/subzero/sprites/stance/05.png",
+      "/assets/subzero/sprites/stance/06.png",
+      "/assets/subzero/sprites/stance/07.png",
+      "/assets/subzero/sprites/stance/08.png",
+      "/assets/subzero/sprites/stance/09.png",
+      "/assets/subzero/sprites/stance/10.png"
+    ],
+    WALK_FORWARD: [
+      "/assets/subzero/sprites/walk/01.png",
+      "/assets/subzero/sprites/walk/02.png",
+      "/assets/subzero/sprites/walk/03.png",
+      "/assets/subzero/sprites/walk/04.png",
+      "/assets/subzero/sprites/walk/05.png",
+      "/assets/subzero/sprites/walk/06.png",
+      "/assets/subzero/sprites/walk/07.png",
+      "/assets/subzero/sprites/walk/08.png",
+      "/assets/subzero/sprites/walk/09.png"
+    ],
+    WALK_BACKWARD: [
+      "/assets/subzero/sprites/walk/09.png",
+      "/assets/subzero/sprites/walk/08.png",
+      "/assets/subzero/sprites/walk/07.png",
+      "/assets/subzero/sprites/walk/06.png",
+      "/assets/subzero/sprites/walk/05.png",
+      "/assets/subzero/sprites/walk/04.png",
+      "/assets/subzero/sprites/walk/03.png",
+      "/assets/subzero/sprites/walk/02.png",
+      "/assets/subzero/sprites/walk/01.png"
+    ],
+    RUN: [
+      "/assets/subzero/sprites/run/01.png",
+      "/assets/subzero/sprites/run/02.png",
+      "/assets/subzero/sprites/run/03.png",
+      "/assets/subzero/sprites/run/04.png",
+      "/assets/subzero/sprites/run/05.png",
+      "/assets/subzero/sprites/run/06.png",
+      "/assets/subzero/sprites/run/07.png",
+      "/assets/subzero/sprites/run/08.png",
+      "/assets/subzero/sprites/run/09.png",
+      "/assets/subzero/sprites/run/10.png"
+    ],
+    CROUCH: [
+      "/assets/subzero/sprites/duckjump/d01.png",
+      "/assets/subzero/sprites/duckjump/d02.png",
+      "/assets/subzero/sprites/duckjump/d03.png"
+    ],
+    JUMP: [
+      "/assets/subzero/sprites/duckjump/f01.png",
+      "/assets/subzero/sprites/duckjump/f02.png",
+      "/assets/subzero/sprites/duckjump/f03.png",
+      "/assets/subzero/sprites/duckjump/f04.png",
+      "/assets/subzero/sprites/duckjump/f05.png",
+      "/assets/subzero/sprites/duckjump/f06.png",
+      "/assets/subzero/sprites/duckjump/f07.png",
+      "/assets/subzero/sprites/duckjump/f08.png"
+    ],
+    ATTACK_LP: [
+      "/assets/subzero/sprites/punch/01.png",
+      "/assets/subzero/sprites/punch/02.png",
+      "/assets/subzero/sprites/punch/03.png"
+    ],
+    ATTACK_RP: [
+      "/assets/subzero/sprites/punch/04.png",
+      "/assets/subzero/sprites/punch/05.png",
+      "/assets/subzero/sprites/punch/06.png",
+      "/assets/subzero/sprites/punch/07.png"
+    ],
+    ATTACK_LK: [
+      "/assets/subzero/sprites/kick/01.png",
+      "/assets/subzero/sprites/kick/02.png",
+      "/assets/subzero/sprites/kick/03.png",
+      "/assets/subzero/sprites/kick/04.png",
+      "/assets/subzero/sprites/kick/05.png",
+      "/assets/subzero/sprites/kick/06.png"
+    ],
+    ATTACK_RK: [
+      "/assets/subzero/sprites/kick/r01.png",
+      "/assets/subzero/sprites/kick/r02.png",
+      "/assets/subzero/sprites/kick/r03.png",
+      "/assets/subzero/sprites/kick/r04.png",
+      "/assets/subzero/sprites/kick/r05.png",
+      "/assets/subzero/sprites/kick/r06.png",
+      "/assets/subzero/sprites/kick/r07.png",
+      "/assets/subzero/sprites/kick/r08.png"
+    ],
+    UPPERCUT: [
+      "/assets/subzero/sprites/punch/u01.png",
+      "/assets/subzero/sprites/punch/u02.png",
+      "/assets/subzero/sprites/punch/u03.png",
+      "/assets/subzero/sprites/punch/u04.png",
+      "/assets/subzero/sprites/punch/u05.png"
+    ],
+    SWEEP: [
+      "/assets/subzero/sprites/kick/s01.png",
+      "/assets/subzero/sprites/kick/s02.png",
+      "/assets/subzero/sprites/kick/s03.png",
+      "/assets/subzero/sprites/kick/s04.png",
+      "/assets/subzero/sprites/kick/s05.png",
+      "/assets/subzero/sprites/kick/s06.png",
+      "/assets/subzero/sprites/kick/s07.png",
+      "/assets/subzero/sprites/kick/s08.png"
+    ],
+    CROUCH_ATTACK_P: [
+      "/assets/subzero/sprites/punch/d01.png",
+      "/assets/subzero/sprites/punch/d02.png",
+      "/assets/subzero/sprites/punch/d03.png"
+    ],
+    CROUCH_ATTACK_K: [
+      "/assets/subzero/sprites/kick/d01.png",
+      "/assets/subzero/sprites/kick/d02.png",
+      "/assets/subzero/sprites/kick/d03.png"
+    ],
+    THROW: [
+      "/assets/subzero/sprites/throw/01.png",
+      "/assets/subzero/sprites/throw/02.png",
+      "/assets/subzero/sprites/throw/03.png",
+      "/assets/subzero/sprites/throw/04.png",
+      "/assets/subzero/sprites/throw/05.png",
+      "/assets/subzero/sprites/throw/06.png",
+      "/assets/subzero/sprites/throw/07.png",
+      "/assets/subzero/sprites/throw/08.png",
+      "/assets/subzero/sprites/throw/09.png"
+    ],
+    JUMP_ATTACK_P: [
+      "/assets/subzero/sprites/punch/a01.png",
+      "/assets/subzero/sprites/punch/a02.png",
+      "/assets/subzero/sprites/punch/a03.png"
+    ],
+    JUMP_ATTACK_K: [
+      "/assets/subzero/sprites/kick/a04.png",
+      "/assets/subzero/sprites/kick/a05.png",
+      "/assets/subzero/sprites/kick/a06.png"
+    ],
+    SPECIAL_1: [
+      "/assets/subzero/sprites/special/101.png",
+      "/assets/subzero/sprites/special/102.png",
+      "/assets/subzero/sprites/special/103.png"
+    ],
+    SPECIAL_2: [
+      "/assets/subzero/sprites/special/201.png",
+      "/assets/subzero/sprites/special/202.png",
+      "/assets/subzero/sprites/special/203.png"
+    ],
+    SPECIAL_3: [
+      "/assets/subzero/sprites/special/401.png",
+      "/assets/subzero/sprites/special/402.png"
+    ],
+    SPECIAL_4: [
+      "/assets/subzero/sprites/combos/11.png",
+      "/assets/subzero/sprites/combos/12.png",
+      "/assets/subzero/sprites/combos/13.png",
+      "/assets/subzero/sprites/combos/14.png",
+      "/assets/subzero/sprites/combos/15.png"
+    ],
+    HIT_STUN: [
+      "/assets/subzero/sprites/beinghit/h01.png",
+      "/assets/subzero/sprites/beinghit/h02.png",
+      "/assets/subzero/sprites/beinghit/h03.png"
+    ],
+    GRABBED: [
+      "/assets/subzero/sprites/beinghit/h01.png",
+      "/assets/subzero/sprites/beinghit/h02.png",
+      "/assets/subzero/sprites/beinghit/h03.png"
+    ],
+    KNOCKDOWN: [
+      "/assets/subzero/sprites/fall/h06.png"
+    ],
+    FALL: [
+      "/assets/subzero/sprites/fall/f01.png",
+      "/assets/subzero/sprites/fall/f02.png",
+      "/assets/subzero/sprites/fall/f03.png"
+    ],
+    BLOCK: [
+      "/assets/subzero/sprites/block/01.png",
+      "/assets/subzero/sprites/block/02.png",
+      "/assets/subzero/sprites/block/03.png"
+    ],
+    DIZZY: [
+      "/assets/subzero/sprites/dizzy/01.png",
+      "/assets/subzero/sprites/dizzy/02.png",
+      "/assets/subzero/sprites/dizzy/03.png"
+    ],
+    VICTORY: [
+      "/assets/subzero/sprites/victory/01.png",
+      "/assets/subzero/sprites/victory/02.png",
+      "/assets/subzero/sprites/victory/03.png",
+      "/assets/subzero/sprites/victory/04.png"
+    ],
+    DEFEAT: [
+      "/assets/subzero/sprites/fall/f01.png",
+      "/assets/subzero/sprites/fall/f02.png",
+      "/assets/subzero/sprites/fall/f03.png",
+      "/assets/subzero/sprites/fall/f04.png",
+      "/assets/subzero/sprites/fall/f05.png",
+      "/assets/subzero/sprites/fall/f06.png",
+      "/assets/subzero/sprites/fall/f07.png",
+      "/assets/subzero/sprites/fall/f08.png"
+    ]
+  },
+  recuperator: {
+    IDLE: [
+      "/assets/kano/sprites/stance/01.png",
+      "/assets/kano/sprites/stance/02.png",
+      "/assets/kano/sprites/stance/03.png",
+      "/assets/kano/sprites/stance/04.png",
+      "/assets/kano/sprites/stance/05.png",
+      "/assets/kano/sprites/stance/06.png"
+    ],
+    WALK_FORWARD: [
+      "/assets/kano/sprites/walk/01.png",
+      "/assets/kano/sprites/walk/02.png",
+      "/assets/kano/sprites/walk/03.png",
+      "/assets/kano/sprites/walk/04.png",
+      "/assets/kano/sprites/walk/05.png",
+      "/assets/kano/sprites/walk/06.png",
+      "/assets/kano/sprites/walk/07.png",
+      "/assets/kano/sprites/walk/08.png",
+      "/assets/kano/sprites/walk/09.png"
+    ],
+    WALK_BACKWARD: [
+      "/assets/kano/sprites/walk/09.png",
+      "/assets/kano/sprites/walk/08.png",
+      "/assets/kano/sprites/walk/07.png",
+      "/assets/kano/sprites/walk/06.png",
+      "/assets/kano/sprites/walk/05.png",
+      "/assets/kano/sprites/walk/04.png",
+      "/assets/kano/sprites/walk/03.png",
+      "/assets/kano/sprites/walk/02.png",
+      "/assets/kano/sprites/walk/01.png"
+    ],
+    RUN: [
+      "/assets/kano/sprites/run/01.png",
+      "/assets/kano/sprites/run/02.png",
+      "/assets/kano/sprites/run/03.png",
+      "/assets/kano/sprites/run/04.png",
+      "/assets/kano/sprites/run/05.png",
+      "/assets/kano/sprites/run/06.png",
+      "/assets/kano/sprites/run/07.png",
+      "/assets/kano/sprites/run/08.png",
+      "/assets/kano/sprites/run/09.png",
+      "/assets/kano/sprites/run/10.png",
+      "/assets/kano/sprites/run/11.png"
+    ],
+    CROUCH: [
+      "/assets/kano/sprites/duckjump/d01.png",
+      "/assets/kano/sprites/duckjump/d02.png",
+      "/assets/kano/sprites/duckjump/d03.png"
+    ],
+    JUMP: [
+      "/assets/kano/sprites/duckjump/f01.png",
+      "/assets/kano/sprites/duckjump/f02.png",
+      "/assets/kano/sprites/duckjump/f03.png",
+      "/assets/kano/sprites/duckjump/f04.png",
+      "/assets/kano/sprites/duckjump/f05.png",
+      "/assets/kano/sprites/duckjump/f06.png",
+      "/assets/kano/sprites/duckjump/f07.png",
+      "/assets/kano/sprites/duckjump/f08.png"
+    ],
+    ATTACK_LP: [
+      "/assets/kano/sprites/punch/01.png",
+      "/assets/kano/sprites/punch/02.png",
+      "/assets/kano/sprites/punch/03.png"
+    ],
+    ATTACK_RP: [
+      "/assets/kano/sprites/punch/04.png",
+      "/assets/kano/sprites/punch/05.png",
+      "/assets/kano/sprites/punch/06.png",
+      "/assets/kano/sprites/punch/07.png"
+    ],
+    ATTACK_LK: [
+      "/assets/kano/sprites/kick/01.png",
+      "/assets/kano/sprites/kick/02.png",
+      "/assets/kano/sprites/kick/03.png",
+      "/assets/kano/sprites/kick/04.png",
+      "/assets/kano/sprites/kick/05.png",
+      "/assets/kano/sprites/kick/06.png",
+      "/assets/kano/sprites/kick/07.png",
+      "/assets/kano/sprites/kick/08.png"
+    ],
+    ATTACK_RK: [
+      "/assets/kano/sprites/kick/r01.png",
+      "/assets/kano/sprites/kick/r02.png",
+      "/assets/kano/sprites/kick/r03.png",
+      "/assets/kano/sprites/kick/r04.png",
+      "/assets/kano/sprites/kick/r05.png",
+      "/assets/kano/sprites/kick/r06.png",
+      "/assets/kano/sprites/kick/r07.png",
+      "/assets/kano/sprites/kick/r08.png"
+    ],
+    UPPERCUT: [
+      "/assets/kano/sprites/punch/u01.png",
+      "/assets/kano/sprites/punch/u02.png",
+      "/assets/kano/sprites/punch/u03.png",
+      "/assets/kano/sprites/punch/u04.png",
+      "/assets/kano/sprites/punch/u05.png",
+      "/assets/kano/sprites/punch/u06.png"
+    ],
+    SWEEP: [
+      "/assets/kano/sprites/kick/s01.png",
+      "/assets/kano/sprites/kick/s02.png",
+      "/assets/kano/sprites/kick/s03.png",
+      "/assets/kano/sprites/kick/s04.png",
+      "/assets/kano/sprites/kick/s05.png",
+      "/assets/kano/sprites/kick/s06.png",
+      "/assets/kano/sprites/kick/s07.png"
+    ],
+    CROUCH_ATTACK_P: [
+      "/assets/kano/sprites/punch/d01.png",
+      "/assets/kano/sprites/punch/d02.png",
+      "/assets/kano/sprites/punch/d03.png"
+    ],
+    CROUCH_ATTACK_K: [
+      "/assets/kano/sprites/kick/d01.png",
+      "/assets/kano/sprites/kick/d02.png",
+      "/assets/kano/sprites/kick/d03.png"
+    ],
+    THROW: [
+      "/assets/kano/sprites/throw/01.png",
+      "/assets/kano/sprites/throw/02.png",
+      "/assets/kano/sprites/throw/03.png",
+      "/assets/kano/sprites/throw/04.png",
+      "/assets/kano/sprites/throw/05.png",
+      "/assets/kano/sprites/throw/06.png",
+      "/assets/kano/sprites/throw/07.png"
+    ],
+    JUMP_ATTACK_P: [
+      "/assets/kano/sprites/punch/a01.png",
+      "/assets/kano/sprites/punch/a02.png",
+      "/assets/kano/sprites/punch/a03.png"
+    ],
+    JUMP_ATTACK_K: [
+      "/assets/kano/sprites/kick/a04.png",
+      "/assets/kano/sprites/kick/a05.png",
+      "/assets/kano/sprites/kick/a06.png"
+    ],
+    SPECIAL_1: [
+      "/assets/kano/sprites/special/101.png",
+      "/assets/kano/sprites/special/102.png",
+      "/assets/kano/sprites/special/103.png",
+      "/assets/kano/sprites/special/104.png",
+      "/assets/kano/sprites/special/105.png",
+      "/assets/kano/sprites/special/106.png",
+      "/assets/kano/sprites/special/107.png",
+      "/assets/kano/sprites/special/108.png"
+    ],
+    SPECIAL_2: [
+      "/assets/kano/sprites/special/212.png",
+      "/assets/kano/sprites/special/213.png",
+      "/assets/kano/sprites/special/214.png",
+      "/assets/kano/sprites/special/215.png",
+      "/assets/kano/sprites/special/216.png",
+      "/assets/kano/sprites/special/217.png"
+    ],
+    SPECIAL_3: [
+      "/assets/kano/sprites/special/401.png",
+      "/assets/kano/sprites/special/402.png",
+      "/assets/kano/sprites/special/403.png"
+    ],
+    SPECIAL_4: [
+      "/assets/kano/sprites/special/218.png",
+      "/assets/kano/sprites/special/219.png",
+      "/assets/kano/sprites/special/220.png",
+      "/assets/kano/sprites/special/221.png"
+    ],
+    HIT_STUN: [
+      "/assets/kano/sprites/beinghit/h01.png",
+      "/assets/kano/sprites/beinghit/h02.png",
+      "/assets/kano/sprites/beinghit/h03.png"
+    ],
+    GRABBED: [
+      "/assets/kano/sprites/beinghit/h01.png",
+      "/assets/kano/sprites/beinghit/h02.png",
+      "/assets/kano/sprites/beinghit/h03.png"
+    ],
+    KNOCKDOWN: [
+      "/assets/kano/sprites/fall/h06.png"
+    ],
+    FALL: [
+      "/assets/kano/sprites/fall/f01.png",
+      "/assets/kano/sprites/fall/f02.png",
+      "/assets/kano/sprites/fall/f03.png"
+    ],
+    BLOCK: [
+      "/assets/kano/sprites/block/01.png",
+      "/assets/kano/sprites/block/02.png",
+      "/assets/kano/sprites/block/03.png"
+    ],
+    DIZZY: [
+      "/assets/kano/sprites/dizzy/01.png",
+      "/assets/kano/sprites/dizzy/02.png",
+      "/assets/kano/sprites/dizzy/03.png"
+    ],
+    VICTORY: [
+      "/assets/kano/sprites/victory/01.png",
+      "/assets/kano/sprites/victory/02.png",
+      "/assets/kano/sprites/victory/03.png",
+      "/assets/kano/sprites/victory/04.png",
+      "/assets/kano/sprites/victory/05.png",
+      "/assets/kano/sprites/victory/06.png",
+      "/assets/kano/sprites/victory/07.png",
+      "/assets/kano/sprites/victory/08.png",
+      "/assets/kano/sprites/victory/09.png",
+      "/assets/kano/sprites/victory/10.png"
+    ],
+    DEFEAT: [
+      "/assets/kano/sprites/fall/f01.png",
+      "/assets/kano/sprites/fall/f02.png",
+      "/assets/kano/sprites/fall/f03.png",
+      "/assets/kano/sprites/fall/f04.png",
+      "/assets/kano/sprites/fall/f05.png",
+      "/assets/kano/sprites/fall/f06.png",
+      "/assets/kano/sprites/fall/f07.png"
+    ]
   }
 } as const;
 
@@ -2094,6 +2951,878 @@ export const CHARACTER_DATA: Record<string, CharacterData> = {
         rangeY: 80,
         type: 'mid',
         knockback: 18
+      }
+    }
+  },
+  crs: {
+    id: 'crs',
+    name: 'TBD',
+    archetype: 'TBD',
+    portrait: '/assets/mugshots/sektor.png',
+    styles: ['TBD', 'TBD'],
+    scale: 1.0,
+    projectileOrigin: { x: 130, y: 220 },
+    projectileSprite: "/assets/sektor/sprites/special/106.png",
+    stats: {
+      speed: 1.0,
+      power: 1.0,
+      defense: 1.0
+    },
+    meterName: 'TBD',
+    comboTitles: ['TBD', 'TBD', 'TBD', 'TBD', 'TBD'],
+    moves: {
+      THROW: {
+        name: 'TBD',
+        damage: 20,
+        meterGain: 10,
+        startup: 5,
+        active: 5,
+        recovery: 20,
+        hitStun: 40,
+        rangeX: 60,
+        rangeY: 50,
+        type: 'mid',
+        knockback: 100,
+        isGrab: true
+      },
+      ATTACK_LP: {
+        name: 'TBD',
+        damage: 4,
+        meterGain: 5,
+        startup: 4,
+        active: 4,
+        recovery: 6,
+        hitStun: 10,
+        rangeX: 70,
+        rangeY: 40,
+        type: 'high',
+        knockback: 2
+      },
+      ATTACK_RP: {
+        name: 'TBD',
+        damage: 10,
+        meterGain: 10,
+        startup: 8,
+        active: 6,
+        recovery: 12,
+        hitStun: 15,
+        rangeX: 80,
+        rangeY: 40,
+        type: 'high',
+        knockback: 5
+      },
+      ATTACK_LK: {
+        name: 'TBD',
+        damage: 6,
+        meterGain: 8,
+        startup: 6,
+        active: 5,
+        recovery: 10,
+        hitStun: 12,
+        rangeX: 75,
+        rangeY: 30,
+        type: 'low',
+        knockback: 3
+      },
+      ATTACK_RK: {
+        name: 'TBD',
+        damage: 18,
+        meterGain: 15,
+        startup: 10,
+        active: 8,
+        recovery: 20,
+        hitStun: 25,
+        rangeX: 140,
+        rangeY: 60,
+        type: 'mid',
+        knockback: 25
+      },
+      SPECIAL_1: {
+        name: 'TBD',
+        damage: 5,
+        meterGain: 10,
+        startup: 12,
+        active: 20,
+        recovery: 20,
+        hitStun: 10,
+        rangeX: 100,
+        rangeY: 40,
+        type: 'mid',
+        knockback: 5,
+        isProjectile: true
+      },
+      SPECIAL_2: {
+        name: 'TBD',
+        damage: 25,
+        meterGain: 20,
+        startup: 8,
+        active: 5,
+        recovery: 30,
+        hitStun: 40,
+        rangeX: 60,
+        rangeY: 50,
+        type: 'mid',
+        knockback: 0
+      },
+      SPECIAL_3: {
+        name: 'TBD',
+        damage: 22,
+        meterGain: 18,
+        startup: 12,
+        active: 15,
+        recovery: 25,
+        hitStun: 35,
+        rangeX: 120,
+        rangeY: 60,
+        type: 'high',
+        knockback: 15
+      },
+      SPECIAL_4: {
+        name: 'TBD',
+        damage: 28,
+        meterGain: 25,
+        startup: 18,
+        active: 20,
+        recovery: 40,
+        hitStun: 50,
+        rangeX: 180,
+        rangeY: 100,
+        type: 'mid',
+        knockback: 25
+      },
+      UPPERCUT: {
+        name: 'TBD',
+        damage: 40,
+        meterGain: 20,
+        startup: 8,
+        active: 8,
+        recovery: 12,
+        hitStun: 60,
+        rangeX: 80,
+        rangeY: 140,
+        type: 'high',
+        knockback: 10,
+        launchForce: 25
+      },
+      SWEEP: {
+        name: 'TBD',
+        damage: 15,
+        meterGain: 15,
+        startup: 9,
+        active: 12,
+        recovery: 22,
+        hitStun: 60,
+        rangeX: 95,
+        rangeY: 35,
+        type: 'low',
+        knockback: 15,
+        groundBounce: true
+      },
+      CROUCH_ATTACK_P: {
+        name: 'TBD',
+        damage: 14,
+        meterGain: 12,
+        startup: 8,
+        active: 6,
+        recovery: 18,
+        hitStun: 22,
+        rangeX: 70,
+        rangeY: 120,
+        type: 'high',
+        knockback: 20
+      },
+      CROUCH_ATTACK_K: {
+        name: 'TBD',
+        damage: 10,
+        meterGain: 12,
+        startup: 8,
+        active: 8,
+        recovery: 18,
+        hitStun: 20,
+        rangeX: 85,
+        rangeY: 20,
+        type: 'low',
+        knockback: 0
+      },
+      JUMP_ATTACK_P: {
+        name: 'TBD',
+        damage: 8,
+        meterGain: 10,
+        startup: 4,
+        active: 10,
+        recovery: 10,
+        hitStun: 15,
+        rangeX: 70,
+        rangeY: 80,
+        type: 'mid',
+        knockback: 8
+      },
+      JUMP_ATTACK_K: {
+        name: 'TBD',
+        damage: 12,
+        meterGain: 12,
+        startup: 6,
+        active: 12,
+        recovery: 12,
+        hitStun: 20,
+        rangeX: 90,
+        rangeY: 80,
+        type: 'mid',
+        knockback: 15
+      }
+    }
+  },
+  breton: {
+    id: 'breton',
+    name: 'TBD',
+    archetype: 'TBD',
+    portrait: '/assets/mugshots/jax.png',
+    styles: ['TBD', 'TBD'],
+    scale: 1.0,
+    projectileOrigin: { x: 130, y: 220 },
+    projectileSprite: "/assets/jax/sprites/special/415.png",
+    stats: {
+      speed: 1.0,
+      power: 1.0,
+      defense: 1.0
+    },
+    meterName: 'TBD',
+    comboTitles: ['TBD', 'TBD', 'TBD', 'TBD', 'TBD'],
+    moves: {
+      THROW: {
+        name: 'TBD',
+        damage: 20,
+        meterGain: 10,
+        startup: 5,
+        active: 5,
+        recovery: 20,
+        hitStun: 40,
+        rangeX: 60,
+        rangeY: 50,
+        type: 'mid',
+        knockback: 100,
+        isGrab: true
+      },
+      ATTACK_LP: {
+        name: 'TBD',
+        damage: 4,
+        meterGain: 5,
+        startup: 4,
+        active: 4,
+        recovery: 6,
+        hitStun: 10,
+        rangeX: 70,
+        rangeY: 40,
+        type: 'high',
+        knockback: 2
+      },
+      ATTACK_RP: {
+        name: 'TBD',
+        damage: 10,
+        meterGain: 10,
+        startup: 8,
+        active: 6,
+        recovery: 12,
+        hitStun: 15,
+        rangeX: 80,
+        rangeY: 40,
+        type: 'high',
+        knockback: 5
+      },
+      ATTACK_LK: {
+        name: 'TBD',
+        damage: 6,
+        meterGain: 8,
+        startup: 6,
+        active: 5,
+        recovery: 10,
+        hitStun: 12,
+        rangeX: 75,
+        rangeY: 30,
+        type: 'low',
+        knockback: 3
+      },
+      ATTACK_RK: {
+        name: 'TBD',
+        damage: 18,
+        meterGain: 15,
+        startup: 10,
+        active: 8,
+        recovery: 20,
+        hitStun: 25,
+        rangeX: 140,
+        rangeY: 60,
+        type: 'mid',
+        knockback: 25
+      },
+      SPECIAL_1: {
+        name: 'TBD',
+        damage: 5,
+        meterGain: 10,
+        startup: 12,
+        active: 20,
+        recovery: 20,
+        hitStun: 10,
+        rangeX: 100,
+        rangeY: 40,
+        type: 'mid',
+        knockback: 5,
+        isProjectile: true
+      },
+      SPECIAL_2: {
+        name: 'TBD',
+        damage: 25,
+        meterGain: 20,
+        startup: 8,
+        active: 5,
+        recovery: 30,
+        hitStun: 40,
+        rangeX: 60,
+        rangeY: 50,
+        type: 'mid',
+        knockback: 0
+      },
+      SPECIAL_3: {
+        name: 'TBD',
+        damage: 22,
+        meterGain: 18,
+        startup: 12,
+        active: 15,
+        recovery: 25,
+        hitStun: 35,
+        rangeX: 120,
+        rangeY: 60,
+        type: 'high',
+        knockback: 15
+      },
+      SPECIAL_4: {
+        name: 'TBD',
+        damage: 28,
+        meterGain: 25,
+        startup: 18,
+        active: 20,
+        recovery: 40,
+        hitStun: 50,
+        rangeX: 180,
+        rangeY: 100,
+        type: 'mid',
+        knockback: 25
+      },
+      UPPERCUT: {
+        name: 'TBD',
+        damage: 40,
+        meterGain: 20,
+        startup: 8,
+        active: 8,
+        recovery: 12,
+        hitStun: 60,
+        rangeX: 80,
+        rangeY: 140,
+        type: 'high',
+        knockback: 10,
+        launchForce: 25
+      },
+      SWEEP: {
+        name: 'TBD',
+        damage: 15,
+        meterGain: 15,
+        startup: 9,
+        active: 12,
+        recovery: 22,
+        hitStun: 60,
+        rangeX: 95,
+        rangeY: 35,
+        type: 'low',
+        knockback: 15,
+        groundBounce: true
+      },
+      CROUCH_ATTACK_P: {
+        name: 'TBD',
+        damage: 14,
+        meterGain: 12,
+        startup: 8,
+        active: 6,
+        recovery: 18,
+        hitStun: 22,
+        rangeX: 70,
+        rangeY: 120,
+        type: 'high',
+        knockback: 20
+      },
+      CROUCH_ATTACK_K: {
+        name: 'TBD',
+        damage: 10,
+        meterGain: 12,
+        startup: 8,
+        active: 8,
+        recovery: 18,
+        hitStun: 20,
+        rangeX: 85,
+        rangeY: 20,
+        type: 'low',
+        knockback: 0
+      },
+      JUMP_ATTACK_P: {
+        name: 'TBD',
+        damage: 8,
+        meterGain: 10,
+        startup: 4,
+        active: 10,
+        recovery: 10,
+        hitStun: 15,
+        rangeX: 70,
+        rangeY: 80,
+        type: 'mid',
+        knockback: 8
+      },
+      JUMP_ATTACK_K: {
+        name: 'TBD',
+        damage: 12,
+        meterGain: 12,
+        startup: 6,
+        active: 12,
+        recovery: 12,
+        hitStun: 20,
+        rangeX: 90,
+        rangeY: 80,
+        type: 'mid',
+        knockback: 15
+      }
+    }
+  },
+  isou: {
+    id: 'isou',
+    name: 'TBD',
+    archetype: 'TBD',
+    portrait: '/assets/mugshots/subzero.png',
+    styles: ['TBD', 'TBD'],
+    scale: 1.0,
+    projectileOrigin: { x: 130, y: 220 },
+    projectileSprite: "/assets/subzero/sprites/special/106.png",
+    stats: {
+      speed: 1.0,
+      power: 1.0,
+      defense: 1.0
+    },
+    meterName: 'TBD',
+    comboTitles: ['TBD', 'TBD', 'TBD', 'TBD', 'TBD'],
+    moves: {
+      THROW: {
+        name: 'TBD',
+        damage: 20,
+        meterGain: 10,
+        startup: 5,
+        active: 5,
+        recovery: 20,
+        hitStun: 40,
+        rangeX: 60,
+        rangeY: 50,
+        type: 'mid',
+        knockback: 100,
+        isGrab: true
+      },
+      ATTACK_LP: {
+        name: 'TBD',
+        damage: 4,
+        meterGain: 5,
+        startup: 4,
+        active: 4,
+        recovery: 6,
+        hitStun: 10,
+        rangeX: 70,
+        rangeY: 40,
+        type: 'high',
+        knockback: 2
+      },
+      ATTACK_RP: {
+        name: 'TBD',
+        damage: 10,
+        meterGain: 10,
+        startup: 8,
+        active: 6,
+        recovery: 12,
+        hitStun: 15,
+        rangeX: 80,
+        rangeY: 40,
+        type: 'high',
+        knockback: 5
+      },
+      ATTACK_LK: {
+        name: 'TBD',
+        damage: 6,
+        meterGain: 8,
+        startup: 6,
+        active: 5,
+        recovery: 10,
+        hitStun: 12,
+        rangeX: 75,
+        rangeY: 30,
+        type: 'low',
+        knockback: 3
+      },
+      ATTACK_RK: {
+        name: 'TBD',
+        damage: 18,
+        meterGain: 15,
+        startup: 10,
+        active: 8,
+        recovery: 20,
+        hitStun: 25,
+        rangeX: 140,
+        rangeY: 60,
+        type: 'mid',
+        knockback: 25
+      },
+      SPECIAL_1: {
+        name: 'TBD',
+        damage: 5,
+        meterGain: 10,
+        startup: 12,
+        active: 20,
+        recovery: 20,
+        hitStun: 10,
+        rangeX: 100,
+        rangeY: 40,
+        type: 'mid',
+        knockback: 5,
+        isProjectile: true
+      },
+      SPECIAL_2: {
+        name: 'TBD',
+        damage: 25,
+        meterGain: 20,
+        startup: 8,
+        active: 5,
+        recovery: 30,
+        hitStun: 40,
+        rangeX: 60,
+        rangeY: 50,
+        type: 'mid',
+        knockback: 0
+      },
+      SPECIAL_3: {
+        name: 'TBD',
+        damage: 22,
+        meterGain: 18,
+        startup: 12,
+        active: 15,
+        recovery: 25,
+        hitStun: 35,
+        rangeX: 120,
+        rangeY: 60,
+        type: 'high',
+        knockback: 15
+      },
+      SPECIAL_4: {
+        name: 'TBD',
+        damage: 28,
+        meterGain: 25,
+        startup: 18,
+        active: 20,
+        recovery: 40,
+        hitStun: 50,
+        rangeX: 180,
+        rangeY: 100,
+        type: 'mid',
+        knockback: 25
+      },
+      UPPERCUT: {
+        name: 'TBD',
+        damage: 40,
+        meterGain: 20,
+        startup: 8,
+        active: 8,
+        recovery: 12,
+        hitStun: 60,
+        rangeX: 80,
+        rangeY: 140,
+        type: 'high',
+        knockback: 10,
+        launchForce: 25
+      },
+      SWEEP: {
+        name: 'TBD',
+        damage: 15,
+        meterGain: 15,
+        startup: 9,
+        active: 12,
+        recovery: 22,
+        hitStun: 60,
+        rangeX: 95,
+        rangeY: 35,
+        type: 'low',
+        knockback: 15,
+        groundBounce: true
+      },
+      CROUCH_ATTACK_P: {
+        name: 'TBD',
+        damage: 14,
+        meterGain: 12,
+        startup: 8,
+        active: 6,
+        recovery: 18,
+        hitStun: 22,
+        rangeX: 70,
+        rangeY: 120,
+        type: 'high',
+        knockback: 20
+      },
+      CROUCH_ATTACK_K: {
+        name: 'TBD',
+        damage: 10,
+        meterGain: 12,
+        startup: 8,
+        active: 8,
+        recovery: 18,
+        hitStun: 20,
+        rangeX: 85,
+        rangeY: 20,
+        type: 'low',
+        knockback: 0
+      },
+      JUMP_ATTACK_P: {
+        name: 'TBD',
+        damage: 8,
+        meterGain: 10,
+        startup: 4,
+        active: 10,
+        recovery: 10,
+        hitStun: 15,
+        rangeX: 70,
+        rangeY: 80,
+        type: 'mid',
+        knockback: 8
+      },
+      JUMP_ATTACK_K: {
+        name: 'TBD',
+        damage: 12,
+        meterGain: 12,
+        startup: 6,
+        active: 12,
+        recovery: 12,
+        hitStun: 20,
+        rangeX: 90,
+        rangeY: 80,
+        type: 'mid',
+        knockback: 15
+      }
+    }
+  },
+  recuperator: {
+    id: 'recuperator',
+    name: 'TBD',
+    archetype: 'TBD',
+    portrait: '/assets/mugshots/kano.png',
+    styles: ['TBD', 'TBD'],
+    scale: 1.0,
+    projectileOrigin: { x: 130, y: 220 },
+    projectileSprite: "/assets/kano/sprites/special/109.png",
+    stats: {
+      speed: 1.0,
+      power: 1.0,
+      defense: 1.0
+    },
+    meterName: 'TBD',
+    comboTitles: ['TBD', 'TBD', 'TBD', 'TBD', 'TBD'],
+    moves: {
+      THROW: {
+        name: 'TBD',
+        damage: 20,
+        meterGain: 10,
+        startup: 5,
+        active: 5,
+        recovery: 20,
+        hitStun: 40,
+        rangeX: 60,
+        rangeY: 50,
+        type: 'mid',
+        knockback: 100,
+        isGrab: true
+      },
+      ATTACK_LP: {
+        name: 'TBD',
+        damage: 4,
+        meterGain: 5,
+        startup: 4,
+        active: 4,
+        recovery: 6,
+        hitStun: 10,
+        rangeX: 70,
+        rangeY: 40,
+        type: 'high',
+        knockback: 2
+      },
+      ATTACK_RP: {
+        name: 'TBD',
+        damage: 10,
+        meterGain: 10,
+        startup: 8,
+        active: 6,
+        recovery: 12,
+        hitStun: 15,
+        rangeX: 80,
+        rangeY: 40,
+        type: 'high',
+        knockback: 5
+      },
+      ATTACK_LK: {
+        name: 'TBD',
+        damage: 6,
+        meterGain: 8,
+        startup: 6,
+        active: 5,
+        recovery: 10,
+        hitStun: 12,
+        rangeX: 75,
+        rangeY: 30,
+        type: 'low',
+        knockback: 3
+      },
+      ATTACK_RK: {
+        name: 'TBD',
+        damage: 18,
+        meterGain: 15,
+        startup: 10,
+        active: 8,
+        recovery: 20,
+        hitStun: 25,
+        rangeX: 140,
+        rangeY: 60,
+        type: 'mid',
+        knockback: 25
+      },
+      SPECIAL_1: {
+        name: 'TBD',
+        damage: 5,
+        meterGain: 10,
+        startup: 12,
+        active: 20,
+        recovery: 20,
+        hitStun: 10,
+        rangeX: 100,
+        rangeY: 40,
+        type: 'mid',
+        knockback: 5,
+        isProjectile: true
+      },
+      SPECIAL_2: {
+        name: 'TBD',
+        damage: 25,
+        meterGain: 20,
+        startup: 8,
+        active: 5,
+        recovery: 30,
+        hitStun: 40,
+        rangeX: 60,
+        rangeY: 50,
+        type: 'mid',
+        knockback: 0
+      },
+      SPECIAL_3: {
+        name: 'TBD',
+        damage: 22,
+        meterGain: 18,
+        startup: 12,
+        active: 15,
+        recovery: 25,
+        hitStun: 35,
+        rangeX: 120,
+        rangeY: 60,
+        type: 'high',
+        knockback: 15
+      },
+      SPECIAL_4: {
+        name: 'TBD',
+        damage: 28,
+        meterGain: 25,
+        startup: 18,
+        active: 20,
+        recovery: 40,
+        hitStun: 50,
+        rangeX: 180,
+        rangeY: 100,
+        type: 'mid',
+        knockback: 25
+      },
+      UPPERCUT: {
+        name: 'TBD',
+        damage: 40,
+        meterGain: 20,
+        startup: 8,
+        active: 8,
+        recovery: 12,
+        hitStun: 60,
+        rangeX: 80,
+        rangeY: 140,
+        type: 'high',
+        knockback: 10,
+        launchForce: 25
+      },
+      SWEEP: {
+        name: 'TBD',
+        damage: 15,
+        meterGain: 15,
+        startup: 9,
+        active: 12,
+        recovery: 22,
+        hitStun: 60,
+        rangeX: 95,
+        rangeY: 35,
+        type: 'low',
+        knockback: 15,
+        groundBounce: true
+      },
+      CROUCH_ATTACK_P: {
+        name: 'TBD',
+        damage: 14,
+        meterGain: 12,
+        startup: 8,
+        active: 6,
+        recovery: 18,
+        hitStun: 22,
+        rangeX: 70,
+        rangeY: 120,
+        type: 'high',
+        knockback: 20
+      },
+      CROUCH_ATTACK_K: {
+        name: 'TBD',
+        damage: 10,
+        meterGain: 12,
+        startup: 8,
+        active: 8,
+        recovery: 18,
+        hitStun: 20,
+        rangeX: 85,
+        rangeY: 20,
+        type: 'low',
+        knockback: 0
+      },
+      JUMP_ATTACK_P: {
+        name: 'TBD',
+        damage: 8,
+        meterGain: 10,
+        startup: 4,
+        active: 10,
+        recovery: 10,
+        hitStun: 15,
+        rangeX: 70,
+        rangeY: 80,
+        type: 'mid',
+        knockback: 8
+      },
+      JUMP_ATTACK_K: {
+        name: 'TBD',
+        damage: 12,
+        meterGain: 12,
+        startup: 6,
+        active: 12,
+        recovery: 12,
+        hitStun: 20,
+        rangeX: 90,
+        rangeY: 80,
+        type: 'mid',
+        knockback: 15
       }
     }
   }

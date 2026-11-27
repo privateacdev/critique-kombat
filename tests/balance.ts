@@ -10,7 +10,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce<[string, string][]>
 const [sliceI, sliceN] = (args.slice ?? '0/1').split('/').map(Number);
 const N = Number(args.n ?? 20);
 const OUT = args.out ?? '/dev/stdout';
-const CHARS = ['khayati', 'bureaucrat', 'professor', 'maoist', 'debord'];
+const CHARS = ['khayati', 'bureaucrat', 'professor', 'maoist', 'debord', 'crs', 'breton', 'isou', 'recuperator'];
 const texts = { roundCalls: ['R1', 'R2', 'R3'], fight: 'F', ko: 'KO', timeUp: 'T', draw: 'D', finish: 'FIN', finisherDone: '', wins: (n: string) => n, perfect: 'P', comboTitles: [[], []] as [string[], string[]] };
 
 type MoveStat = { starts: number; hits: number; blocks: number; whiffs: number; dmg: number; punishedOn: number; counterHits: number; airHits: number };

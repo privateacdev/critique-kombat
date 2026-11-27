@@ -153,6 +153,51 @@ export const MOVESETS: Record<string, MoveSet> = {
     chains: [['hp', 'hp', 'lp', 'lk'], ['lp', 'lp', 'hk']],
     finisher: { name: 'EXCLUSION' },
   },
+  // ---- CPU opponents (not on the select screen) ----
+  crs: {
+    maxHp: 100, shortName: 'CRS',
+    normals: baseNormals({ throw: 'Into the Van', lp: 'Show Your Papers', hp: 'Baton Charge', lk: 'Boot', hk: 'Riot Shield', uppercut: 'CRS = SS', sweep: 'Clear the Square', cp: 'Kidney Shot', ck: 'Ankle Cuffs', jp: 'Charge', jk: 'Over the Barricade' }, 1),
+    specials: [
+      { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Tear Gas Canister', 'SPECIAL_1', { startup: 12, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Tear Gas Canister', color: '#8a8a8a', sprite: '/assets/proj/canister.png', w: 26, h: 16, speed: 3.6, damage: 10 }) }) },
+      { motion: BF, button: 'hk', notation: 'B,F + HK', move: special('s2', 'Clear Gay-Lussac', 'SPECIAL_3', { startup: 8, active: 14, recovery: 18, damage: 13, selfVxActive: 6.2, knock: 'blowback', hitbox: { x: 4, y: 50, w: 46, h: 44 } }) },
+      { motion: DU, button: 'hp', notation: 'D,U + HP', move: special('s3', 'Off the Barricade', 'SPECIAL_4', { startup: 8, active: 8, recovery: 30, damage: 11, selfVy: 6.6, knock: 'launch', hitbox: { x: 0, y: 50, w: 44, h: 70 } }) },
+    ],
+    chains: [['hp', 'hp', 'lk'], ['lk', 'lk', 'hk']],
+    finisher: { name: 'RESURFACING' },
+  },
+  breton: {
+    maxHp: 132, shortName: 'BRETON',
+    normals: baseNormals({ throw: 'Excommunication', lp: 'Automatic Writing', hp: 'Mad Love', lk: 'Nadja', hk: 'Communicating Vessels', uppercut: 'Convulsive Beauty', sweep: 'Black Humor', cp: 'Soluble Fish', ck: 'Dream Diary', jp: "Pope's Blessing", jk: 'Arcane 17' }, 1),
+    specials: [
+      { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Exquisite Corpse', 'SPECIAL_1', { startup: 12, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Exquisite Corpse', color: '#f2ead2', sprite: '/assets/proj/corpse.png', w: 24, h: 20, speed: 4.6, damage: 9 }) }) },
+      { motion: FF, button: 'lk', notation: 'F,F + LK', move: special('s2', 'Into the Crowd', 'SPECIAL_3', { startup: 6, active: 14, recovery: 16, damage: 11, blockstun: 16, selfVxActive: 4, knock: 'blowback', hitbox: { x: 4, y: 40, w: 50, h: 40 } }) },
+      { motion: QCB, button: 'hp', notation: 'D,B + HP', move: special('s3', 'Second Manifesto', 'SPECIAL_4', { startup: 9, active: 6, recovery: 24, damage: 12, knock: 'launch', launchVy: 7, hitbox: { x: 0, y: 40, w: 50, h: 80 } }) },
+    ],
+    chains: [['hp', 'hp', 'lp'], ['lp', 'lp', 'hk']],
+    finisher: { name: 'FIXED-EXPLOSIVE' },
+  },
+  isou: {
+    maxHp: 98, shortName: 'ISOU',
+    normals: baseNormals({ throw: 'Priority Claim', lp: 'The Letter A', hp: 'Hypergraphic', lk: 'Chiseling', hk: 'Amplic Phase', uppercut: 'Messiah Complex', sweep: 'Nuclear Economy', cp: 'Lower Case', ck: 'Onomatopoeia', jp: 'Cannes 1951', jk: 'The Chaplin Affair' }, 1),
+    specials: [
+      { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Slime and Eternity', 'SPECIAL_1', { startup: 11, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Slime and Eternity', color: '#8acb3a', sprite: '/assets/proj/glyph.png', w: 22, h: 22, speed: 5.4, damage: 9 }) }) },
+      { motion: BF, button: 'lk', notation: 'B,F + LK', move: special('s2', 'Uprising of Youth', 'SPECIAL_3', { startup: 8, active: 12, recovery: 22, damage: 11, selfVxActive: 5.5, knock: 'trip', guard: 'low', hitbox: { x: 4, y: 0, w: 50, h: 30 } }) },
+      { motion: QCB, button: 'hp', notation: 'D,B + HP', move: special('s3', 'Discrepant Cut', 'SPECIAL_4', { startup: 8, active: 6, recovery: 22, damage: 12, knock: 'launch', launchVy: 6.5, hitbox: { x: 0, y: 40, w: 50, h: 80 } }) },
+    ],
+    chains: [['lp', 'lp', 'hp'], ['hp', 'hp', 'lk']],
+    finisher: { name: 'CHISELING PHASE' },
+  },
+  recuperator: {
+    maxHp: 120, shortName: 'RECUPERATOR',
+    normals: baseNormals({ throw: 'Close the Deal', lp: 'Cold Call', hp: 'Upsell', lk: 'Foot in the Door', hk: 'Brand Refresh', uppercut: 'Rising Stock', sweep: 'Clearance Sale', cp: 'Small Print', ck: 'Loss Leader', jp: 'Billboard', jk: 'Airdrop' }, 1),
+    specials: [
+      { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Poster Reprint', 'SPECIAL_1', { startup: 12, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Poster Reprint', color: '#c42a20', sprite: '/assets/proj/poster.png', w: 20, h: 24, speed: 4.2, damage: 10 }) }) },
+      { motion: BF, button: 'hp', notation: 'B,F + HP', move: special('s2', 'Hard Sell', 'SPECIAL_3', { startup: 9, active: 12, recovery: 18, damage: 12, blockstun: 15, selfVxActive: 6.6, knock: 'blowback', hitbox: { x: 4, y: 50, w: 48, h: 44 } }) },
+      { motion: DU, button: 'hk', notation: 'D,U + HK', move: special('s3', 'Product Launch', 'SPECIAL_4', { startup: 8, active: 8, recovery: 30, damage: 10, selfVy: 6.6, knock: 'launch', hitbox: { x: 0, y: 50, w: 44, h: 70 } }) },
+    ],
+    chains: [['hp', 'hp', 'lk', 'hk'], ['lp', 'lp', 'hp']],
+    finisher: { name: 'COMMEMORATION' },
+  },
 };
 
 // Hurtbox heights and hitboxes measured from each character's sprites

@@ -19,7 +19,7 @@ for (const f of process.argv.slice(2)) {
   for (const [k, v] of Object.entries<number>(d.comboHist)) comboHist[k] = (comboHist[k] ?? 0) + v;
 }
 const pct = (a: number, b: number) => (b ? ((100 * a) / b).toFixed(0) + '%' : '-');
-const CH = ['khayati', 'bureaucrat', 'professor', 'maoist', 'debord'];
+const CH = ['khayati', 'bureaucrat', 'professor', 'maoist', 'debord', 'crs', 'breton', 'isou', 'recuperator'];
 const out: string[] = [];
 const P = (s = '') => out.push(s);
 
