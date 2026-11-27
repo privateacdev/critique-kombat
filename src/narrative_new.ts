@@ -199,3 +199,211 @@ export const NEW_SCENARIOS: Record<string, Scenario> = {
     ['DEBORD', 'Then this copy I deliver by hand.'],
   ]),
 };
+
+// Pre-fight scenes for the four new characters as players, keyed
+// `${player}_vs_${opponent}`. The fight against Debord is the last on the ladder.
+export const NEW_PLAYER_SCENARIOS: Record<string, Scenario> = {
+  // CRS VS X
+  crs_vs_bureaucrat: scene('crs_vs_bureaucrat', 'CRS SS, 1948', [
+    ['CRS', 'CRS SS. The students chant it every night. Your miners made it up in 1948.'],
+    ['BUREAUCRAT', 'The Party has not authorized the students to use it.'],
+    ['CRS', 'Then we have the same grievance. You take the left arm.'],
+  ]),
+  crs_vs_professor: scene('crs_vs_professor', 'PARTICIPANT OBSERVER', [
+    ['PROFESSOR', 'Sociology, Nanterre. I am on the boulevard as a participant observer.'],
+    ['CRS', 'Participating with which side?'],
+    ['PROFESSOR', 'Neither. I observe from the middle.'],
+    ['CRS', 'The middle is where the gas goes.'],
+  ]),
+  crs_vs_recuperator: scene('crs_vs_recuperator', 'POSTER BOY', [
+    ['RECUPERATOR', 'The poster with SS on your shield. Collectors fight over it.'],
+    ['CRS', 'It is my face. Where is my share?'],
+    ['RECUPERATOR', 'Nobody on a poster gets paid. Ask the workers on the other ones.'],
+  ]),
+  crs_vs_khayati: scene('crs_vs_khayati', 'IN THE BUS', [
+    ['CRS', 'Six hours in the bus, waiting for orders. Someone left your pamphlet on the seat.'],
+    ['KHAYATI', 'Then you know where you rank.'],
+    ['CRS', 'I never got that far. The title took six hours.'],
+  ]),
+  crs_vs_maoist: scene('crs_vs_maoist', 'THE JUNE 12 DECREE', [
+    ['CRS', 'June 12. The Minister dissolved your organization by decree, on one page with the Trotskyists.'],
+    ['MAOIST', 'With the Trotskyists? That is a provocation!'],
+    ['CRS', 'The Minister does not read the small print. Neither do I.'],
+  ]),
+  crs_vs_isou: scene('crs_vs_isou', 'THE ORGANIZER', [
+    ['CRS', 'Monsieur Isou. You say you predicted this riot in 1949.'],
+    ['ISOU', 'The Uprising of Youth. Every barricade in Paris is my idea.'],
+    ['CRS', 'Then you are the organizer. In the van.'],
+    ['ISOU', 'I said the idea. The paving stones are plagiarism.'],
+  ]),
+  crs_vs_breton: scene('crs_vs_breton', 'THE SIMPLEST ACT', [
+    ['CRS', 'Second Manifesto. The simplest surrealist act: into the street, revolvers in hand, fire into the crowd.'],
+    ['BRETON', 'An image, officer. Nobody was meant to do it.'],
+    ['CRS', 'I face the crowd every night with orders not to fire. And they call me the brute.'],
+  ]),
+  crs_vs_debord: scene('crs_vs_debord', 'RUE DE SEINE', [
+    ['CRS', 'Never work. Rue de Seine, 1953. The Ministry has wanted the author ever since.'],
+    ['DEBORD', 'Fifteen years on one sentence. You are the only reader who has never missed a day.'],
+    ['CRS', 'I am on overtime. Tonight you sign it.'],
+  ]),
+
+  // BRETON VS X
+  breton_vs_bureaucrat: scene('breton_vs_bureaucrat', 'THE CONGRESS, 1935', [
+    ['BRETON', 'Ehrenburg wrote that we surrealists cared only for dreams and pederasty. I slapped him in the street.'],
+    ['BUREAUCRAT', 'And the Congress struck you from the speakers. Éluard read your text late on the last night.'],
+    ['BRETON', 'Tonight I speak first.'],
+  ]),
+  breton_vs_professor: scene('breton_vs_professor', 'WHO AM I?', [
+    ['PROFESSOR', 'Question one. Who are you? Please tick one box.'],
+    ['BRETON', 'Who am I? It is the first line of Nadja. A whole book did not settle it.'],
+    ['PROFESSOR', 'I shall tick "other". It is my largest category.'],
+  ]),
+  breton_vs_recuperator: scene('breton_vs_recuperator', 'AVIDA DOLLARS', [
+    ['RECUPERATOR', 'We hired your Dalí for Lanvin chocolate. On television he says he is crazy about it.'],
+    ['BRETON', 'He is not mine. I put him on trial in 1934 and renamed him Avida Dollars.'],
+    ['RECUPERATOR', 'We know. That is why he was available.'],
+  ]),
+  breton_vs_khayati: scene('breton_vs_khayati', 'STRASBOURG, 1966', [
+    ['BRETON', 'A student scandal, a court case, the papers in uproar. I could have used you in 1925.'],
+    ['KHAYATI', 'You died in September. We started in November. It seemed polite to wait.'],
+    ['BRETON', 'Polite. I would have expelled you for that alone.'],
+  ]),
+  breton_vs_maoist: scene('breton_vs_maoist', 'DICTATION', [
+    ['MAOIST', "I recite the Chairman's quotations every morning. I no longer need to think about them."],
+    ['BRETON', 'Dictation of thought, free of any control by reason. I defined surrealism that way in 1924.'],
+    ['MAOIST', 'Slander! I have never dreamed in my life!'],
+  ]),
+  breton_vs_isou: scene('breton_vs_isou', 'POPE AND MESSIAH', [
+    ['BRETON', 'They call me the pope of surrealism. You announced yourself as the messiah.'],
+    ['ISOU', 'Gallimard, 1947. A messiah outranks a pope.'],
+    ['BRETON', 'Popes outlast messiahs. It is the whole history of the Church.'],
+    ['ISOU', 'I outlived you by forty years.'],
+  ]),
+  breton_vs_crs: scene('breton_vs_crs', 'THE GOLD OF TIME', [
+    ['BRETON', 'Officer, I have come back for May. The walls say power to the imagination.'],
+    ['CRS', 'Papers.'],
+    ['BRETON', 'Batignolles cemetery, 1966. My stone says I seek the gold of time.'],
+    ['CRS', 'Gold. Turn out your pockets.'],
+  ]),
+  breton_vs_debord: scene('breton_vs_debord', 'BITTER VICTORY', [
+    ['BRETON', 'Your first issue, 1958. The bitter victory of surrealism. Tell me what I won.'],
+    ['DEBORD', 'The shop windows. Your dreams sell perfume now, and they shock nobody.'],
+    ['BRETON', 'So you inherited nothing from me.'],
+    ['DEBORD', 'One thing. The expulsions. We kept them in good repair.'],
+  ]),
+
+  // ISOU VS X
+  isou_vs_bureaucrat: scene('isou_vs_bureaucrat', 'NUCLEAR ECONOMICS', [
+    ['ISOU', 'My Treatise on Nuclear Economics, 1949. It corrects Marx on every page.'],
+    ['BUREAUCRAT', 'The Party opposes the bomb. We collected the signatures in 1950.'],
+    ['ISOU', 'Nuclear as in nucleus. The young are the nucleus, not the workers.'],
+    ['BUREAUCRAT', 'Then we oppose the young as well. Sign here.'],
+  ]),
+  isou_vs_professor: scene('isou_vs_professor', 'DISCREPANT LECTURE', [
+    ['ISOU', 'Your slides have nothing to do with what you are saying.'],
+    ['PROFESSOR', 'The projectionist mixed up the trays. I went on regardless.'],
+    ['ISOU', 'Sound and image apart. Discrepant cinema, 1951. You owe me a royalty.'],
+  ]),
+  isou_vs_recuperator: scene('isou_vs_recuperator', 'THE DETERGENT BOX', [
+    ['RECUPERATOR', 'The new detergent box. Big letters, scrambled, no words. Very modern.'],
+    ['ISOU', 'Lettrism! 1945! That is plagiarism!'],
+    ['RECUPERATOR', 'Would you prefer that we stopped?'],
+    ['ISOU', 'I would prefer my name on the box.'],
+  ]),
+  isou_vs_khayati: scene('isou_vs_khayati', 'THIRD GENERATION', [
+    ['ISOU', 'Debord was my disciple. You were his. That makes you a Lettrist, third generation.'],
+    ['KHAYATI', 'Then I keep the family tradition. Each generation walks out on the last.'],
+    ['ISOU', 'Ingratitude is also my invention.'],
+  ]),
+  isou_vs_maoist: scene('isou_vs_maoist', 'A HUNDRED SCHOOLS', [
+    ['ISOU', 'Let a hundred schools of thought contend. The Chairman, 1956. Ninety-nine of them copied me.'],
+    ['MAOIST', 'In 1957 the Party pulled up the poisonous weeds!'],
+    ['ISOU', 'Good. Leave the hundredth.'],
+  ]),
+  isou_vs_breton: scene('isou_vs_breton', 'DOWN TO THE LETTER', [
+    ['ISOU', 'Dada broke the word. Surrealism only shuffled the sentences. I went down to the letter.'],
+    ['BRETON', 'And the next young man will go down to the dot, and call you old.'],
+    ['ISOU', 'The dot is mine already. Hypergraphics, 1950.'],
+  ]),
+  isou_vs_crs: scene('isou_vs_crs', 'INTERNALS', [
+    ['ISOU', 'Officer, you look twenty. The young are outside the economy. You belong with us.'],
+    ['CRS', 'Twenty-four. I have a salary, a pension, and a bed in barracks.'],
+    ['ISOU', 'Then you are an internal. My nuclear economics says the externals hit back.'],
+  ]),
+  isou_vs_debord: scene('isou_vs_debord', 'THESIS 207', [
+    ['ISOU', 'Thesis 207. Plagiarism is necessary. You printed that to keep everything you took from me.'],
+    ['DEBORD', 'I took that sentence from Lautréamont, too, without credit. I was being consistent.'],
+    ['ISOU', 'Then you admit you are a thief!'],
+    ['DEBORD', 'Progress implies it. You stayed behind in 1952, defending Chaplin.'],
+  ]),
+
+  // RECUPERATOR VS X
+  recuperator_vs_bureaucrat: scene('recuperator_vs_bureaucrat', 'THE MERGER', [
+    ['RECUPERATOR', 'Debord says you are the concentrated spectacle and I am the diffuse. Let us talk merger.'],
+    ['BUREAUCRAT', 'The Party never merges. It absorbs, and issues a communiqué.'],
+    ['RECUPERATOR', 'Too late. In 1988 he said we had merged already. He called it the integrated spectacle.'],
+  ]),
+  recuperator_vs_professor: scene('recuperator_vs_professor', 'FIRST TO MARKET', [
+    ['RECUPERATOR', 'A book on May? The barricades are still warm. I need six months for a campaign.'],
+    ['PROFESSOR', 'Mine is at the printer. I wrote it during the strike. Nobody was teaching.'],
+    ['RECUPERATOR', 'You beat me to market. That has never happened.'],
+  ]),
+  recuperator_vs_khayati: scene('recuperator_vs_khayati', 'THE MARKET STUDY', [
+    ['RECUPERATOR', 'Your pamphlet calls the student a model consumer of culture. Accurate, detailed, and free.'],
+    ['KHAYATI', 'It was a declaration of war.'],
+    ['RECUPERATOR', 'So is every good market study. I had it bound for the board.'],
+  ]),
+  recuperator_vs_maoist: scene('recuperator_vs_maoist', 'LA CHINOISE', [
+    ['RECUPERATOR', 'Godard put your cell in La Chinoise. Red books on every shelf. The look is everywhere.'],
+    ['MAOIST', 'La Chinoise is a petty-bourgeois caricature!'],
+    ['RECUPERATOR', 'It is still showing. Your cell has split twice since it opened.'],
+  ]),
+  recuperator_vs_isou: scene('recuperator_vs_isou', 'NEW AND IMPROVED', [
+    ['RECUPERATOR', 'New. The best word in advertising. You have claimed it for everything since 1945.'],
+    ['ISOU', 'Because I was first. Every time.'],
+    ['RECUPERATOR', 'Then you are not an avant-garde, Monsieur Isou. You are a product launch.'],
+  ]),
+  recuperator_vs_breton: scene('recuperator_vs_breton', 'BRAINSTORMING', [
+    ['RECUPERATOR', 'At the agency we brainstorm. Everyone says whatever comes into his head, and nobody may criticize.'],
+    ['BRETON', 'Automatic writing. Soupault and I wrote The Magnetic Fields that way in 1919.'],
+    ['RECUPERATOR', 'Same method. We bill by the hour.'],
+  ]),
+  recuperator_vs_crs: scene('recuperator_vs_crs', 'THE PAVING STONES', [
+    ['RECUPERATOR', 'The city is asphalting the boulevard Saint-Michel. I have bought all the paving stones.'],
+    ['CRS', 'They were evidence. Half of them hit my company.'],
+    ['RECUPERATOR', 'Then they are signed. Those go for double.'],
+  ]),
+  recuperator_vs_debord: scene('recuperator_vs_debord', 'GALLIMARD, 1992', [
+    ['RECUPERATOR', 'Gallimard, 1992. After everything, you signed with the biggest house in Paris.'],
+    ['DEBORD', 'With a new preface. It says the book was written deliberately to harm spectacular society.'],
+    ['RECUPERATOR', 'We loved it. Harm tests beautifully. We are putting it on the back cover.'],
+  ]),
+};
+
+const loseScene = (player: string, title: string, dialogue: [string, string][]): Scenario => ({
+  id: `lose_${player}`,
+  title,
+  backgroundClass: 'bg-black',
+  actors: [{ characterId: player, position: 'center', action: 'DEFEAT', direction: 1 }],
+  dialogue: dialogue.map(([speaker, text]) => ({ speaker, text })),
+});
+
+// Lose screens for the four new players, keyed by player id.
+export const NEW_LOSE_SCENARIOS: Record<string, Scenario> = {
+  crs: loseScene('crs', 'BY MORNING', [
+    ['CRS', 'Move along. There is nothing to see.'],
+    ['NARRATOR', 'THE ATELIER POPULAIRE HAD IT ON A POSTER BY MORNING, WITH SS ON THE SHIELD.'],
+  ]),
+  breton: loseScene('breton', 'THE LAST MEETING', [
+    ['BRETON', 'Call the group to the café. Tonight we put the winner on trial.'],
+    ['NARRATOR', 'THE GROUP OUTLIVED HIM BY THREE YEARS. IN 1969 IT ANNOUNCED ITS OWN END IN LE MONDE.'],
+  ]),
+  isou: loseScene('isou', 'FIRST TO LOSE', [
+    ['ISOU', 'I predicted this defeat in 1949. I was the first to lose.'],
+    ['NARRATOR', 'HE HAS FILED A PRIORITY CLAIM ON THE WINNER. THE WINNER IS NOW A LETTRIST.'],
+  ]),
+  recuperator: loseScene('recuperator', 'LIMITED EDITION', [
+    ['RECUPERATOR', 'Wonderful. A defeat, with photographs. Give it ten years and it is an anniversary.'],
+    ['NARRATOR', 'BY MORNING IT WAS ON A T-SHIRT. HE OWNED THE RIGHTS.'],
+  ]),
+};

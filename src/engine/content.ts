@@ -3,7 +3,7 @@
 // announcer, finishers, bonus stage and menus.
 
 import { SCENARIOS, LOSE_SCENARIOS, ENDING_SCENARIO, type Scenario } from '../narrative';
-import { NEW_CHARACTERS, NEW_SCENARIOS } from '../narrative_new';
+import { NEW_CHARACTERS, NEW_SCENARIOS, NEW_PLAYER_SCENARIOS, NEW_LOSE_SCENARIOS } from '../narrative_new';
 import { CHARACTER_DATA } from '../assets';
 import type { MatchTexts } from './sim';
 import { MOVESETS } from './moves';
@@ -75,7 +75,7 @@ export function ladderFor(player: string): string[] {
 }
 
 export function scenarioFor(p: string, e: string): Scenario {
-  return SCENARIOS[`${p}_vs_${e}`] ?? NEW_SCENARIOS[`${p}_vs_${e}`] ?? {
+  return SCENARIOS[`${p}_vs_${e}`] ?? NEW_SCENARIOS[`${p}_vs_${e}`] ?? NEW_PLAYER_SCENARIOS[`${p}_vs_${e}`] ?? {
     id: `${p}_vs_${e}`, title: 'UNSCHEDULED MEETING', backgroundClass: '', actors: [],
     dialogue: [
       { speaker: ROSTER[p]?.name ?? p, text: "This was not on anyone's agenda." },
@@ -83,7 +83,7 @@ export function scenarioFor(p: string, e: string): Scenario {
     ],
   };
 }
-export const loseScenario = (p: string): Scenario | undefined => LOSE_SCENARIOS[p];
+export const loseScenario = (p: string): Scenario | undefined => LOSE_SCENARIOS[p] ?? NEW_LOSE_SCENARIOS[p];
 const SPEAKER: Record<string, string> = { khayati: 'KHAYATI', bureaucrat: 'BUREAUCRAT', professor: 'PROFESSOR', maoist: 'MAOIST', debord: 'DEBORD', crs: 'CRS', breton: 'BRETON', isou: 'ISOU', recuperator: 'RECUPERATOR' };
 // The ending is spoken by the last boss. Debord's own ladder ends with Khayati.
 export function endingFor(player: string): Scenario {
