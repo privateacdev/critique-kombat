@@ -284,24 +284,22 @@ export class Game {
 
   drawSelect(ctx: CanvasRenderingContext2D) {
     const wm = img('/assets/wordmark.png');
-    if (wm) { const h = 30, w = Math.round(wm.naturalWidth * h / wm.naturalHeight); blit(ctx, wm, (W - w) / 2, 4, w, h); }
-    drawText(ctx, UI.selectTitle, W / 2, 40, { color: PAL.white, align: 'center' });
-    // left half: the grid of mugshots, centred
+    if (wm) { const h = 20, w = Math.round(wm.naturalWidth * h / wm.naturalHeight); blit(ctx, wm, (W - w) / 2, 2, w, h); }
+    drawText(ctx, UI.selectTitle, W / 2, 25, { color: PAL.white, align: 'center' });
+    // left half: the 3x3 grid of full mugshot cards (48x59 in a 2 px frame)
     const r = this.roster();
-    const cols = 3, rows = Math.ceil(r.length / cols);
-    const cw = 52, ch = 54, gap = 4; // mugs cropped to their top 50 px so nine fit
-    const gw = cols * cw + (cols - 1) * gap, gh = rows * ch + (rows - 1) * gap;
-    const x0 = Math.round(12 + (184 - gw) / 2), y0 = Math.round(54 + (174 - gh) / 2);
+    const cols = 3, cw = 52, ch = 63, gap = 3;
+    const gw = cols * cw + (cols - 1) * gap;
+    const x0 = Math.round(12 + (184 - gw) / 2), y0 = 38;
     r.forEach((id, i) => {
       const cx = x0 + (i % cols) * (cw + gap), cy = y0 + Math.floor(i / cols) * (ch + gap);
       const sel = i === this.cursor;
       frame(ctx, cx, cy, cw, ch, '#1a1410', sel ? (blink(this.t, 8) ? PAL.gold : PAL.red) : '#4a3a2a');
-      const mug = img(this.locked(id) ? '/assets/mugshots/questionmark.png' : ROSTER[id].mug);
-      if (mug) ctx.drawImage(mug, 0, 0, 48, 50, cx + 2, cy + 2, 48, 50);
+      blit(ctx, img(this.locked(id) ? '/assets/mugshots/questionmark.png' : ROSTER[id].mug), cx + 2, cy + 2, 48, 59);
     });
     // right half: the highlighted fighter, framed, with name plate underneath
     const id = r[this.cursor];
-    const px = 206, pw = 182, py = 54, ph = 130;
+    const px = 206, pw = 182, py = 38, ph = 146;
     frame(ctx, px, py, pw, ph, '#0c0a08', '#4a3a2a');
     const v = img(ROSTER[id].versus);
     if (v) {
