@@ -8,7 +8,7 @@ import { drawMatch, PAL, type Scene } from './render';
 import { makeAI, aiInput, type AIState } from './ai';
 import { MOVESETS } from './moves';
 import { drawText, wrapText, measureText } from './font';
-import { ROSTER, ROSTER_IDS, ladderFor, scenarioFor, loseScenario, endingFor, STAGE_BGS, STORY_BG, UI, BONUS_STATES, matchTexts, FINISHERS } from './content';
+import { ROSTER, SELECT_IDS, OPPONENT_IDS, ladderFor, scenarioFor, loseScenario, endingFor, STAGE_BGS, STORY_BG, UI, BONUS_STATES, matchTexts, FINISHERS } from './content';
 import type { Scenario } from '../narrative';
 import audioManager from '../audioManager';
 
@@ -98,8 +98,18 @@ export class Game {
   }
 
   // every slot is on the grid; Debord's is a locked "?" until the ladder is beaten
-  roster(): string[] { return [...ROSTER_IDS]; }
-  locked(id: string): boolean { return id === 'debord' && !this.unlockedDebord; }
+  // the select grid, 3x3, Debord in the middle. Debord unlocks when the ladder
+  // is beaten; each CPU-only opponent unlocks once the player beats them.
+  unlocked = new Set<string>(JSON.parse(localStorage.getItem('sos.unlocked') ?? '[]'));
+  roster(): string[] { return [...SELECT_IDS]; }
+  locked(id: string): boolean {
+    if (id === 'debord') return !this.unlockedDebord;
+    return id in OPPONENT_IDS && !this.unlocked.has(id);
+  }
+  unlock(id: string) {
+    if (!(id in OPPONENT_IDS) || this.unlocked.has(id)) return;
+    this.unlocked.add(id); localStorage.setItem('sos.unlocked', JSON.stringify([...this.unlocked]));
+  }
   opponent(): string { return this.ladder[this.stage]; }
 
   // ---------- update ----------
@@ -118,7 +128,7 @@ export class Game {
         break;
       case 'select': {
         const r = this.roster();
-        const cols = r.length > 4 ? 3 : 2;
+        const cols = 3;
         const mv = (d: number) => {
           // step in that direction, skipping locked slots
           let c = this.cursor;
@@ -226,6 +236,7 @@ export class Game {
     this.match = null;
     if (bonus) { this.bonusDone = true; this.startStory(); return; }
     if (winner === 0) {
+      this.unlock(this.opponent());
       this.stage++;
       if (this.stage >= this.ladder.length) {
         this.unlockedDebord = true; localStorage.setItem('sos.debord', '1');
@@ -277,15 +288,16 @@ export class Game {
     drawText(ctx, UI.selectTitle, W / 2, 40, { color: PAL.white, align: 'center' });
     // left half: the grid of mugshots, centred
     const r = this.roster();
-    const cols = r.length > 4 ? 3 : 2, rows = Math.ceil(r.length / cols);
-    const cw = 52, ch = 63, gap = 6;
+    const cols = 3, rows = Math.ceil(r.length / cols);
+    const cw = 52, ch = 54, gap = 4; // mugs cropped to their top 50 px so nine fit
     const gw = cols * cw + (cols - 1) * gap, gh = rows * ch + (rows - 1) * gap;
     const x0 = Math.round(12 + (184 - gw) / 2), y0 = Math.round(54 + (174 - gh) / 2);
     r.forEach((id, i) => {
       const cx = x0 + (i % cols) * (cw + gap), cy = y0 + Math.floor(i / cols) * (ch + gap);
       const sel = i === this.cursor;
       frame(ctx, cx, cy, cw, ch, '#1a1410', sel ? (blink(this.t, 8) ? PAL.gold : PAL.red) : '#4a3a2a');
-      blit(ctx, img(this.locked(id) ? '/assets/mugshots/questionmark.png' : ROSTER[id].mug), cx + 2, cy + 2, 48, 59);
+      const mug = img(this.locked(id) ? '/assets/mugshots/questionmark.png' : ROSTER[id].mug);
+      if (mug) ctx.drawImage(mug, 0, 0, 48, 50, cx + 2, cy + 2, 48, 50);
     });
     // right half: the highlighted fighter, framed, with name plate underneath
     const id = r[this.cursor];

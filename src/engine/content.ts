@@ -31,7 +31,10 @@ const VS: Record<string, string> = {
 };
 
 export const ROSTER_IDS = ['khayati', 'bureaucrat', 'professor', 'maoist', 'debord'] as const;
-// CPU-only opponents, with their sprite folders (for the mugshot)
+// The select grid, 3x3 with Debord in the middle. The last four start locked
+// (see Game.locked) and unlock when beaten on the ladder.
+export const SELECT_IDS = ['khayati', 'bureaucrat', 'professor', 'maoist', 'debord', 'crs', 'breton', 'isou', 'recuperator'] as const;
+// Opponents added later, with their sprite folders
 export const OPPONENT_IDS: Record<string, string> = { crs: 'sektor', breton: 'jax', isou: 'subzero', recuperator: 'kano' };
 
 // Display text that replaces what CHARACTER_DATA (src/assets.ts) carries.
@@ -81,7 +84,7 @@ export function scenarioFor(p: string, e: string): Scenario {
   };
 }
 export const loseScenario = (p: string): Scenario | undefined => LOSE_SCENARIOS[p];
-const SPEAKER: Record<string, string> = { khayati: 'KHAYATI', bureaucrat: 'BUREAUCRAT', professor: 'PROFESSOR', maoist: 'MAOIST', debord: 'DEBORD' };
+const SPEAKER: Record<string, string> = { khayati: 'KHAYATI', bureaucrat: 'BUREAUCRAT', professor: 'PROFESSOR', maoist: 'MAOIST', debord: 'DEBORD', crs: 'CRS', breton: 'BRETON', isou: 'ISOU', recuperator: 'RECUPERATOR' };
 // The ending is spoken by the last boss. Debord's own ladder ends with Khayati.
 export function endingFor(player: string): Scenario {
   if (player === 'debord') return {
