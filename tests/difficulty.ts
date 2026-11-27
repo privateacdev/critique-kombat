@@ -20,12 +20,12 @@ function motion(seq: number[]): Rel[] {
 }
 
 interface Player { react: number; block: number; rightHeight: number; punish: number; specials: number; idle: number }
-const PROFILES: Record<string, Player> = {
+export const PROFILES: Record<string, Player> = {
   novice: { react: 24, block: 0.3, rightHeight: 0.1, punish: 0.05, specials: 0.08, idle: 30 },
   casual: { react: 18, block: 0.55, rightHeight: 0.5, punish: 0.35, specials: 0.25, idle: 18 },
 };
 
-function humanBot(p: Player, seed: number) {
+export function humanBot(p: Player, seed: number) {
   let s = seed * 2654435761 >>> 0;
   const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
   let q: Rel[] = []; let wait = 20; let guard: { rel: Rel; until: number } | null = null; let seenInst = '';
@@ -72,6 +72,8 @@ function humanBot(p: Player, seed: number) {
   };
 }
 
+if (process.argv[1]?.endsWith('difficulty.ts')) runLab();
+function runLab() {
 const levels = process.argv.slice(2).map(Number);
 const LV = levels.length ? levels : [-0.8, -0.6, -0.4, -0.2, 0, 0.2, 0.3, 0.45, 0.6, 0.8];
 const REPS = 6;
@@ -91,4 +93,5 @@ for (const prof of Object.keys(PROFILES)) {
     line.push(`${L}: ${(100 * wins / n).toFixed(0)}%`);
   }
   console.log(`${prof.padEnd(7)} wins vs CPU level  ${line.join('  ')}`);
+}
 }

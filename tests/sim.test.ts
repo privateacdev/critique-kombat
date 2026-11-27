@@ -147,4 +147,23 @@ for (const gap of [2, 5, 8]) {
   run(m, 8); run(m, 1, () => I({ lp: true })); run(m, 1);
   ok(m.f[0].state === 'attack', `the jab comes out after the landing lag (${m.f[0].state})`); }
 
+// a blocked leaping special drops in front of the defender (no sailing over to safety)
+{ const m = makeMatch('maoist', 'bureaucrat', texts, 7); for (let i = 0; i < 110; i++) step(m, NO_INPUT, NO_INPUT);
+  m.f[0].x = 300; m.f[1].x = 395;
+  const seq = [I({ right: true }), I({ right: true }), NO_INPUT, NO_INPUT, I({ right: true }), I({ right: true, hk: true })];
+  run(m, seq.length, i => seq[i], () => I({ block: true })); run(m, 60, () => NO_INPUT, () => I({ block: true }));
+  ok(m.f[0].x < m.f[1].x, `blocked Great Leap stays in front (${Math.round(m.f[0].x)} vs ${Math.round(m.f[1].x)})`); }
+
+// hp hp then down+HP tapped during the hit freeze still comes out as the uppercut
+{ const m = makeMatch('professor', 'bureaucrat', texts, 3); for (let i = 0; i < 110; i++) step(m, NO_INPUT, NO_INPUT);
+  m.f[0].x = 300; m.f[1].x = 346; const taps: Record<number, Partial<InputFrame>> = { 0: { hp: true }, 6: { hp: true }, 12: { down: true, hp: true } };
+  let best = 0; for (let i = 0; i < 90; i++) { step(m, taps[i] ? I(taps[i]) : NO_INPUT, NO_INPUT); best = Math.max(best, m.f[1].combo); }
+  ok(best === 3, `professor hp hp uppercut tapped every 6 frames combos 3 hits (${best})`); }
+
+// block held through the getup is up on the first standing frame
+{ const m = fresh(); m.f[0].x = 300; m.f[1].x = 345;
+  run(m, 1, () => I({ down: true, hk: true })); let t = 0; while (m.f[1].state !== 'getup' && t++ < 200) run(m, 1, () => NO_INPUT, () => I({ block: true, down: true }));
+  while (m.f[1].state === 'getup' && t++ < 400) run(m, 1, () => NO_INPUT, () => I({ block: true, down: true }));
+  ok(m.f[1].state === 'block' && m.f[1].crouching, `crouch-block held through getup is up at once (${m.f[1].state} ${m.f[1].crouching})`); }
+
 console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);

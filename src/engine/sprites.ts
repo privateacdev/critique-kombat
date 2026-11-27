@@ -127,6 +127,11 @@ const DERIVE: Record<string, [base: string, from: string, to: string]> = { debor
 // Where the derived table points at frames Noob Saibot's folder lacks.
 const N = (names: string[]) => names.map(n => `/assets/noobsaibot/sprites/${n}`);
 const PATCH: Record<string, Table> = {
+  // the table's first three jump-kick frames are a rising high kick; the jump
+  // kick itself (leg out forward and down, as for everyone else) is a04-a06
+  professor: {
+    JUMP_ATTACK_K: ['/assets/shangtsung/sprites/kick/a04.png', '/assets/shangtsung/sprites/kick/a05.png', '/assets/shangtsung/sprites/kick/a06.png'],
+  },
   debord: {
     SPECIAL_1: N(['special/101.png', 'special/102.png', 'special/103.png', 'special/104.png', 'special/105.png', 'special/106.png', 'special/107.png']),
     SPECIAL_4: N(['special/401.png', 'special/402.png', 'special/403.png']),

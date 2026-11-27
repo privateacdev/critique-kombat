@@ -137,7 +137,7 @@ export const MOVESETS: Record<string, MoveSet> = {
     specials: [
       { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Little Red Book', 'SPECIAL_1', { startup: 12, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Little Red Book', color: '#e02a2a', sprite: '/assets/proj/redbook.png', w: 24, h: 22, speed: 5, damage: 9 }) }) },
       { motion: BF, button: 'lp', notation: 'B,F + LP', move: special('s2', "Rightist's Cap", 'SPECIAL_2', { startup: 10, active: 1, recovery: 26, damage: 0, projectile: proj({ name: "Rightist's Cap", color: '#3b3b3b', sprite: '/assets/proj/cap.png', speed: 3.6, damage: 8, w: 26, h: 14, spawnY: 96 }) }) },
-      { motion: FF, button: 'hk', notation: 'F,F + HK', move: special('s3', 'Great Leap', 'SPECIAL_3', { startup: 6, active: 20, recovery: 16, damage: 9, knock: 'blowback', selfVy: 6.8, selfVxActive: 3.4, guard: 'overhead', hitbox: { x: 0, y: 20, w: 50, h: 50 } }) },
+      { motion: FF, button: 'hk', notation: 'F,F + HK', move: special('s3', 'Great Leap', 'SPECIAL_3', { startup: 6, active: 20, recovery: 24, damage: 9, knock: 'blowback', selfVy: 6.8, selfVxActive: 3.4, guard: 'overhead', hitbox: { x: 0, y: 20, w: 50, h: 50 } }) },
     ],
     chains: [['hp', 'hp', 'lk'], ['lk', 'hk']],
     finisher: { name: 'SELF-CRITICISM' },
@@ -205,7 +205,9 @@ export const MOVESETS: Record<string, MoveSet> = {
 for (const [id, b] of Object.entries(BOXES)) {
   const set = MOVESETS[id];
   if (!set) continue;
-  set.height = b.stand; set.crouchHeight = b.crouch;
+  // a crouch is at least 70 px tall: projectiles fly at one height for
+  // everyone, and a lower crouch (Isou's art is 65) would duck all of them
+  set.height = b.stand; set.crouchHeight = Math.max(70, b.crouch);
   for (const mv of [...Object.values(set.normals), ...set.specials.map(s => s.move)]) {
     const hb = b.moves[mv.id];
     if (hb && mv.hitbox) mv.hitbox = { ...hb };

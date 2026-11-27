@@ -8,8 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit -p tsconfig.app.json",
-    "test": "tsc --noEmit -p tsconfig.app.json && npx tsx tests/sim.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.tests.json",
+    "test": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.tests.json && npx tsx tests/sim.test.ts",
     "balance": "tests/run_balance.sh"
   },
   "dependencies": {

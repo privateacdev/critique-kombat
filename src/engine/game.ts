@@ -436,7 +436,9 @@ export class Game {
   drawHowTo(ctx: CanvasRenderingContext2D, x: number, y: number, w: number) {
     const set = MOVESETS[this.player];
     if (!set) return;
-    frame(ctx, x, y, w, 109, 'rgba(12,10,8,0.85)', PAL.grey);
+    // 8 px rows (7 px glyphs) so the panel ends above the dialogue box
+    const rowsBelow = set.specials.length + (set.chains ?? []).length;
+    frame(ctx, x, y, w, 4 + 6 * 8 + 3 + rowsBelow * 8 + 2, 'rgba(12,10,8,0.85)', PAL.grey);
     const DIM = '#8a8070', DIMKEY = '#9a7a40';
     const L = (t: string, ly: number, color: string) => drawText(ctx, t, x + 4, ly, { color });
     const R = (t: string, ly: number, color: string) => drawText(ctx, t, x + w - 4, ly, { color, align: 'right' });
@@ -447,19 +449,19 @@ export class Game {
       drawText(ctx, k, cx, ry, { color: PAL.gold });
       drawText(ctx, what, cx + 12, ry, { color: PAL.white });
     });
-    keyRow([['Q', 'HP'], ['W', 'BLOCK'], ['E', 'HK']], ly); ly += 9;
-    keyRow([['A', 'LP'], ['S', 'RUN'], ['D', 'LK']], ly); ly += 9;
+    keyRow([['Q', 'HP'], ['W', 'BLOCK'], ['E', 'HK']], ly); ly += 8;
+    keyRow([['A', 'LP'], ['S', 'RUN'], ['D', 'LK']], ly); ly += 8;
     ([['←→', 'MOVE', 4, 22], ['↑', 'JUMP', 52, 64], ['↓', 'CROUCH', 94, 106]] as [string, string, number, number][]).forEach(([k, what, kx, wx]) => {
       drawText(ctx, k, x + kx, ly, { color: PAL.gold }); drawText(ctx, what, x + wx, ly, { color: PAL.white });
-    }); ly += 9;
+    }); ly += 8;
     L('UPPERCUT', ly, PAL.white); drawText(ctx, '↓+HP', x + 58, ly, { color: PAL.gold });
-    drawText(ctx, 'SWEEP', x + 96, ly, { color: PAL.white }); R('↓+HK', ly, PAL.gold); ly += 9;
-    L('THROW, CLOSE', ly, PAL.white); R('→+LP', ly, PAL.gold); ly += 9;
-    L('FINISH, CLOSE', ly, PAL.white); R('→,→+HP', ly, PAL.gold); ly += 12;
+    drawText(ctx, 'SWEEP', x + 96, ly, { color: PAL.white }); R('↓+HK', ly, PAL.gold); ly += 8;
+    L('THROW, CLOSE', ly, PAL.white); R('→+LP', ly, PAL.gold); ly += 8;
+    L('FINISH, CLOSE', ly, PAL.white); R('→,→+HP', ly, PAL.gold); ly += 11;
     const short = (t: string, max: number) => (t.length > max ? t.slice(0, max - 1).trimEnd() + '.' : t);
-    for (const sp of set.specials) { const n = arrows(sp.notation).replace(/ /g, ''); L(short(sp.move.name.toUpperCase(), Math.floor((w - 12 - measureText(n)) / 6)), ly, DIM); R(n, ly, DIMKEY); ly += 9; }
+    for (const sp of set.specials) { const n = arrows(sp.notation).replace(/ /g, ''); L(short(sp.move.name.toUpperCase(), Math.floor((w - 12 - measureText(n)) / 6)), ly, DIM); R(n, ly, DIMKEY); ly += 8; }
     const label = (id: string) => (id === 'uppercut' ? '↓+HP' : id === 'sweep' ? '↓+HK' : id.toUpperCase());
-    for (const c of set.chains ?? []) { L('COMBO', ly, DIM); R(c.map(label).join(' > '), ly, DIMKEY); ly += 9; }
+    for (const c of set.chains ?? []) { L('COMBO', ly, DIM); R(c.map(label).join(' > '), ly, DIMKEY); ly += 8; }
   }
 
   drawPause(ctx: CanvasRenderingContext2D) {

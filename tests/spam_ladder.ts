@@ -1,7 +1,9 @@
-// Can a player beat the ladder by repeating one pattern? Every simple pattern
-// (one button, a jump-in loop, a special) as each of the nine characters,
-// against the CPU at the levels the game really uses: STUDENT and MILITANT,
-// first fight and boss.
+// Can a player beat the ladder by repeating one move? Covers single buttons
+// (each normal, walked in to its reach), jump-in loops, each special, corner
+// low kicks and block-then-jab, as each of the nine characters, against the
+// CPU at the levels the game really uses: STUDENT and MILITANT, first fight
+// and boss. Turtling (crouch-block and uppercut), time-outs, spacing, mixes
+// and button strings are in tests/patterns.ts.
 //   npx tsx tests/spam_ladder.ts [chars,comma,separated] [seeds]
 import { makeMatch, step, NO_INPUT, type Match, type InputFrame, type Fighter } from '../src/engine/sim';
 import { makeAI, aiInput } from '../src/engine/ai';

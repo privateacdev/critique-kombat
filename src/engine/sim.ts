@@ -65,8 +65,10 @@ export interface Fighter {
   move: MoveDef | null;
   moveHit: boolean;          // this swing already connected
   chain: string[];           // moves of the current button string so far
-  stopQueue: HistEntry['press'][]; // buttons tapped during hitstop, in order
+  stopQueue: { press: HistEntry['press']; dir: number }[]; // buttons tapped during hitstop, in order, with the stick at the time
+  queuedDir: number | null;  // the stick direction of a hitstop tap coming out this frame
   chainNext: MoveDef | null; // next move of the string, pressed early
+  chainAfter: MoveDef | null; // and the one after it, when the player taps ahead
   stun: number;              // remaining hit/block stun
   juggle: number;
   invuln: number;
@@ -154,7 +156,7 @@ export function makeFighter(side: 0 | 1, charId: string): Fighter {
     facing: side === 0 ? 1 : -1,
     hp: set.maxHp, meter: 0, stamina: 100,
     state: 'idle', t: 0, crouching: false,
-    move: null, moveHit: false, chain: [], stopQueue: [], chainNext: null, stun: 0, juggle: 0, invuln: 0, combo: 0,
+    move: null, moveHit: false, chain: [], stopQueue: [], queuedDir: null, chainNext: null, chainAfter: null, stun: 0, juggle: 0, invuln: 0, combo: 0,
     wins: 0, hist: [], prev: { ...NO_INPUT }, airMove: false,
   };
 }
@@ -222,7 +224,10 @@ function pushHist(f: Fighter, inp: InputFrame) {
   const press: HistEntry['press'] = {};
   for (const b of ['lp', 'hp', 'lk', 'hk'] as const) if (inp[b] && !f.prev[b]) press[b] = true;
   // one press tapped during the last hitstop comes out per frame, in order
-  if (f.stopQueue.length) Object.assign(press, f.stopQueue.shift());
+  // (with the direction held when it was tapped, so a down+HP in the freeze is an uppercut)
+  const q = f.stopQueue.shift();
+  if (q) Object.assign(press, q.press);
+  f.queuedDir = q && q.dir !== 5 ? q.dir : null;
   f.hist.push({ dir: dirOf(inp, f.facing), press });
   if (f.hist.length > BUFFER) f.hist.shift();
 }
@@ -288,7 +293,7 @@ function consumePresses(f: Fighter) { for (const h of f.hist.slice(-PRESS_BUFFER
 
 function startMove(m: Match, f: Fighter, mv: MoveDef) {
   ev(m, { k: 'start', side: f.side, move: mv.id, dist: Math.round(Math.abs(f.x - m.f[1 - f.side].x)) });
-  f.move = mv; f.moveHit = false; f.chain = []; f.chainNext = null;
+  f.move = mv; f.moveHit = false; f.chain = []; f.chainNext = null; f.chainAfter = null;
   consumePresses(f);
   setState(f, 'attack');
   if (mv.selfVx) f.vx = mv.selfVx * f.facing;
@@ -311,7 +316,7 @@ function chainContinues(f: Fighter): boolean {
 
 function readInput(m: Match, f: Fighter, o: Fighter, inp: InputFrame) {
   const press = pressedRecent(f);
-  const d = dirOf(inp, f.facing);
+  const d = f.queuedDir ?? dirOf(inp, f.facing);
   const set = f.set;
 
   // Specials first (motion + button), from any actionable ground state.
@@ -331,11 +336,15 @@ function readInput(m: Match, f: Fighter, o: Fighter, inp: InputFrame) {
   // early, while the move is still coming out, is kept until then.
   if (f.state === 'attack' && f.move && f.chain.length) {
     const next = normalFor(set, press, d);
-    if (next && set.chains?.some(c => c.length > f.chain.length && f.chain.every((id, i) => c[i] === id) && c[f.chain.length] === next.id)) { f.chainNext = next; consumePresses(f); }
+    const fits = (pre: string[], id: string) => !!set.chains?.some(c => c.length > pre.length && pre.every((x, i) => c[i] === x) && c[pre.length] === id);
+    if (next && !f.chainNext && fits(f.chain, next.id)) { f.chainNext = next; consumePresses(f); }
+    // a player tapping at a steady rate can be a button ahead of the string
+    else if (next && f.chainNext && !f.chainAfter && fits([...f.chain, f.chainNext.id], next.id)) { f.chainAfter = next; consumePresses(f); }
     if (f.chainNext && f.moveHit && f.t < f.move.startup + f.move.active + Math.min(12, f.move.recovery)) {
       const chain = [...f.chain, f.chainNext.id];
+      const after = f.chainAfter;
       startMove(m, f, f.chainNext);
-      f.chain = chain;
+      f.chain = chain; f.chainNext = after;
       return;
     }
   }
@@ -404,7 +413,9 @@ function updateFighter(m: Match, f: Fighter) {
         m.sounds.push({ id: mv.projectile.sound ?? 'fireball' });
       }
       if (mv.selfVy && f.t === mv.startup - 1) { f.vy = mv.selfVy; }
-      if (mv.selfVxActive && f.t >= mv.startup && f.t < mv.startup + mv.active) f.vx = mv.selfVxActive * f.facing;
+      // a leaping special stops travelling once it connects: it drops in front
+      // of the defender (punishable on block) instead of sailing over them
+      if (mv.selfVxActive && f.t >= mv.startup && f.t < mv.startup + mv.active) f.vx = mv.selfVy && f.moveHit ? 0 : mv.selfVxActive * f.facing;
       const airborne = f.y > 0 || f.vy !== 0;
       if (!airborne || !mv.airOnly) {
         if (f.t >= mv.startup + mv.active + mv.recovery) {
@@ -426,7 +437,9 @@ function updateFighter(m: Match, f: Fighter) {
       if (f.t >= 38 && f.hp > 0) { setState(f, 'getup'); f.invuln = 18; }
       break;
     case 'getup':
-      if (f.t >= 18) { setState(f, 'idle'); f.combo = 0; f.juggle = 0; }
+      // block held while getting up guards from the first standing frame
+      // (inputs are read before this update, so it would otherwise come a frame late)
+      if (f.t >= 18) { setState(f, f.prev.block ? 'block' : 'idle'); if (f.prev.block) f.crouching = f.prev.down; f.combo = 0; f.juggle = 0; }
       break;
     case 'throwing':
       if (f.t >= (f.move?.recovery ?? 28)) { setState(f, 'idle'); f.move = null; }
@@ -714,7 +727,7 @@ export function step(m: Match, in1: InputFrame, in2: InputFrame) {
       if (m.phase !== 'fight') return;
       const press: HistEntry['press'] = {};
       for (const b of ['lp', 'hp', 'lk', 'hk'] as const) { if (inp[b] && !f.prev[b]) press[b] = true; f.prev[b] = inp[b]; }
-      if (Object.keys(press).length) f.stopQueue.push(press);
+      if (Object.keys(press).length) f.stopQueue.push({ press, dir: dirOf(inp, f.facing) });
       // the stick keeps being read through the freeze, so motions started in it count
       f.hist.push({ dir: dirOf(inp, f.facing), press: {} });
       if (f.hist.length > BUFFER) f.hist.shift();

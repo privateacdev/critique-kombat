@@ -222,9 +222,9 @@ export const BOXES: Record<string, { stand: number; crouch: number; moves: Recor
     },
     "jk": {
      "x": 19,
-     "y": 93,
+     "y": 4,
      "w": 33,
-     "h": 25
+     "h": 26
     },
     "s2": {
      "x": 19,
