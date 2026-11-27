@@ -550,7 +550,9 @@ function applyHit(m: Match, att: Fighter, def: Fighter, mv: MoveDef | ProjDef, c
   m.sounds.push({ id: heavy ? 'hitHeavy' : 'hitLight' });
   if (def.combo >= 2) m.comboShow = { side: att.side, hits: def.combo, dmg: 0, t: 0 };
   // TOASTY! now and then on an uppercut or a long combo, as in MK
-  if (m.phase === 'fight' && m.frame - (m.toasty ?? -999) > 600 && ((mvId === 'uppercut' && rand(m) < 0.15) || (def.combo === 5 && rand(m) < 0.3))) {
+  // (frequent enough to see most fights: a third of uppercuts, half of 4-hit
+  // combos, a tenth of special hits; at most once every 5 seconds)
+  if (m.phase === 'fight' && m.frame - (m.toasty ?? -999) > 300 && ((mvId === 'uppercut' && rand(m) < 0.35) || (def.combo === 4 && rand(m) < 0.5) || (/^s\d$/.test(mvId) && rand(m) < 0.1))) {
     m.toasty = m.frame; m.sounds.push({ id: 'toasty' });
   }
   if (def.hp <= 0) onKO(m, att, def);
