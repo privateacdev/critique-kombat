@@ -100,7 +100,7 @@ export const MOVESETS: Record<string, MoveSet> = {
   },
   khayati: {
     maxHp: 120, shortName: 'KHAYATI',
-    normals: baseNormals({ throw: 'Dissolve the Union', lp: 'Captive Word', hp: 'Algiers Address', lk: 'Low Theory', hk: 'Without Dead Time', uppercut: 'Raise the Dues', sweep: 'Swept the Ballot', cp: 'Below Contempt', ck: "Bursar's Ankle", jp: 'Tomatoes for Moles', jk: 'Opening Ceremony' }, 1),
+    normals: baseNormals({ throw: 'Dissolve the Union', lp: 'Captive Word', hp: 'Algiers Address', lk: 'Rector Bayen', hk: 'Without Dead Time', uppercut: 'Close the BAPU', sweep: 'Swept the Ballot', cp: 'Policeman and Priest', ck: 'Judge Llabador', jp: 'Tomatoes for Moles', jk: 'Opening Ceremony' }, 1),
     specials: [
       { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Union Print Run', 'SPECIAL_1', { startup: 12, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Union Print Run', color: '#f4e9c8', sprite: '/assets/proj/pamphlets.png', w: 24, h: 19, damage: 9 }) }) },
       { motion: BF, button: 'hk', notation: 'B,F + HK', move: special('s2', 'Seize the Bureau', 'SPECIAL_4', { startup: 8, active: 14, recovery: 18, damage: 13, selfVxActive: 6, knock: 'blowback', hitbox: { x: 4, y: 56, w: 46, h: 40 } }) },
@@ -111,17 +111,17 @@ export const MOVESETS: Record<string, MoveSet> = {
   },
   bureaucrat: {
     maxHp: 112, shortName: 'BUREAUCRAT',
-    normals: baseNormals({ throw: 'Struck From Rolls', lp: 'Point of Order', hp: 'Second the Motion', lk: 'German Anarchist', hk: 'Grenelle Accords', uppercut: "Séguy's Report", sweep: 'Autumn Purge', cp: 'Lower Party Organ', ck: 'Under the Table', jp: 'Line From Above', jk: 'Fraternal Aid' }, 1),
+    normals: baseNormals({ throw: 'Struck From Rolls', lp: 'Groupuscules', hp: 'Party of the 75,000', lk: 'German Anarchist', hk: 'Grenelle Accords', uppercut: "Séguy's Report", sweep: 'Autumn Purge', cp: 'Stockholm Appeal', ck: 'Billancourt Gates', jp: 'Elections, June 23', jk: 'Fraternal Aid' }, 1),
     specials: [
       { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Memo to All Cells', 'SPECIAL_1', { startup: 14, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Memo to All Cells', color: '#d03020', sprite: '/assets/proj/memo.png', w: 24, h: 21, speed: 3.8, damage: 10 }) }) },
       { motion: BF, button: 'hp', notation: 'B,F + HP', move: special('s2', "Service d'Ordre", 'SPECIAL_3', { startup: 9, active: 10, recovery: 22, damage: 11, blockstun: 15, selfVxActive: 5, knock: 'blowback', hitbox: { x: 4, y: 60, w: 50, h: 36 } }) },
       { motion: QCB, button: 'lk', notation: 'D,B + LK', move: special('s3', 'End the Strike', 'SPECIAL_4', { startup: 10, active: 10, recovery: 26, damage: 14, selfVxActive: 4.6, knock: 'trip', guard: 'low', hitbox: { x: 4, y: 0, w: 50, h: 40 } }) },
     ],
     chains: [['hp', 'hp', 'lp'], ['lk', 'lk', 'hk']],
-    finisher: { name: 'POINT OF ORDER' },
+    finisher: { name: 'RETURN TO WORK' },
   },
   professor: {
-    maxHp: 136, shortName: 'PROFESSOR',
+    maxHp: 131, shortName: 'PROFESSOR',
     normals: baseNormals({ throw: 'Fouchet Reform', lp: 'Questionnaire', hp: 'The Inheritors', lk: 'Leisure Society', hk: 'Post-Industrial', uppercut: 'Information Theory', sweep: 'Plagiarized Theses', cp: 'Footnote', ck: 'Psychosociology', jp: 'Letter to the SI', jk: 'New Wave Survey' }, 1),
     specials: [
       { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Standard Deviation', 'SPECIAL_1', { startup: 11, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Standard Deviation', color: '#6ad0ff', sprite: '/assets/proj/survey.png', w: 24, h: 22, speed: 5.2, damage: 10 }) }) },
@@ -133,11 +133,11 @@ export const MOVESETS: Record<string, MoveSet> = {
   },
   maoist: {
     maxHp: 126, shortName: 'MAOIST',
-    normals: baseNormals({ throw: 'To the Countryside', lp: 'Quotation', hp: 'Backyard Furnace', lk: 'Running Dog', hk: 'East Wind', uppercut: 'Launch a Sputnik', sweep: 'Sweep All Monsters', cp: 'Pocket Edition', ck: 'Barefoot Doctor', jp: 'Wall Poster', jk: 'One Divides in Two' }, 1),
+    normals: baseNormals({ throw: 'Établi at Citroën', lp: 'Cahiers M-L', hp: 'Reading Capital', lk: 'Serve the People', hk: 'Wind From the East', uppercut: 'Epistemological Break', sweep: 'Fauchon Raid', cp: 'Pékin Information', ck: 'Theoretical Practice', jp: 'La Cause du Peuple', jk: 'Expelled From the UEC' }, 1),
     specials: [
       { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Little Red Book', 'SPECIAL_1', { startup: 12, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Little Red Book', color: '#e02a2a', sprite: '/assets/proj/redbook.png', w: 24, h: 22, speed: 5, damage: 9 }) }) },
       { motion: BF, button: 'lp', notation: 'B,F + LP', move: special('s2', "Rightist's Cap", 'SPECIAL_2', { startup: 10, active: 1, recovery: 26, damage: 0, projectile: proj({ name: "Rightist's Cap", color: '#3b3b3b', sprite: '/assets/proj/cap.png', speed: 3.6, damage: 8, w: 26, h: 14, spawnY: 96 }) }) },
-      { motion: FF, button: 'hk', notation: 'F,F + HK', move: special('s3', 'Great Leap', 'SPECIAL_3', { startup: 6, active: 20, recovery: 24, damage: 9, knock: 'blowback', selfVy: 6.8, selfVxActive: 3.4, guard: 'overhead', hitbox: { x: 0, y: 20, w: 50, h: 50 } }) },
+      { motion: FF, button: 'hk', notation: 'F,F + HK', move: special('s3', 'Road to Flins', 'SPECIAL_3', { startup: 6, active: 20, recovery: 24, damage: 9, knock: 'blowback', selfVy: 6.8, selfVxActive: 3.4, guard: 'overhead', hitbox: { x: 0, y: 20, w: 50, h: 50 } }) },
     ],
     chains: [['hp', 'hp', 'lk'], ['lk', 'hk']],
     finisher: { name: 'SELF-CRITICISM' },

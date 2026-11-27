@@ -42,7 +42,7 @@ export const OPPONENT_IDS: Record<string, string> = { crs: 'sektor', breton: 'ja
 const OVERRIDES: Record<string, Partial<{ name: string; archetype: string; meter: string; combo: string[] }>> = {
   khayati: { archetype: 'Pamphleteer', meter: 'Union Funds', combo: ['ELECTED', 'FUNDS SPENT', '10,000 COPIES', 'SCANDAL', 'DISSOLVE AFGES'] },
   bureaucrat: { archetype: 'Ends Strikes', meter: 'Party Dues', combo: ['TABLED', 'SECONDED', 'UNANIMOUS', 'LIQUIDATED', 'REHABILITATED'] },
-  professor: { archetype: 'Participant Observer', combo: ['SAMPLED', 'CODED', 'FOOTNOTED', 'ANTHOLOGIZED', 'EMERITUS'] },
+  professor: { archetype: 'Participant Observer', combo: ['CNRS GRANT', 'IN ARGUMENTS', 'THESES LIFTED', 'NANTERRE CHAIR', 'MAY EXPLAINED'] },
   maoist: { meter: 'Correct Line', combo: ['QUOTED', 'CRITICIZED', 'CAPPED', 'SENT DOWN', 'ONE INTO TWO'] },
   debord: { archetype: 'Never Worked', combo: ['NOTED', 'DENOUNCED', 'SUMMONED', 'EXCLUDED', 'NEVER REPLIED'] },
 };
@@ -95,7 +95,7 @@ export function endingFor(player: string): Scenario {
       { speaker: 'DEBORD', text: 'Sanguinetti. For now.' },
       { speaker: 'KHAYATI', text: 'And when he goes?' },
       { speaker: 'DEBORD', text: 'Then the organization will have succeeded.' },
-      { speaker: 'NARRATOR', text: 'IN 1972 THE LAST TWO MEMBERS DISSOLVED THE SI. NOBODY WAS EXCLUDED FROM THAT.' },
+      { speaker: 'NARRATOR', text: 'IN 1971 THE FRENCH STATE EXPELLED SANGUINETTI, WITHOUT ASKING DEBORD. IN 1972 THE TWO SIGNED THE END OF THE SI.' },
     ],
   };
   // each character has its own ending; the shared one is a fallback
@@ -160,8 +160,8 @@ export const FINISHERS: Record<string, FinisherText> = {
   // CPU-only opponents: text from narrative_new.ts, their projectile as the prop
   ...Object.fromEntries(Object.entries(NEW_CHARACTERS).map(([id, t]) => [id, { critique: t.finisher.critique, final: t.finisher.final, prop: { crs: '/assets/proj/canister.png', breton: '/assets/proj/corpse.png', isou: '/assets/proj/glyph.png', recuperator: '/assets/proj/poster.png' }[id] }])),
   khayati: { critique: 'ON THE POVERTY OF YOUR LIFE, CONSIDERED IN ITS ECONOMIC, POLITICAL, PSYCHOLOGICAL, SEXUAL, AND PARTICULARLY INTELLECTUAL ASPECTS. 10,000 COPIES, PRINTED AT YOUR EXPENSE.', final: 'A MODEST REMEDY', prop: '/assets/proj/pamphlets.png' },
-  bureaucrat: { critique: "THE COMRADE'S DEATH WAS NOT ON THE AGENDA. IT IS MOVED TO ANY OTHER BUSINESS. IN FAVOUR? UNANIMOUS. THE COMRADE ABSTAINS.", final: 'UNANIMOUS', prop: '/assets/proj/memo.png' },
-  professor: { critique: 'QUESTION 1: ON A SCALE OF 1 TO 5, HOW ALIENATED ARE YOU? QUESTION 2: AND NOW? PLEASE ANSWER IN BLOCK CAPITALS.', final: 'N = 0', prop: '/assets/proj/survey.png' },
+  bureaucrat: { critique: "ONE MUST KNOW HOW TO END A STRIKE. THOREZ, JUNE 1936. YOU ARE THE STRIKE. THE RETURN TO WORK WAS VOTED BY SHOW OF HANDS. YOURS WAS RAISED FOR YOU.", final: 'UNANIMOUS', prop: '/assets/proj/memo.png' },
+  professor: { critique: 'YOUR FOURTEEN THESES ON THE COMMUNE APPEAR UNDER MY NAME IN THE LAST ISSUE OF ARGUMENTS. FOR THE ACKNOWLEDGMENTS, HOW MANY AUTHORS DID YOU HAVE? THANK YOU. I HAVE ROUNDED DOWN.', final: 'N = 0', prop: '/assets/proj/survey.png' },
   maoist: { critique: 'ONE DIVIDES INTO TWO. THE CELL HAS NOW DIVIDED YOU INTO TWO. BOTH HALVES ARE REVISIONIST.', final: 'ONE INTO TWO', prop: '/assets/proj/redbook.png' },
   debord: { critique: 'DEAR COMRADE. THE SITUATIONIST INTERNATIONAL NO LONGER INCLUDES YOU. DO NOT REPLY. YOUR REPLY HAS BEEN PUBLISHED AS EVIDENCE.', final: 'EXCLUDED', prop: '/assets/proj/reel.png' },
 };

@@ -10,7 +10,7 @@ import { DIFFICULTY, stageLevel } from '../src/engine/difficulty';
 const ALL = ['khayati','bureaucrat','professor','maoist','debord','crs','breton','isou','recuperator'];
 for (const prof of ['novice']) for (const di of [0, 1]) {
   const out: string[] = [];
-  for (const c of ALL) { const lad = ladderFor(c); for (const st of [0]) { const L = stageLevel(DIFFICULTY[di].levels, st, lad.length); let w = 0; const N = Number(process.argv[2] ?? 30);
+  for (const c of ALL) { const lad = ladderFor(c); for (const st of [0]) { const L = stageLevel(DIFFICULTY[di].levels, st, lad.length); let w = 0; const N = Number(process.argv[2] ?? 300); // 30 seeds read 47-90% for the same matchup; 300 is stable
     for (let s = 1; s <= N; s++) { const m = makeMatch(c, lad[st], texts, s * 101); const H = humanBot(PROFILES[prof], s * 7), A = makeAI(L); let fr = 0; while (m.phase !== 'matchOver' && fr++ < 30000) step(m, H(m, 0), aiInput(A, m, 1)); if (m.matchWinner === 0) w++; }
     out.push(`${c} v ${lad[st]} ${Math.round(100 * w / N)}%`); } }
   console.log(`${prof} ${DIFFICULTY[di].name} first fight:`, out.join(', '));

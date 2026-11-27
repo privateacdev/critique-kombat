@@ -60,7 +60,7 @@ export const LOSE_SCENARIOS: Record<string, Scenario> = {
     ],
     dialogue: [
       { speaker: 'BUREAUCRAT', text: 'There must be an error. I was in the photograph this morning.' },
-      { speaker: 'NARRATOR', text: 'THE PHOTOGRAPH NOW SHOWS A POTTED PLANT. THE PLANT HAS BEEN PROMOTED.' }
+      { speaker: 'NARRATOR', text: 'NO ERROR. THE PARTY FOUND HE HAD BEEN A POLICE AGENT ALL ALONG, AS IT FOUND OF ANDRÉ MARTY IN 1952.' }
     ]
   },
   professor: {
@@ -72,7 +72,7 @@ export const LOSE_SCENARIOS: Record<string, Scenario> = {
     ],
     dialogue: [
       { speaker: 'PROFESSOR', text: 'Excellent. Student violence, observed at first hand. Now I need a control group.' },
-      { speaker: 'NARRATOR', text: 'THE STUDY WAS NEVER PUBLISHED. THE SAMPLE HAD LEFT THE BUILDING.' }
+      { speaker: 'NARRATOR', text: 'THE CONTROL GROUP DECLINED. IN MARCH 1968 HIS NANTERRE STUDENTS HAD PUT OUT A LEAFLET: WHY SOCIOLOGISTS?' }
     ]
   },
   maoist: {
@@ -175,7 +175,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     dialogue: [
       { speaker: 'BUREAUCRAT', text: 'Comrade Khayati. The union accounts show 10,000 pamphlets and no minutes.' },
       { speaker: 'KHAYATI', text: 'The minutes are in the pamphlet. You are in them.' },
-      { speaker: 'BUREAUCRAT', text: 'Then I move we proceed to heavy grappling. Seconded. Passed.' }
+      { speaker: 'BUREAUCRAT', text: 'Budapest sent us no minutes in 1956 either. The Party approved what happened next.' }
     ]
   },
   bureaucrat_vs_professor: {
@@ -216,7 +216,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       { characterId: 'debord', position: 'center', action: 'IDLE', direction: -1 }
     ],
     dialogue: [
-      { speaker: 'DEBORD', text: 'We sent your Politburo a telegram in May. "Shake in your shoes, bureaucrats."' },
+      { speaker: 'DEBORD', text: 'On May 17 we wired the Politburo in Moscow. "Shake in your shoes, bureaucrats."' },
       { speaker: 'BUREAUCRAT', text: 'It was received, stamped, and filed under "Youth, Miscellaneous".' },
       { speaker: 'DEBORD', text: 'It also said what you would be hanged with.' },
       { speaker: 'BUREAUCRAT', text: 'That part we forwarded to the capitalists. They filed it too.' }

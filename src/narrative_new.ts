@@ -21,7 +21,7 @@ export const NEW_CHARACTERS: Record<string, NewCharacterText> = {
     shortName: 'CRS',
     archetype: 'Poster Boy',
     meter: 'Tear Gas',
-    combo: ['MOVE ALONG', 'PAPERS', 'GASSED', 'IN THE VAN', 'ORDER RESTORED'],
+    combo: ['RECTOR CALLED', 'GAY-LUSSAC', 'BEAUJON', 'JUNE 12 DECREE', 'ASPHALTED'],
     specials: ['Tear Gas Canister', 'Clear Gay-Lussac', 'Off the Barricade'],
     finisher: {
       critique: 'BENEATH THE PAVING STONES, THE BEACH. WE LOOKED: IT IS SAND, FOR BEDDING THE STONES. THE CITY IS POURING ASPHALT ON TOP. LIE STILL. YOU ARE THE ROADBED.',
@@ -60,7 +60,7 @@ export const NEW_CHARACTERS: Record<string, NewCharacterText> = {
     shortName: 'RECUPERATOR',
     archetype: 'Sells It Back to You',
     meter: 'Recuperation',
-    combo: ['SPOTTED', 'TESTED', 'LICENSED', 'ON T-SHIRTS', 'ANNIVERSARY'],
+    combo: ['PRO-SITU', 'GALLIMARD', 'POMPIDOU 1989', 'TREASURE 2009', 'BNF SHOW 2013'],
     specials: ['Poster Reprint', 'Publicis Pitch', 'Tenth Anniversary'],
     finisher: {
       critique: 'BE REALISTIC, DEMAND THE IMPOSSIBLE. YOU DID, AND WE STOCK IT IN THREE SIZES. YOUR REVOLT IS SOLD BACK TO YOU. ALLOW TEN YEARS FOR DELIVERY.',
@@ -160,7 +160,7 @@ export const NEW_SCENARIOS: Record<string, Scenario> = {
     ['MAOIST', 'The Red Guards prove it. The Chairman trusts the young!'],
     ['ISOU', 'They prove he read me. Uprising of Youth, 1949. I was seventeen years ahead.'],
     ['MAOIST', 'The Chairman does not read Romanian poets!'],
-    ['ISOU', 'That explains why he sent them all to the countryside.'],
+    ['ISOU', 'I write in French. He has plagiarized me without reading a word. Even I never managed that.'],
   ]),
   debord_vs_isou: scene('debord_vs_isou', 'NO MORE FLAT FEET', [
     ['ISOU', 'You were nineteen when you saw my film at Cannes. Everything you have is Lettrist.'],
@@ -228,7 +228,7 @@ export const NEW_PLAYER_SCENARIOS: Record<string, Scenario> = {
   crs_vs_maoist: scene('crs_vs_maoist', 'THE JUNE 12 DECREE', [
     ['CRS', 'June 12. The Minister dissolved your organization by decree, on one page with the Trotskyists.'],
     ['MAOIST', 'With the Trotskyists? That is a provocation!'],
-    ['CRS', 'The Minister does not read the small print. Neither do I.'],
+    ['CRS', 'He used the 1936 law against the fascist leagues. The Trotskyists are your better company.'],
   ]),
   crs_vs_isou: scene('crs_vs_isou', 'THE ORGANIZER', [
     ['CRS', 'Monsieur Isou. You say you predicted this riot in 1949.'],
@@ -328,7 +328,7 @@ export const NEW_PLAYER_SCENARIOS: Record<string, Scenario> = {
   isou_vs_crs: scene('isou_vs_crs', 'INTERNALS', [
     ['ISOU', 'Officer, you look twenty. The young are outside the economy. You belong with us.'],
     ['CRS', 'Twenty-four. I have a salary, a pension, and a bed in barracks.'],
-    ['ISOU', 'Then you are an internal. My nuclear economics says the externals hit back.'],
+    ['ISOU', 'Then you are the old man here. In my Treatise the young are whoever has no place yet, at any age.'],
   ]),
   isou_vs_debord: scene('isou_vs_debord', 'THESIS 207', [
     ['ISOU', 'Thesis 207. Plagiarism is necessary. You printed that to keep everything you took from me.'],
