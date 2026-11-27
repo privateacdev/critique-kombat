@@ -51,27 +51,27 @@ const PROPS: Record<string, Edit> = {
     STAR.forEach((row, ry) => [...row].forEach((v, rx) => { if (v === '1') paint(d, w, cx + rx - 2, cy + ry - 2, [212, 32, 32]); }));
     return true;
   },
-  // Khayati: sunglasses just under the red headband, on the face side
+  // Khayati: sunglasses just under the front of the red headband (his
+  // forehead), painted only on skin within a face's width of it, so a raised
+  // arm or the band's trailing tails never catch them
   liukang: (d, w, h) => {
     const bb = opaqueBox(d, w, h);
     if (bb.b < 0 || bb.b - bb.t < (bb.r - bb.l) * 0.9) return false;
-    // the band itself sits within ~16 px of the top of the head; its tails hang
-    // much lower down the back, so only the top rows count
-    const limit = bb.t + 16;
-    let band = -1, bandX = 0, nb = 0;
-    for (let y = bb.t; y <= limit; y++) for (let x = bb.l; x <= bb.r; x++) {
+    const red = (i: number) => d[i + 3] > 40 && d[i] > 140 && d[i + 1] < 90 && d[i + 2] < 90;
+    let front = -1;
+    for (let y = bb.t; y <= bb.t + 16; y++) for (let x = bb.l; x <= bb.r; x++) if (red(px(d, w, x, y))) front = Math.max(front, x);
+    if (front < 0) return false;
+    let bottom = -1;
+    for (let y = bb.t; y <= bb.t + 20; y++) for (let x = front - 5; x <= front; x++) if (x >= 0 && red(px(d, w, x, y))) bottom = Math.max(bottom, y);
+    if (bottom < 0) return false;
+    const skin = (i: number) => d[i + 3] > 40 && d[i] > 90 && d[i] > d[i + 1] && d[i + 1] > d[i + 2];
+    let n = 0;
+    for (let y = bottom + 2; y <= bottom + 4; y++) for (let x = front - 9; x <= front + 1; x++) {
+      if (x < 0 || x >= w) continue;
       const i = px(d, w, x, y);
-      if (d[i + 3] > 40 && d[i] > 150 && d[i + 1] < 90 && d[i + 2] < 90) { band = Math.max(band, y); bandX += x; nb++; }
+      if (skin(i)) { paint(d, w, x, y, [10, 10, 10]); n++; }
     }
-    if (nb < 6) return false;
-    // the face edge: the rightmost opaque pixel in the rows below the band
-    let face = -1;
-    for (let y = band + 2; y <= band + 7; y++) for (let x = bb.l; x <= bb.r; x++) if (d[px(d, w, x, y) + 3] > 40) face = Math.max(face, x);
-    if (face < 0) return false;
-    for (let y = band + 2; y <= band + 5; y++) for (let x = face - 9; x <= face; x++) if (d[px(d, w, x, y) + 3] > 40) paint(d, w, x, y, [10, 10, 10]);
-    const cx = Math.round(bandX / nb);
-    for (let x = cx; x < face - 9; x++) if (d[px(d, w, x, band + 3) + 3] > 40) paint(d, w, x, band + 3, [10, 10, 10]);
-    return true;
+    return n > 0;
   },
 };
 
