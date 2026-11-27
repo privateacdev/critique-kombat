@@ -43,6 +43,24 @@ const SOUND: Record<string, string> = {
 
 const MUSIC = ['arenaMusic1', 'arenaMusic2', 'arenaMusic3', 'arenaMusic4', 'arenaMusic5'];
 
+// The TOASTY! Debord is a black silhouette; a 1 px light outline keeps it
+// visible on dark stages. Built once from the image.
+let toastyCanvas: HTMLCanvasElement | null = null;
+function toastyHead(): HTMLCanvasElement | null {
+  if (toastyCanvas) return toastyCanvas;
+  const src = img('/assets/noobsaibot/debord-toasty.png');
+  if (!src) return null;
+  const w = src.naturalWidth + 2, h = src.naturalHeight + 2;
+  const halo = document.createElement('canvas'); halo.width = w; halo.height = h;
+  const hg = halo.getContext('2d')!;
+  for (const [dx, dy] of [[0, 1], [2, 1], [1, 0], [1, 2]]) hg.drawImage(src, dx, dy);
+  hg.globalCompositeOperation = 'source-in'; hg.fillStyle = '#c8c0b0'; hg.fillRect(0, 0, w, h);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d')!;
+  g.drawImage(halo, 0, 0); g.drawImage(src, 1, 1);
+  return (toastyCanvas = c);
+}
+
 const imgs = new Map<string, HTMLImageElement | null>();
 function img(src: string | undefined): HTMLImageElement | null {
   if (!src) return null;
@@ -378,10 +396,11 @@ export class Game {
     if (this.screen === 'bonus') drawCommodity(ctx, m);
     // TOASTY!: Debord's head pops up from the bottom-right corner and drops back
     if (m.toasty !== undefined && m.frame - m.toasty < 60) {
-      const t = m.frame - m.toasty, head = img('/assets/noobsaibot/debord-toasty.png');
+      const t = m.frame - m.toasty, head = toastyHead();
       const rise = Math.min(1, t / 8) * (t > 48 ? Math.max(0, (60 - t) / 12) : 1);
-      if (head) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); blit(ctx, head, W - 62, H - Math.round(57 * rise), 57, 56); ctx.restore(); }
-      if (t > 6 && t < 50) drawText(ctx, 'TOASTY!', W - 66, H - 50, { color: '#ff9a2a', scale: 2, align: 'right' });
+      // full size, head and shoulders above the bottom edge
+      if (head) ctx.drawImage(head, W - head.width + 6, H - Math.round(92 * rise));
+      if (t > 6 && t < 50) drawText(ctx, 'TOASTY!', W - 112, H - 70, { color: '#ff9a2a', scale: 2, align: 'right' });
     }
     if (m.phase === 'finisher') this.drawFinisher(ctx, m);
     if (this.paused) this.drawPause(ctx);
