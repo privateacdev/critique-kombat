@@ -31,7 +31,7 @@ function paint(d: Uint8ClampedArray, w: number, x: number, y: number, rgb: [numb
 }
 const STAR = ['00100', '00100', '11111', '01110', '01010'];
 const PROPS: Record<string, Edit> = {
-  // Maoist: the grey bladed hat repainted army green, a red star on the front
+  // Maoist: the grey bladed hat repainted cap green, a red star on the front
   kunglao: (d, w, h) => {
     const bb = opaqueBox(d, w, h);
     if (bb.b < 0 || bb.b - bb.t < (bb.r - bb.l) * 0.9) return false; // upright frames only
@@ -42,7 +42,8 @@ const PROPS: Record<string, Edit> = {
       if (d[i + 3] <= 40) continue;
       const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]);
       if (mx - mn > 32 || mx < 70) continue; // grey metal only
-      d[i] = mx * 0.5; d[i + 1] = mx * 0.62 + 10; d[i + 2] = mx * 0.22;
+      // the green of the hand-drawn mugshot's cap (79,122,41 at mid grey)
+      d[i] = mx * 0.69; d[i + 1] = Math.min(255, mx * 1.06); d[i + 2] = mx * 0.36;
       n++; sx += x; sy += y;
     }
     if (n < 30) return n > 0;
@@ -54,7 +55,9 @@ const PROPS: Record<string, Edit> = {
   liukang: (d, w, h) => {
     const bb = opaqueBox(d, w, h);
     if (bb.b < 0 || bb.b - bb.t < (bb.r - bb.l) * 0.9) return false;
-    const limit = bb.t + Math.round((bb.b - bb.t) * 0.25);
+    // the band itself sits within ~16 px of the top of the head; its tails hang
+    // much lower down the back, so only the top rows count
+    const limit = bb.t + 16;
     let band = -1, bandX = 0, nb = 0;
     for (let y = bb.t; y <= limit; y++) for (let x = bb.l; x <= bb.r; x++) {
       const i = px(d, w, x, y);
