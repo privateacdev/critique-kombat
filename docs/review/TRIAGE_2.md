@@ -81,3 +81,17 @@ None.
 
 ## Could not verify
 The reader's line: "anything that is only visible on screen…; MK2 and MK3 reference numbers for jump height, airtime, input windows, sweep input…; whether a typical human double-tap exceeds 3 neutral frames…" Both writer and reader are Claude.
+
+## Results of fixes 1-10 (b87cc7f, a263ac8; 8 seeds per cell, about ±10 points)
+1. Turtle and uppercut: 60-100% → 0-13%.
+2. Great Leap loop: 85-100% → 0% (leaping specials stop on contact, recovery 16 → 24, CPU predicts short loops).
+3. Block to time-out: 85-100% → 0% (CPU presses from 50 s when behind, throws blockers). Also fixed: block held through getup now counts on the first standing frame (new test).
+4. Corner throw/sweep: 88-100% → 0%.
+5. Professor jump kick: 18/45 → 41/45 (a04-a06 kick frames).
+6. Isou crouch: minimum crouch height 70.
+7. Strings: 16 drops → 0 at every tap rate from 6 to 12 frames (chains.ts).
+8. CPU vs CPU at -1.0: 43-59% (was 31-74%). Novice first fight on STUDENT: Professor 50% (below the 60% target), Bureaucrat 60, Maoist 70, CRS 73, Isou 77, Debord 83, Khayati 87, Breton 90, Recuperator 90 (last three above 85%).
+9. Reviewer's scripts in tests/ (patterns, first_fight, matrix, mech). Every pattern at most 25% per cell, except run-in throw as the Professor at 38% in one cell.
+10. tsconfig.tests.json; npm test type-checks tests/.
+Stand-ins: novice 71% STUDENT first fight, 41% boss; casual 91% / 73%.
+Pre-fight panel checked on screen: fits above the dialogue box with 8 px rows.
