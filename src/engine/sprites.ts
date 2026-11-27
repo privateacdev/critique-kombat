@@ -68,6 +68,46 @@ const PATCH: Record<string, Table> = {
     SPECIAL_4: N(['special/401.png', 'special/402.png', 'special/403.png']),
   },
 };
+// Being hit, launched, lying and getting up, from each character's
+// beinghit/ and fall/ folders. The launch fall ends on the frame lying flat
+// on the back (picked by eye per character); the frames after it roll back up.
+const HITS: Record<string, Table> = {
+  khayati: {
+    HIT_STUN: ["/assets/liukang/sprites/beinghit/h01.png", "/assets/liukang/sprites/beinghit/h02.png", "/assets/liukang/sprites/beinghit/h03.png"],
+    HIT_CROUCH: ["/assets/liukang/sprites/beinghit/d01.png", "/assets/liukang/sprites/beinghit/d02.png", "/assets/liukang/sprites/beinghit/d03.png"],
+    FALL: ["/assets/liukang/sprites/fall/h01.png", "/assets/liukang/sprites/fall/h02.png", "/assets/liukang/sprites/fall/h03.png", "/assets/liukang/sprites/fall/h04.png", "/assets/liukang/sprites/fall/h05.png", "/assets/liukang/sprites/fall/h06.png", "/assets/liukang/sprites/fall/h07.png", "/assets/liukang/sprites/fall/h08.png"],
+    KNOCKDOWN: ["/assets/liukang/sprites/fall/h08.png"],
+    GETUP: ["/assets/liukang/sprites/fall/h08.png", "/assets/liukang/sprites/fall/h09.png", "/assets/liukang/sprites/fall/h10.png", "/assets/liukang/sprites/fall/h11.png", "/assets/liukang/sprites/fall/h12.png", "/assets/liukang/sprites/fall/h13.png"],
+  },
+  bureaucrat: {
+    HIT_STUN: ["/assets/stryker/sprites/beinghit/h01.png", "/assets/stryker/sprites/beinghit/h02.png", "/assets/stryker/sprites/beinghit/h03.png"],
+    HIT_CROUCH: ["/assets/stryker/sprites/beinghit/d01.png", "/assets/stryker/sprites/beinghit/d02.png", "/assets/stryker/sprites/beinghit/d03.png"],
+    FALL: ["/assets/stryker/sprites/fall/h01.png", "/assets/stryker/sprites/fall/h02.png", "/assets/stryker/sprites/fall/h03.png", "/assets/stryker/sprites/fall/h04.png", "/assets/stryker/sprites/fall/h05.png", "/assets/stryker/sprites/fall/h06.png"],
+    KNOCKDOWN: ["/assets/stryker/sprites/fall/h06.png"],
+    GETUP: ["/assets/stryker/sprites/fall/h06.png", "/assets/stryker/sprites/fall/h07.png", "/assets/stryker/sprites/fall/h08.png", "/assets/stryker/sprites/fall/h09.png", "/assets/stryker/sprites/fall/h10.png", "/assets/stryker/sprites/fall/h11.png", "/assets/stryker/sprites/fall/h12.png"],
+  },
+  professor: {
+    HIT_STUN: ["/assets/shangtsung/sprites/beinghit/h01.png", "/assets/shangtsung/sprites/beinghit/h02.png", "/assets/shangtsung/sprites/beinghit/h03.png"],
+    HIT_CROUCH: ["/assets/shangtsung/sprites/beinghit/d01.png", "/assets/shangtsung/sprites/beinghit/d02.png", "/assets/shangtsung/sprites/beinghit/d03.png"],
+    FALL: ["/assets/shangtsung/sprites/fall/h01.png", "/assets/shangtsung/sprites/fall/h02.png", "/assets/shangtsung/sprites/fall/h03.png", "/assets/shangtsung/sprites/fall/h04.png"],
+    KNOCKDOWN: ["/assets/shangtsung/sprites/fall/h04.png"],
+    GETUP: ["/assets/shangtsung/sprites/fall/h04.png", "/assets/shangtsung/sprites/fall/h05.png", "/assets/shangtsung/sprites/fall/h06.png", "/assets/shangtsung/sprites/fall/h07.png", "/assets/shangtsung/sprites/fall/h08.png", "/assets/shangtsung/sprites/fall/h09.png", "/assets/shangtsung/sprites/fall/h10.png", "/assets/shangtsung/sprites/fall/h11.png", "/assets/shangtsung/sprites/fall/h12.png"],
+  },
+  maoist: {
+    HIT_STUN: ["/assets/kunglao/sprites/beinghit/h01.png", "/assets/kunglao/sprites/beinghit/h02.png", "/assets/kunglao/sprites/beinghit/h03.png"],
+    HIT_CROUCH: ["/assets/kunglao/sprites/beinghit/d01.png", "/assets/kunglao/sprites/beinghit/d02.png", "/assets/kunglao/sprites/beinghit/d03.png"],
+    FALL: ["/assets/kunglao/sprites/fall/h01.png", "/assets/kunglao/sprites/fall/h02.png", "/assets/kunglao/sprites/fall/h03.png", "/assets/kunglao/sprites/fall/h04.png", "/assets/kunglao/sprites/fall/h05.png", "/assets/kunglao/sprites/fall/h06.png", "/assets/kunglao/sprites/fall/h07.png"],
+    KNOCKDOWN: ["/assets/kunglao/sprites/fall/h07.png"],
+    GETUP: ["/assets/kunglao/sprites/fall/h07.png", "/assets/kunglao/sprites/fall/h08.png", "/assets/kunglao/sprites/fall/h09.png", "/assets/kunglao/sprites/fall/h10.png", "/assets/kunglao/sprites/fall/h11.png", "/assets/kunglao/sprites/fall/h12.png", "/assets/kunglao/sprites/fall/h13.png"],
+  },
+  debord: {
+    HIT_STUN: ["/assets/noobsaibot/sprites/beinghit/h01.png", "/assets/noobsaibot/sprites/beinghit/h02.png", "/assets/noobsaibot/sprites/beinghit/h03.png"],
+    HIT_CROUCH: ["/assets/noobsaibot/sprites/beinghit/d01.png", "/assets/noobsaibot/sprites/beinghit/d02.png", "/assets/noobsaibot/sprites/beinghit/d03.png"],
+    FALL: ["/assets/noobsaibot/sprites/fall/h01.png", "/assets/noobsaibot/sprites/fall/h02.png", "/assets/noobsaibot/sprites/fall/h03.png", "/assets/noobsaibot/sprites/fall/h04.png", "/assets/noobsaibot/sprites/fall/h05.png", "/assets/noobsaibot/sprites/fall/h06.png"],
+    KNOCKDOWN: ["/assets/noobsaibot/sprites/fall/h06.png"],
+    GETUP: ["/assets/noobsaibot/sprites/fall/h06.png", "/assets/noobsaibot/sprites/fall/h07.png", "/assets/noobsaibot/sprites/fall/h08.png", "/assets/noobsaibot/sprites/fall/h09.png", "/assets/noobsaibot/sprites/fall/h10.png", "/assets/noobsaibot/sprites/fall/h11.png", "/assets/noobsaibot/sprites/fall/h12.png"],
+  },
+};
 // The hit frame is the widest one, except an uppercut, which hits at its tallest.
 const TALLEST = new Set(['UPPERCUT']);
 
@@ -77,10 +117,10 @@ export async function loadBank(charId: string): Promise<Bank> {
   if (!own) return bank;
   const d = DERIVE[charId];
   const derived: Table = d ? Object.fromEntries(Object.entries(TABLES[d[0]]).map(([k, v]) => [k, (Array.isArray(v) ? v : [v as string]).map(p => p.replace(`/${d[1]}/`, `/${d[2]}/`))])) : {};
-  const keys = new Set([...Object.keys(own), ...Object.keys(derived), ...Object.keys(PATCH[charId] ?? {})]);
+  const keys = new Set([...Object.keys(own), ...Object.keys(derived), ...Object.keys(PATCH[charId] ?? {}), ...Object.keys(HITS[charId] ?? {})]);
   await Promise.all([...keys].map(async key => {
     const load = async (v: string | readonly string[] | undefined) => v ? (await Promise.all((Array.isArray(v) ? v : [v as string]).filter(p => !p.endsWith('a1.gif')).map(loadFrame))).filter((f): f is Frame => !!f) : [];
-    let frames = await load(PATCH[charId]?.[key] ?? derived[key]);
+    let frames = await load(HITS[charId]?.[key] ?? PATCH[charId]?.[key] ?? derived[key]);
     if (frames.length < 2) { const mine = await load(own[key]); if (mine.length >= frames.length) frames = mine; }
     if (!frames.length) return;
     let peak = 0;

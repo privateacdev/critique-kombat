@@ -349,7 +349,7 @@ export const BOXES: Record<string, { stand: number; crouch: number; moves: Recor
     "cp": {
      "x": 19,
      "y": 59,
-     "w": 33,
+     "w": 27,
      "h": 15
     },
     "ck": {

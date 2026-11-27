@@ -5,6 +5,7 @@
 import { SCENARIOS, LOSE_SCENARIOS, ENDING_SCENARIO, type Scenario } from '../narrative';
 import { CHARACTER_DATA } from '../assets';
 import type { MatchTexts } from './sim';
+import { MOVESETS } from './moves';
 
 export interface RosterEntry {
   id: string; name: string; archetype: string;
@@ -46,15 +47,16 @@ export const ROSTER: Record<string, RosterEntry> = Object.fromEntries(ROSTER_IDS
   }];
 }));
 
-export const BASE_LADDER = ['bureaucrat', 'professor', 'maoist'];
+// Opponents before the boss, easiest first. Players never fight themselves;
+// anyone but Khayati meets him in Khayati's slot.
+export const BASE_LADDER = ['bureaucrat', 'professor', 'recuperator', 'khayati', 'maoist', 'isou', 'breton', 'crs'];
 export const FINAL_BOSS = 'debord';
-export const BONUS_AFTER = 2; // bonus stage after this many wins
 
 export function ladderFor(player: string): string[] {
-  const rest = BASE_LADDER.filter(id => id !== player);
-  if (player !== 'khayati' && rest.length < 3) rest.unshift('khayati');
   const boss = player === FINAL_BOSS ? 'khayati' : FINAL_BOSS;
-  return [...rest.filter(id => id !== boss).slice(0, 3), boss];
+  // (only characters that have a move set yet)
+  const rest = BASE_LADDER.filter(id => id !== player && id !== boss && MOVESETS[id]);
+  return [...rest.slice(0, 7), boss];
 }
 
 export function scenarioFor(p: string, e: string): Scenario {
@@ -84,11 +86,17 @@ export function endingFor(player: string): Scenario {
   return { ...ENDING_SCENARIO, dialogue: ENDING_SCENARIO.dialogue.map(l => (l.speaker === 'The Winner' ? { ...l, speaker: SPEAKER[player] ?? l.speaker } : l)) };
 }
 
+// Full MK3 arena shots (left, centre or right view), one per ladder stage;
+// the boss fights in the cave.
 export const STAGE_BGS = [
-  '/assets/arenas/scislacbusorez/p_bg.png',
-  '/assets/arenas/scorpionslair/p_bg.png',
-  '/assets/arenas/jadesdesert/p_bg.png',
-  '/assets/arenas/scislacbusorez/p_bg.png',
+  '/assets/arenas/waterfront/2.png',
+  '/assets/arenas/scorpionslair/2.png',
+  '/assets/arenas/jadesdesert/2.png',
+  '/assets/arenas/scislacbusorez/2.png',
+  '/assets/arenas/waterfront/3.png',
+  '/assets/arenas/scorpionslair/1.png',
+  '/assets/arenas/jadesdesert/1.png',
+  '/assets/arenas/thecave/2.png',
 ];
 export const STORY_BG = '/assets/backgrounds/versus.png';
 

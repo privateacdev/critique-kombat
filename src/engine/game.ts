@@ -8,20 +8,29 @@ import { drawMatch, PAL, type Scene } from './render';
 import { makeAI, aiInput, type AIState } from './ai';
 import { MOVESETS } from './moves';
 import { drawText, wrapText, measureText } from './font';
-import { ROSTER, ROSTER_IDS, ladderFor, scenarioFor, loseScenario, endingFor, STAGE_BGS, STORY_BG, UI, BONUS_AFTER, BONUS_STATES, matchTexts, FINISHERS } from './content';
+import { ROSTER, ROSTER_IDS, ladderFor, scenarioFor, loseScenario, endingFor, STAGE_BGS, STORY_BG, UI, BONUS_STATES, matchTexts, FINISHERS } from './content';
 import type { Scenario } from '../narrative';
 import audioManager from '../audioManager';
 
-// CPU skill per ladder stage, tuned with tests/difficulty.ts against stand-in
-// players. STUDENT: a first-timer wins stage 1 about 70% of the time and the
-// boss about 40%. MILITANT: a casual player wins stage 1 about 88% and the
-// boss about 45%. SITUATIONIST is for people who know fighting games.
-// Each continue makes the CPU sloppier.
+// CPU skill at four points of the ladder (first fight, two middle points,
+// boss), stretched over its length by stageLevel(). Tuned with
+// tests/difficulty.ts against stand-in players. STUDENT: a first-timer wins
+// the first fight about 70% of the time and the boss about 40%. MILITANT: a
+// casual player wins the first about 85% and the boss about 50%. SITUATIONIST
+// is for people who know fighting games. Each continue makes the CPU sloppier.
 export const DIFFICULTY = [
-  { name: 'STUDENT', levels: [-0.7, -0.6, -0.5, -0.45] },
-  { name: 'MILITANT', levels: [-0.65, -0.5, -0.38, -0.28] },
-  { name: 'SITUATIONIST', levels: [-0.2, 0, 0.2, 0.4] },
+  { name: 'STUDENT', levels: [-0.95, -0.85, -0.75, -0.65] },
+  { name: 'MILITANT', levels: [-0.9, -0.75, -0.6, -0.48] },
+  { name: 'SITUATIONIST', levels: [-0.4, -0.2, 0, 0.2] },
 ];
+
+// The four tuned points (first stage, two middle points, boss) stretched over
+// a ladder of any length, linearly between them.
+export function stageLevel(levels: number[], stage: number, ladderLen: number): number {
+  const t = ladderLen > 1 ? Math.min(1, stage / (ladderLen - 1)) * (levels.length - 1) : 0;
+  const i = Math.min(levels.length - 2, Math.floor(t));
+  return levels[i] + (levels[i + 1] - levels[i]) * (t - i);
+}
 
 export type ScreenId = 'title' | 'select' | 'story' | 'versus' | 'fight' | 'bonusIntro' | 'bonus' | 'lose' | 'continue' | 'gameover' | 'ending';
 
@@ -178,7 +187,8 @@ export class Game {
   async prepareMatch(p2: string, bonus: boolean) {
     this.loading = true;
     this.match = null; this.scene = null;
-    const bg = bonus ? STORY_BG : STAGE_BGS[this.stage % STAGE_BGS.length];
+    const last = this.stage >= this.ladder.length - 1;
+    const bg = bonus ? STORY_BG : STAGE_BGS[last ? STAGE_BGS.length - 1 : this.stage % (STAGE_BGS.length - 1)];
     const [b1, b2, bgImg] = await Promise.all([loadBank(this.player), bonus ? Promise.resolve({} as Bank) : loadBank(p2), loadImage(bg)]);
     const projSrcs = [...(MOVESETS[this.player]?.specials ?? []), ...(MOVESETS[p2]?.specials ?? [])].map(s => s.move.projectile?.sprite).filter(Boolean) as string[];
     const projImgs: Record<string, HTMLImageElement | null> = {};
@@ -187,7 +197,7 @@ export class Game {
     for (const id of [this.player, p2]) { const fp = FINISHERS[id]?.prop; if (fp) projImgs[fp] = await loadImage(fp); }
     this.match = makeMatch(this.player, p2, matchTexts(this.player, p2), (Date.now() % 100000) + 1, bonus ? { seconds: 20, bonus: true } : {});
     this.scene = { banks: [b1, b2], bg: bgImg, projImgs, names: [MOVESETS[this.player].shortName, bonus ? '' : MOVESETS[p2].shortName], hpShown: [1, 1] };
-    this.ai = makeAI(DIFFICULTY[this.difficulty].levels[Math.min(3, this.stage)] - 0.1 * this.continues);
+    this.ai = makeAI(stageLevel(DIFFICULTY[this.difficulty].levels, this.stage, this.ladder.length) - 0.1 * this.continues);
     this.loading = false;
     audioManager.playMusic(MUSIC[(this.stage + (bonus ? 2 : 0)) % MUSIC.length], 0.35);
   }
@@ -223,7 +233,8 @@ export class Game {
         audioManager.stopMusic();
         return;
       }
-      if (this.stage === BONUS_AFTER && !this.bonusDone) { this.go('bonusIntro'); return; }
+      // bonus stage halfway up the ladder
+      if (this.stage === Math.floor(this.ladder.length / 2) && !this.bonusDone) { this.go('bonusIntro'); return; }
       this.startStory();
     } else {
       audioManager.stopMusic();
@@ -384,23 +395,31 @@ export class Game {
     if (t >= FINISHER_FRAMES - 10) dim(ctx, (t - (FINISHER_FRAMES - 10)) / 10);
   }
 
-  // Keys, the player's specials and button strings, between the portraits.
+  // Between the portraits: the basics in bright text, the character's
+  // specials and button strings dimmer underneath.
   drawHowTo(ctx: CanvasRenderingContext2D, x: number, y: number, w: number) {
     const set = MOVESETS[this.player];
     if (!set) return;
-    frame(ctx, x, y, w, 98, 'rgba(12,10,8,0.85)', PAL.grey);
-    const L = (t: string, ly: number, color: string = PAL.white) => drawText(ctx, t, x + 4, ly, { color });
-    const R = (t: string, ly: number) => drawText(ctx, t, x + w - 4, ly, { color: PAL.gold, align: 'right' });
+    frame(ctx, x, y, w, 100, 'rgba(12,10,8,0.85)', PAL.grey);
+    const DIM = '#8a8070', DIMKEY = '#9a7a40';
+    const L = (t: string, ly: number, color: string) => drawText(ctx, t, x + 4, ly, { color });
+    const R = (t: string, ly: number, color: string) => drawText(ctx, t, x + w - 4, ly, { color, align: 'right' });
     let ly = y + 4;
-    L('Q HP    W BLOCK   E HK', ly, PAL.grey); ly += 9;
-    L('A LP    S RUN     D LK', ly, PAL.grey); ly += 12;
+    // keyboard keys in yellow, what they do in white
+    const keyRow = (cells: [string, string][], ry: number) => cells.forEach(([k, what], i) => {
+      const cx = x + 4 + [0, 48, 108][i];
+      drawText(ctx, k, cx, ry, { color: PAL.gold });
+      drawText(ctx, what, cx + 12, ry, { color: PAL.white });
+    });
+    keyRow([['Q', 'HP'], ['W', 'BLOCK'], ['E', 'HK']], ly); ly += 9;
+    keyRow([['A', 'LP'], ['S', 'RUN'], ['D', 'LK']], ly); ly += 9;
+    L('UPPERCUT', ly, PAL.white); R('D+HP', ly, PAL.gold); ly += 9;
+    L('SWEEP', ly, PAL.white); R('D+HK', ly, PAL.gold); ly += 9;
+    L('THROW, CLOSE', ly, PAL.white); R('F+LP', ly, PAL.gold); ly += 12;
     const short = (t: string, max: number) => (t.length > max ? t.slice(0, max - 1).trimEnd() + '.' : t);
-    for (const sp of set.specials) { const n = sp.notation.replace(/ /g, ''); L(short(sp.move.name.toUpperCase(), Math.floor((w - 12 - measureText(n)) / 6)), ly); R(n, ly); ly += 9; }
-    ly += 3;
+    for (const sp of set.specials) { const n = sp.notation.replace(/ /g, ''); L(short(sp.move.name.toUpperCase(), Math.floor((w - 12 - measureText(n)) / 6)), ly, DIM); R(n, ly, DIMKEY); ly += 9; }
     const label = (id: string) => (id === 'uppercut' ? 'D+HP' : id === 'sweep' ? 'D+HK' : id.toUpperCase());
-    for (const c of set.chains ?? []) { L('COMBO', ly); R(c.map(label).join(' > '), ly); ly += 9; }
-    L('JUMP IN', ly); R('HK > D+HP', ly); ly += 9;
-    L('THROW, CLOSE', ly); R('F+LP', ly);
+    for (const c of set.chains ?? []) { L('COMBO', ly, DIM); R(c.map(label).join(' > '), ly, DIMKEY); ly += 9; }
   }
 
   drawPause(ctx: CanvasRenderingContext2D) {
@@ -470,14 +489,19 @@ function drawCommodity(ctx: CanvasRenderingContext2D, m: Match) {
     return;
   }
   ctx.drawImage(cab, L, T);
-  // static creeping over the screen
-  const sx = L + 17, sy = T + 34, sw = 35, sh = 27;
-  for (let yy = 0; yy < sh; yy += 2) for (let xx = 0; xx < sw; xx += 2) {
+  // static creeping over the screen, clipped to the screen's slanted outline
+  // (corners measured from the sprite)
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(L + 21, T + 36); ctx.lineTo(L + 48, T + 37); ctx.lineTo(L + 48, T + 58); ctx.lineTo(L + 26, T + 59); ctx.closePath();
+  ctx.clip();
+  for (let yy = 34; yy < 60; yy += 2) for (let xx = 20; xx < 50; xx += 2) {
     const noise = ((xx * 7 + yy * 13 + m.frame * 5) % 17) / 17;
     if (noise >= dmg) continue;
     const c = (((xx * 3 + yy * 5 + m.frame * 11) % 9) * 28) | 0;
-    ctx.fillStyle = `rgb(${c},${c},${c})`; ctx.fillRect(sx + xx, sy + yy, 2, 2);
+    ctx.fillStyle = `rgb(${c},${c},${c})`; ctx.fillRect(L + xx, T + yy, 2, 2);
   }
+  ctx.restore();
   // cracks spread over the body
   ctx.fillStyle = PAL.ink;
   const cracks = Math.floor(dmg * 10);
@@ -485,10 +509,11 @@ function drawCommodity(ctx: CanvasRenderingContext2D, m: Match) {
     let cx = L + 8 + ((i * 29) % (cw - 16)), cy = T + 10 + ((i * 37) % (ch - 30));
     for (let k = 0; k < 14; k++) { ctx.fillRect(cx, cy, 1, 1); cx += ((k + i) % 3) - 1; cy += 1; }
   }
-  // the price tag on its string, marked down with every hit
-  ctx.fillStyle = PAL.ink; ctx.fillRect(L + cw - 10, T + 20, 1, 8);
-  ctx.fillStyle = PAL.paper; ctx.fillRect(L + cw - 26, T + 28, 30, 11);
-  drawText(ctx, dmg < 0.25 ? '$999' : dmg < 0.5 ? '$499' : dmg < 0.75 ? '$99' : '$0', L + cw - 11, T + 30, { color: PAL.red, shadow: null, align: 'center' });
+  // the price tag, tied to the front of the control panel and marked down with every hit
+  ctx.fillStyle = PAL.ink; ctx.fillRect(L + 62, T + 68, 1, 6);
+  ctx.fillStyle = PAL.ink; ctx.fillRect(L + 47, T + 73, 32, 13);
+  ctx.fillStyle = PAL.paper; ctx.fillRect(L + 48, T + 74, 30, 11);
+  drawText(ctx, dmg < 0.25 ? '$999' : dmg < 0.5 ? '$499' : dmg < 0.75 ? '$99' : '$0', L + 63, T + 76, { color: PAL.red, shadow: null, align: 'center' });
 }
 
 // MK arcade panel on the left hand, top row HP BLOCK HK, bottom row LP RUN LK:

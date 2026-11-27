@@ -413,7 +413,8 @@ function updateFighter(m: Match, f: Fighter) {
       break;
     case 'knockdown':
       f.vx *= 0.8;
-      if (f.t >= 38) { setState(f, 'getup'); f.invuln = 20; }
+      // a KO'd fighter stays down (the finish window re-dazes its loser separately)
+      if (f.t >= 38 && f.hp > 0) { setState(f, 'getup'); f.invuln = 20; }
       break;
     case 'getup':
       if (f.t >= 18) { setState(f, 'idle'); f.combo = 0; f.juggle = 0; }

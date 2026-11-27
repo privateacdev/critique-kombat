@@ -66,10 +66,12 @@ function animFor(f: Fighter, bank: Bank): { frame: Frame | null } {
       });
     }
     case 'block': case 'blockstun': return pick(f.crouching && bank.CROUCH ? 'BLOCK' : 'BLOCK', n => n - 1);
-    case 'hitstun': return pick('HIT_STUN', n => Math.min(n - 1, Math.floor(f.t / 4)));
-    case 'airHit': return pick(bank.FALL ? 'FALL' : 'KNOCKDOWN', n => Math.min(n - 1, Math.floor(f.t / 5)));
+    case 'hitstun': return pick(f.crouching && bank.HIT_CROUCH ? 'HIT_CROUCH' : 'HIT_STUN', n => Math.min(n - 1, Math.floor(f.t / 4)));
+    // launched: the fall plays out over the flight and stops one frame short
+    // of lying flat; the flat frame shows on landing
+    case 'airHit': return pick(bank.FALL ? 'FALL' : 'KNOCKDOWN', n => Math.min(Math.max(0, n - 2), Math.floor(f.t / 4)));
     case 'knockdown': return pick('KNOCKDOWN', n => n - 1);
-    case 'getup': return pick('KNOCKDOWN', n => Math.max(0, n - 1 - Math.floor(f.t / 3)));
+    case 'getup': return bank.GETUP ? pick('GETUP', n => Math.min(n - 1, Math.floor(f.t / 4))) : pick('KNOCKDOWN', n => Math.max(0, n - 1 - Math.floor(f.t / 3)));
     case 'throwing': return once('THROW', 4);
     case 'thrown': return loop('GRABBED', 5);
     case 'dizzy': return loop('DIZZY', 9);
@@ -159,22 +161,29 @@ export function drawMatch(ctx: CanvasRenderingContext2D, m: Match, s: Scene) {
   ctx.save();
   ctx.translate(shakeX, shakeY);
 
-  // backdrop: fixed image, floor scrolls with the camera
-  if (s.bg) {
+  // A full arena shot (with its own floor) fills the screen, bottom-aligned.
+  // A smaller backdrop sits behind a drawn flagstone floor instead.
+  const fullScene = !!s.bg && s.bg.naturalHeight >= H;
+  if (s.bg && fullScene) {
+    const h = Math.round(s.bg.naturalHeight * W / s.bg.naturalWidth);
+    ctx.drawImage(s.bg, 0, H - h, W, h);
+  } else if (s.bg) {
     // slide only as far as the image is wider than the screen
     const spare = Math.max(0, s.bg.naturalWidth - W);
     const bx = Math.round(-spare * (cx / Math.max(1, STAGE_W - W)));
     ctx.drawImage(s.bg, bx, FLOOR - s.bg.naturalHeight + 30);
   }
-  // floor: two-tone flagstones, 1px mortar lines
-  ctx.fillStyle = '#2a2018'; ctx.fillRect(0, FLOOR, W, H - FLOOR);
-  ctx.fillStyle = '#3a2c20';
-  for (let i = -1; i < W / 32 + 2; i++) {
-    const x = Math.round(i * 32 - (cx % 32));
-    ctx.fillRect(x + 1, FLOOR + 2, 30, 6);
-    ctx.fillRect(x + 17, FLOOR + 10, 30, 6);
+  if (!fullScene) {
+    // floor: two-tone flagstones, 1px mortar lines
+    ctx.fillStyle = '#2a2018'; ctx.fillRect(0, FLOOR, W, H - FLOOR);
+    ctx.fillStyle = '#3a2c20';
+    for (let i = -1; i < W / 32 + 2; i++) {
+      const x = Math.round(i * 32 - (cx % 32));
+      ctx.fillRect(x + 1, FLOOR + 2, 30, 6);
+      ctx.fillRect(x + 17, FLOOR + 10, 30, 6);
+    }
+    ctx.fillStyle = '#120c08'; ctx.fillRect(0, FLOOR, W, 1);
   }
-  ctx.fillStyle = '#120c08'; ctx.fillRect(0, FLOOR, W, 1);
 
   // fighters: the one attacking is drawn in front
   const order = [...m.f].sort((a, b) => (a.state === 'attack' ? 1 : 0) - (b.state === 'attack' ? 1 : 0));

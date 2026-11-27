@@ -72,7 +72,7 @@ function baseNormals(names: Partial<Record<keyof MoveSet['normals'], string>>, p
     lk: { id: 'lk', name: names.lk ?? 'Front Kick', anim: 'ATTACK_LK', startup: 6, active: 3, recovery: 17, damage: d(7), hitstun: 15, blockstun: 9, push: 3, guard: 'mid', hitbox: { x: 10, y: 40, w: 52, h: 24 } },
     hk: { id: 'hk', name: names.hk ?? 'High Kick', anim: 'ATTACK_RK', startup: 8, active: 4, recovery: 15, damage: d(10), hitstun: 17, blockstun: 12, push: 3.6, guard: 'high', hitbox: { x: 10, y: 74, w: 52, h: 26 } },
     roundhouse: { id: 'roundhouse', name: names.roundhouse ?? 'Roundhouse', anim: 'ATTACK_RK', startup: 11, active: 4, recovery: 20, damage: d(13), hitstun: 20, blockstun: 13, push: 4, guard: 'high', knock: 'blowback', hitbox: { x: 8, y: 72, w: 56, h: 28 } },
-    cp: { id: 'cp', name: names.cp ?? 'Low Jab', anim: 'CROUCH_ATTACK_P', startup: 4, active: 2, recovery: 10, damage: d(3), hitstun: 11, blockstun: 6, push: 1.4, guard: 'mid', crouch: true, hitbox: { x: 8, y: 34, w: 34, h: 16 } },
+    cp: { id: 'cp', name: names.cp ?? 'Low Jab', anim: 'CROUCH_ATTACK_P', startup: 4, active: 2, recovery: 13, damage: d(3), hitstun: 11, blockstun: 6, push: 1.4, guard: 'mid', crouch: true, hitbox: { x: 8, y: 34, w: 34, h: 16 } },
     ck: { id: 'ck', name: names.ck ?? 'Low Kick', anim: 'CROUCH_ATTACK_K', startup: 5, active: 3, recovery: 17, damage: d(4), hitstun: 13, blockstun: 8, push: 1.2, guard: 'low', crouch: true, hitbox: { x: 10, y: 0, w: 46, h: 16 } },
     uppercut: { id: 'uppercut', name: names.uppercut ?? 'Uppercut', anim: 'UPPERCUT', startup: 8, active: 3, recovery: 28, damage: d(15), hitstun: 30, blockstun: 16, push: 3, guard: 'mid', knock: 'launch', launchVy: 9.6, launchVx: 1.4, crouch: true, hitbox: { x: 6, y: 56, w: 38, h: 66 } },
     sweep: { id: 'sweep', name: names.sweep ?? 'Sweep', anim: 'SWEEP', startup: 9, active: 3, recovery: 30, damage: d(8), hitstun: 20, blockstun: 10, push: 3, guard: 'low', knock: 'trip', crouch: true, hitbox: { x: 10, y: 0, w: 68, h: 14 } },
@@ -99,10 +99,10 @@ export const MOVESETS: Record<string, MoveSet> = {
     normals: baseNormals({}), specials: [], finisher: { name: '' },
   },
   khayati: {
-    maxHp: 125, shortName: 'KHAYATI',
+    maxHp: 118, shortName: 'KHAYATI',
     normals: baseNormals({ throw: 'Dissolve the Union', lp: 'Captive Word', hp: 'Modest Proposal', lk: 'Low Theory', hk: 'Without Dead Time', uppercut: 'Raise the Dues', sweep: 'Swept the Ballot', cp: 'Below Contempt', ck: "Bursar's Ankle", jp: 'Tomatoes for Moles', jk: 'Leaflet Drop' }, 1),
     specials: [
-      { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Union Print Run', 'SPECIAL_1', { startup: 12, active: 1, recovery: 20, damage: 0, projectile: proj({ name: 'Union Print Run', color: '#f4e9c8', sprite: '/assets/proj/pamphlets.png', w: 24, h: 19, damage: 9 }) }) },
+      { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Union Print Run', 'SPECIAL_1', { startup: 12, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Union Print Run', color: '#f4e9c8', sprite: '/assets/proj/pamphlets.png', w: 24, h: 19, damage: 9 }) }) },
       { motion: BF, button: 'hk', notation: 'B,F + HK', move: special('s2', 'Seize the Bureau', 'SPECIAL_4', { startup: 8, active: 14, recovery: 18, damage: 13, selfVxActive: 6, knock: 'blowback', hitbox: { x: 4, y: 56, w: 46, h: 40 } }) },
       { motion: FF, button: 'lk', notation: 'F,F + LK', move: special('s3', 'Durruti Column', 'SPECIAL_3', { startup: 6, active: 14, recovery: 14, damage: 10, blockstun: 16, selfVxActive: 3.8, knock: 'blowback', hitbox: { x: 4, y: 40, w: 50, h: 40 } }) },
     ],
@@ -110,10 +110,10 @@ export const MOVESETS: Record<string, MoveSet> = {
     finisher: { name: '10,000 COPIES' },
   },
   bureaucrat: {
-    maxHp: 110, shortName: 'BUREAUCRAT',
+    maxHp: 112, shortName: 'BUREAUCRAT',
     normals: baseNormals({ throw: 'Struck From Rolls', lp: 'Point of Order', hp: 'Second the Motion', lk: 'Sub-Clause', hk: 'Five-Year Plan', uppercut: 'Kicked Upstairs', sweep: 'Autumn Purge', cp: 'Lower Party Organ', ck: 'Under the Table', jp: 'Line From Above', jk: 'Fraternal Aid' }, 1),
     specials: [
-      { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Memo to All Cells', 'SPECIAL_1', { startup: 14, active: 1, recovery: 22, damage: 0, projectile: proj({ name: 'Memo to All Cells', color: '#d03020', sprite: '/assets/proj/memo.png', w: 24, h: 21, speed: 3.8, damage: 10 }) }) },
+      { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Memo to All Cells', 'SPECIAL_1', { startup: 14, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Memo to All Cells', color: '#d03020', sprite: '/assets/proj/memo.png', w: 24, h: 21, speed: 3.8, damage: 10 }) }) },
       { motion: BF, button: 'hp', notation: 'B,F + HP', move: special('s2', "Service d'Ordre", 'SPECIAL_3', { startup: 9, active: 10, recovery: 16, damage: 11, blockstun: 15, selfVxActive: 5, knock: 'blowback', hitbox: { x: 4, y: 60, w: 50, h: 36 } }) },
       { motion: QCB, button: 'lk', notation: 'D,B + LK', move: special('s3', 'End the Strike', 'SPECIAL_4', { startup: 10, active: 10, recovery: 26, damage: 14, selfVxActive: 4.6, knock: 'trip', guard: 'low', hitbox: { x: 4, y: 0, w: 50, h: 40 } }) },
     ],
@@ -121,10 +121,10 @@ export const MOVESETS: Record<string, MoveSet> = {
     finisher: { name: 'POINT OF ORDER' },
   },
   professor: {
-    maxHp: 140, shortName: 'PROFESSOR',
+    maxHp: 148, shortName: 'PROFESSOR',
     normals: baseNormals({ throw: 'Office Hours', lp: 'Questionnaire', hp: 'Reviewer Two', lk: 'Required Reading', hk: 'Faculty Meeting', uppercut: 'Raised Hand', sweep: 'Sweeping Claim', cp: 'Footnote', ck: 'Fieldwork Trip', jp: 'Travel Grant', jk: "Bird's-Eye Survey" }, 1),
     specials: [
-      { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Standard Deviation', 'SPECIAL_1', { startup: 11, active: 1, recovery: 20, damage: 0, projectile: proj({ name: 'Standard Deviation', color: '#6ad0ff', sprite: '/assets/proj/survey.png', w: 24, h: 22, speed: 5.2, damage: 10 }) }) },
+      { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Standard Deviation', 'SPECIAL_1', { startup: 11, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Standard Deviation', color: '#6ad0ff', sprite: '/assets/proj/survey.png', w: 24, h: 22, speed: 5.2, damage: 10 }) }) },
       { motion: QCB, button: 'hp', notation: 'D,B + HP', move: special('s2', 'Ibid. Ibid. Ibid.', 'SPECIAL_3', { startup: 8, active: 6, recovery: 22, damage: 12, knock: 'launch', launchVy: 6.5, hitbox: { x: 0, y: 40, w: 50, h: 80 } }) },
       { motion: DU, button: 'hk', notation: 'D,U + HK', move: special('s3', 'More of a Comment', 'SPECIAL_4', { startup: 8, active: 8, recovery: 30, damage: 10, selfVy: 6.6, knock: 'launch', hitbox: { x: 0, y: 50, w: 44, h: 70 } }) },
     ],
@@ -132,21 +132,21 @@ export const MOVESETS: Record<string, MoveSet> = {
     finisher: { name: 'DESK REJECT' },
   },
   maoist: {
-    maxHp: 130, shortName: 'MAOIST',
+    maxHp: 118, shortName: 'MAOIST',
     normals: baseNormals({ throw: 'To the Countryside', lp: 'Quotation', hp: 'Backyard Furnace', lk: 'Running Dog', hk: 'East Wind', uppercut: 'Launch a Sputnik', sweep: 'Sweep All Monsters', cp: 'Pocket Edition', ck: 'Barefoot Doctor', jp: 'Wall Poster', jk: 'One Divides in Two' }, 1),
     specials: [
-      { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Little Red Book', 'SPECIAL_1', { startup: 12, active: 1, recovery: 20, damage: 0, projectile: proj({ name: 'Little Red Book', color: '#e02a2a', sprite: '/assets/proj/redbook.png', w: 24, h: 22, speed: 5, damage: 9 }) }) },
-      { motion: BF, button: 'lp', notation: 'B,F + LP', move: special('s2', "Rightist's Cap", 'SPECIAL_2', { startup: 10, active: 1, recovery: 22, damage: 0, projectile: proj({ name: "Rightist's Cap", color: '#3b3b3b', sprite: '/assets/proj/cap.png', speed: 3.6, damage: 8, w: 26, h: 14, spawnY: 96 }) }) },
+      { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Little Red Book', 'SPECIAL_1', { startup: 12, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Little Red Book', color: '#e02a2a', sprite: '/assets/proj/redbook.png', w: 24, h: 22, speed: 5, damage: 9 }) }) },
+      { motion: BF, button: 'lp', notation: 'B,F + LP', move: special('s2', "Rightist's Cap", 'SPECIAL_2', { startup: 10, active: 1, recovery: 26, damage: 0, projectile: proj({ name: "Rightist's Cap", color: '#3b3b3b', sprite: '/assets/proj/cap.png', speed: 3.6, damage: 8, w: 26, h: 14, spawnY: 96 }) }) },
       { motion: FF, button: 'hk', notation: 'F,F + HK', move: special('s3', 'Great Leap', 'SPECIAL_3', { startup: 6, active: 20, recovery: 16, damage: 9, knock: 'blowback', selfVy: 6.8, selfVxActive: 3.4, guard: 'overhead', hitbox: { x: 0, y: 20, w: 50, h: 50 } }) },
     ],
     chains: [['hp', 'hp', 'lk'], ['lk', 'hk']],
     finisher: { name: 'SELF-CRITICISM' },
   },
   debord: {
-    maxHp: 118, height: 116, shortName: 'DEBORD',
+    maxHp: 121, height: 116, shortName: 'DEBORD',
     normals: baseNormals({ throw: 'Exclusion', lp: 'Thesis 1', hp: 'Sandpaper Cover', lk: 'Chez Moineau', hk: 'Kriegspiel Cavalry', uppercut: 'Howl for Sade', sweep: 'Cut Supply Lines', cp: 'Second Bottle', ck: 'Rue de Seine Chalk', jp: 'In Girum Imus', jk: 'Build the Hacienda' }, 1),
     specials: [
-      { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'White Screen', 'SPECIAL_1', { startup: 10, active: 1, recovery: 18, damage: 0, projectile: proj({ name: 'White Screen', color: '#bfbfbf', sprite: '/assets/proj/reel.png', w: 24, h: 17, speed: 5.6, damage: 10 }) }) },
+      { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'White Screen', 'SPECIAL_1', { startup: 10, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'White Screen', color: '#bfbfbf', sprite: '/assets/proj/reel.png', w: 24, h: 17, speed: 5.6, damage: 10 }) }) },
       { motion: QCB, button: 'hk', notation: 'D,B + HK', move: special('s2', 'Naked City Arrow', 'SPECIAL_3', { startup: 8, active: 14, recovery: 20, damage: 13, selfVxActive: 6.4, knock: 'blowback', hitbox: { x: 0, y: 30, w: 52, h: 70 } }) },
       { motion: BF, button: 'hp', notation: 'B,F + HP', move: special('s3', 'The Real Split', 'SPECIAL_4', { startup: 12, active: 6, recovery: 26, damage: 13, knock: 'launch', launchVy: 9, hitbox: { x: 0, y: 40, w: 48, h: 76 } }) },
     ],
@@ -164,5 +164,10 @@ for (const [id, b] of Object.entries(BOXES)) {
   for (const mv of [...Object.values(set.normals), ...set.specials.map(s => s.move)]) {
     const hb = b.moves[mv.id];
     if (hb && mv.hitbox) mv.hitbox = { ...hb };
+    // A grounded mid attack hits a crouching body (the lowest crouch is 70 px),
+    // so its box reaches down to 56 px even where the art's limb is drawn higher.
+    if (mv.hitbox && mv.guard === 'mid' && !mv.airOnly && !mv.selfVy && mv.hitbox.y > 56) {
+      mv.hitbox = { ...mv.hitbox, h: mv.hitbox.h + mv.hitbox.y - 56, y: 56 };
+    }
   }
 }

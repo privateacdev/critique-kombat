@@ -125,7 +125,7 @@ export async function derive(): Promise<string> {
       // (shortest 117) and pass over any crouch (tallest 87)
       if (['lp', 'hp', 'hk', 'roundhouse'].includes(mv.id) && b.y > 96) { b.h += b.y - 96; b.y = 96; }
       // reach caps per move type, so nothing outranges every answer to it
-      const CAP: Record<string, number> = { sweep: 82, ck: 60, cp: 52, lk: 70, hk: 62, roundhouse: 62, lp: 50, hp: 50, jp: 52, jk: 52 };
+      const CAP: Record<string, number> = { sweep: 82, ck: 60, cp: 46, lk: 70, hk: 62, roundhouse: 62, lp: 50, hp: 50, jp: 52, jk: 52 };
       if (CAP[mv.id] && b.x + b.w > CAP[mv.id]) b.w = CAP[mv.id] - b.x;
       entry.moves[mv.id] = b;
     }

@@ -100,4 +100,13 @@ function run(m: Match, n: number, a: (i: number) => InputFrame = () => NO_INPUT,
   run(m, 1, () => I({ hp: true }), () => I({ hp: true })); run(m, 20);
   ok(m.roundWinner === null && m.f[0].wins === 0 && m.f[1].wins === 0, `double KO is a draw (winner ${m.roundWinner}, wins ${m.f[0].wins}/${m.f[1].wins})`); }
 
+// a KO'd fighter stays down: after a normal KO, and after a plain hit in the finish window
+{ const m = fresh(); m.f[0].x = 300; m.f[1].x = 335; m.f[1].hp = 5;
+  run(m, 1, () => I({ down: true, hp: true })); run(m, 150, () => I({ down: true }));
+  ok(m.f[1].state === 'knockdown', `KO'd fighter stays down (${m.f[1].state})`); }
+{ const m = fresh(); m.f[0].x = 300; m.f[1].x = 345; m.f[0].wins = 1; m.f[1].hp = 5;
+  run(m, 1, () => I({ hp: true })); run(m, 60); ok(m.phase === 'finish', `finish window (${m.phase})`);
+  m.f[0].x = m.f[1].x - 45; run(m, 1, () => I({ hp: true })); run(m, 200);
+  ok(m.phase === 'matchOver' && m.f[1].state === 'knockdown', `hit in finish window ends it, loser stays down (${m.phase} ${m.f[1].state})`); }
+
 console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);

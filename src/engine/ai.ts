@@ -15,10 +15,11 @@ export interface AIState {
   decided: Map<string, string>;    // per enemy move instance: what we chose to do
   hold: { rel: Rel; until: string } | null; // keep a guard up through an attack
   seen: string[];                  // enemy's recent move ids
+  thrown: number;                  // times thrown this match
 }
 
 export function makeAI(level: number): AIState {
-  return { queue: [], wait: 20, level: Math.max(-1, Math.min(1, level)), decided: new Map(), hold: null, seen: [] };
+  return { queue: [], wait: 20, level: Math.max(-1, Math.min(1, level)), decided: new Map(), hold: null, seen: [], thrown: 0 };
 }
 
 function toInput(r: Rel, f: Fighter): InputFrame {
@@ -58,18 +59,58 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
     return ai.decided.get(key)!;
   };
 
+  // remember what the enemy keeps doing (first, so throws count too)
+  if (fm && foe.t === 1 && (foe.state === 'attack' || foe.state === 'throwing')) { ai.seen.push(foe.state === 'throwing' ? 'throw' : fm.id); if (ai.seen.length > 6) ai.seen.shift(); }
+
   // 0. Break throws.
   if (me.state === 'thrown') {
     const k = `throw:${m.frame - me.t}`;
-    const throwHabit = ai.seen.filter(id => id === 'throw').length >= 2 ? 0.25 : 0;
+    // the more often it has been thrown lately, the readier it is to break one
+    if (me.t === 1) ai.thrown++;
+    const throwHabit = Math.min(0.7, 0.2 * ai.thrown);
     if (me.t >= 3 && once(k, sk * (0.3 + 0.55 * L) + throwHabit, 'tech') === 'tech') return toInput({ lp: true }, me);
     return NO_INPUT;
   }
 
-  // remember what the enemy keeps doing
-  if (fm && foe.t === 1 && (foe.state === 'attack' || foe.state === 'throwing')) { ai.seen.push(foe.state === 'throwing' ? 'throw' : fm.id); if (ai.seen.length > 6) ai.seen.shift(); }
   const repeats = fm ? ai.seen.filter(id => id === fm.id).length : 0;
-  const adapt = repeats >= 3 ? 0.3 * sk : 0;
+  // adapting to a repeated move does not depend on difficulty: an easy CPU is
+  // sloppy at first but still catches on
+  // (grows with every repeat: 2 -> 0.15, 3 -> 0.3, 5+ -> 0.6)
+  const adapt = Math.min(0.6, 0.15 * Math.max(0, repeats - 1));
+  // jump attacks repeated lately (for neutral-jump and landing answers)
+  const airHabit = Math.min(0.6, 0.15 * Math.max(0, ai.seen.filter(id => id === 'jk' || id === 'jp').length - 1));
+
+  // Even a sloppy CPU learns to handle a player who keeps throwing them.
+  const projIds = foe.set.specials.filter(sp => sp.move.projectile).map(sp => sp.move.id);
+  const projHabit = ai.seen.filter(id => projIds.includes(id)).length;
+  const proj = m.proj.find(p => p.owner !== side && Math.abs(p.x - me.x) < 110 && Math.sign(me.x - p.x) === Math.sign(p.vx));
+  const dodgeP = Math.max(sk * (0.3 + 0.6 * L), projHabit >= 2 ? Math.min(0.9, 0.5 + 0.1 * projHabit) : 0);
+  if (proj && once(`pr:${proj.t === 0 ? m.frame : m.frame - proj.t}`, dodgeP, 'dodge') === 'dodge') {
+    // far away: jump over it and come down kicking; close: block it
+    const jump = dist > 140 && rand(m) < (projHabit >= 2 ? 0.75 : 0.5);
+    if (jump && canAct) { ai.queue = [...rep({ up: true, fwd: true }, 2), ...rep({}, 14), { hk: true }, ...rep({}, 20)]; return toInput(ai.queue.shift()!, me); }
+    // block until it has hit or gone (keeps the guard up every frame)
+    if (!jump && (canAct || me.state === 'blockstun')) { ai.queue = []; return toInput({ block: true }, me); }
+  }
+
+  // A thrower in the wind-up: once it has seen a couple, guard on sight (a
+  // point-blank throw lands faster than anyone can react).
+  if (fm?.projectile && foe.state === 'attack' && foe.t < fm.startup && dist < 130 && projHabit >= 2 && canAct
+    && once(`pw:${inst}`, Math.min(0.9, 0.5 + 0.12 * projHabit), 'guard') === 'guard') {
+    ai.queue = []; return toInput({ block: true }, me);
+  }
+  // A move in long recovery that ended out of reach (a blocked sweep, a
+  // thrown fireball): run in and hit before it ends. The more the player
+  // repeats it, the surer the CPU gets.
+  if (fm && foe.state === 'attack' && !fm.airOnly && foe.y <= 0 && foe.t >= fm.startup + fm.active && canAct && !proj) {
+    const left = fm.startup + fm.active + fm.recovery - foe.t;
+    const runFrames = Math.max(0, Math.ceil((dist - 64) / 4.4));
+    const habit = Math.max(projHabit, repeats);
+    if ((runFrames > 0 || habit >= 2) && left > runFrames + 8 && once(`run-in:${inst}`, Math.min(0.9, 0.15 + 0.15 * habit + 0.4 * sk), 'go') === 'go') {
+      ai.queue = [...rep({ fwd: true, run: true }, runFrames), { down: true, hk: true }, ...rep({ down: true }, 8)];
+      return toInput(ai.queue.shift()!, me);
+    }
+  }
 
   // 1. Keep a guard up that was already decided.
   if (ai.hold) {
@@ -81,8 +122,13 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
   // 1c. Anti-air beats blocking a jump-in: uppercut as they come down.
   const airborneFoe = foe.state === 'air' || (foe.state === 'attack' && foe.y > 0);
   const comingAtMe = Math.sign(foe.vx) === Math.sign(me.x - foe.x) && Math.abs(foe.vx) > 0.5;
-  // a straight-up jump: step out of reach and wait for the landing lag
-  if (airborneFoe && canAct && !comingAtMe && dist < 85 && once(`nj:${m.frame - foe.t}`, sk * (0.3 + 0.6 * L), 'back') === 'back') {
+  // A straight-up jump (or one about to leave the ground) close by: its kick
+  // lands on the way up, faster than an uppercut, so block it standing and
+  // punish the landing lag; further out, step back out of reach.
+  const njDecide = (foe.state === 'jumpSquat' || (airborneFoe && !comingAtMe)) && canAct && dist < 85;
+  const njKey = `nj:${foe.state === 'jumpSquat' ? m.frame - foe.t : m.frame - foe.t - 100}`;
+  if (njDecide && Math.abs(foe.vx) < 0.5 && once(njKey, sk * (0.3 + 0.6 * L) + airHabit, 'back') === 'back') {
+    if (dist < 76) { ai.queue = []; return toInput({ block: true }, me); }
     return toInput({ back: true }, me);
   }
   if (airborneFoe && canAct && comingAtMe && dist < 95 && foe.vy < 4 && foe.y < 90) {
@@ -93,7 +139,7 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
     }
   }
   // 1d. Punish a landing: an air attack leaves 8 frames of landing lag.
-  if (foe.state === 'land' && foe.airMove && canAct && dist < 70 && once(`land:${m.frame - foe.t}`, sk * (0.3 + 0.6 * L), 'go') === 'go') {
+  if (foe.state === 'land' && foe.airMove && canAct && dist < 70 && once(`land:${m.frame - foe.t}`, sk * (0.3 + 0.6 * L) + airHabit, 'go') === 'go') {
     const p = bestPunish(me, 8 - foe.t, dist, false);
     if (p) { ai.queue = [p, ...rep(p.down ? { down: true } : {}, 6)]; return toInput(ai.queue.shift()!, me); }
   }
@@ -114,8 +160,12 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
     if (foe.crouching && dist < 75 && once(`cclose:${m.frame >> 3}`, sk * (0.3 + 0.5 * L), 'guard') === 'guard') return toInput({ block: true, down: true }, me);
     if (once(`close:${m.frame >> 3}`, sk * (0.1 + 0.3 * L), 'guard') === 'guard') return toInput(guardRel, me);
     // or stuff a walk-in / throw attempt with a jab
-    if (dist < 68 && (foe.state === 'walkF' || foe.state === 'idle') && once(`stuff:${m.frame >> 3}`, sk * (0.2 + 0.4 * L), 'jab') === 'jab') {
-      ai.queue = [foe.crouching ? { down: true, lp: true } : { lp: true }, ...rep(foe.crouching ? { down: true } : {}, 6)];
+    // (a jab if it reaches, else a front kick; the more it gets thrown, the likelier)
+    const thrownLately = Math.min(4, ai.thrown);
+    if (dist < 68 && (foe.state === 'walkF' || foe.state === 'idle') && once(`stuff:${m.frame >> 3}`, sk * (0.2 + 0.4 * L) + 0.15 * thrownLately, 'jab') === 'jab') {
+      const jabReach = reachOf(me.set.normals.lp) - 4;
+      const r: Rel = foe.crouching ? { down: true, lp: true } : dist <= jabReach ? { lp: true } : { lk: true };
+      ai.queue = [r, ...rep(foe.crouching ? { down: true } : {}, 8)];
       return toInput(ai.queue.shift()!, me);
     }
   }
@@ -123,18 +173,23 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
   // 2a. Under pressure (close, and the enemy attacked a moment ago), guard in
   // advance against the move they keep using, then answer with a fast jab.
   const lastSeen = ai.seen[ai.seen.length - 1];
-  const recentAttack = foe.state === 'attack' || (foe.state === 'idle' && foe.t < 10) || foe.state === 'land';
+  const lastWasThrow = ai.seen[ai.seen.length - 1] === 'throw';
+  // a thrower walking back in counts as pressure too
+  const recentAttack = foe.state === 'attack' || (foe.state === 'idle' && foe.t < 10) || foe.state === 'land' || (lastWasThrow && (foe.state === 'walkF' || foe.state === 'idle' || foe.state === 'run') && dist < 75);
   const pressured = dist < 90 && recentAttack && ai.seen.length >= 2 && ai.seen.slice(-3).every(id => id === lastSeen);
   if (pressured && me.state !== 'attack' && !ai.queue.length) {
     const mvSeen = Object.values(foe.set.normals).find(n => n.id === lastSeen) ?? foe.set.specials.find(sp => sp.move.id === lastSeen)?.move;
-    if (mvSeen && once(`pg:${m.frame >> 4}`, sk * (0.25 + 0.6 * L), 'guard') === 'guard') {
+    let runLen = 0; for (let i = ai.seen.length - 1; i >= 0 && ai.seen[i] === lastSeen; i--) runLen++;
+    if (mvSeen && once(`pg:${m.frame >> 4}`, Math.max(sk * (0.25 + 0.6 * L), Math.min(0.9, 0.25 * (runLen - 1))), 'guard') === 'guard') {
       if (foe.state === 'attack' && fm && foe.t >= fm.startup + fm.active && canAct) {
         // their move is ending: hit them before the next one starts
+        // (with a margin: a quick repeated move comes out again on its first free frame)
         const left = fm.startup + fm.active + fm.recovery - foe.t;
         const p = bestPunish(me, left, dist, foe.crouching);
         if (p) { ai.queue = [p, ...rep(p.down ? { down: true } : {}, 4)]; return toInput(ai.queue.shift()!, me); }
       }
-      const rel: Rel = mvSeen.guard === 'low' ? { block: true, down: true } : mvSeen.guard === 'high' ? { down: true } : { block: true };
+      // duck a repeated high, unless ducking keeps getting it thrown: then stand and block
+      const rel: Rel = mvSeen.guard === 'low' ? { block: true, down: true } : mvSeen.guard === 'high' && ai.thrown < 2 ? { down: true } : { block: true };
       return toInput(rel, me);
     }
   }
@@ -162,11 +217,18 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
     const left = fm.startup + fm.active + fm.recovery - foe.t;
     if (foe.t >= fm.startup + fm.active && left > 4) {
       const pick = bestPunish(me, left, dist, foe.crouching);
-      if (pick && once('p' + inst, sk * (0.25 + 0.65 * L), 'punish') === 'punish') {
+      if (pick && once('p' + inst, sk * (0.25 + 0.65 * L) + adapt, 'punish') === 'punish') {
         ai.queue = [pick, ...rep(pick.down ? { down: true } : {}, 6)];
         return toInput(ai.queue.shift()!, me);
       }
     }
+  }
+
+  // 3c. The enemy is stuck (a broken throw, a blocked swing) for longer than
+  // a reaching attack takes to land: hit them.
+  if (canAct && (foe.state === 'blockstun' || foe.state === 'hitstun') && foe.y <= 0 && foe.stun > 4) {
+    const p = bestPunish(me, foe.stun, dist, foe.crouching);
+    if (p && once(`stun:${m.frame - foe.t}`, 0.25 + 0.5 * sk, 'go') === 'go') { ai.queue = [p, ...rep(p.down ? { down: true } : {}, 6)]; return toInput(ai.queue.shift()!, me); }
   }
 
   // 4. Anti-air.
@@ -179,11 +241,6 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
   }
 
   // 5. Incoming projectile: block it or jump over.
-  const proj = m.proj.find(p => p.owner !== side && Math.abs(p.x - me.x) < 110 && Math.sign(me.x - p.x) === Math.sign(p.vx));
-  if (proj && once(`pr:${proj.t === 0 ? m.frame : m.frame - proj.t}`, sk * (0.3 + 0.6 * L), 'dodge') === 'dodge') {
-    ai.queue = dist > 140 && rand(m) < 0.5 ? [...rep({ up: true, fwd: true }, 2), ...rep({}, 14), { hk: true }, ...rep({}, 20)] : rep({ block: true }, 16);
-    return toInput(ai.queue.shift()!, me);
-  }
 
   // Only plan when free to act; inputs during stun are thrown away by the game.
   if (!canAct) { if (me.state !== 'attack' && me.state !== 'air' && me.state !== 'jumpSquat') ai.queue = []; return toInput(ai.queue.length ? ai.queue.shift()! : {}, me); }
@@ -203,7 +260,10 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
   const myProjOut = m.proj.some(p => p.owner === side);
   const pick = rand(m);
   const foeBusy = foe.state === 'hitstun' || foe.state === 'blockstun' || foe.state === 'knockdown' || foe.state === 'getup';
-  if (dist > 170) {
+  if (projHabit >= 3 && dist > 120 && !m.proj.some(p => p.owner !== side)) {
+    // a fireball thrower: close the distance between throws
+    ai.queue = rand(m) < 0.5 ? rep({ fwd: true, run: me.stamina > 30 }, 16) : [...rep({ up: true, fwd: true }, 2), ...rep({}, 14), { hk: true }, ...rep({}, 20)];
+  } else if (dist > 170) {
     if (projSpecial && !myProjOut && pick < sk * (0.3 + 0.2 * L)) ai.queue = [...motionMacro(projSpecial.motion), { [projSpecial.button]: true, fwd: true }, ...rep({}, 6)];
     else if (pick < 0.7) ai.queue = rep({ fwd: true, run: me.stamina > 40 && pick < 0.45 }, 14);
     else if (pick < 0.82) ai.queue = [...rep({ up: true, fwd: true }, 2), ...rep({}, 14), { hk: true }, ...rep({}, 20)];
