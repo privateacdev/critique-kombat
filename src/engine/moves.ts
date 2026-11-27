@@ -99,7 +99,7 @@ export const MOVESETS: Record<string, MoveSet> = {
     normals: baseNormals({}), specials: [], finisher: { name: '' },
   },
   khayati: {
-    maxHp: 118, shortName: 'KHAYATI',
+    maxHp: 120, shortName: 'KHAYATI',
     normals: baseNormals({ throw: 'Dissolve the Union', lp: 'Captive Word', hp: 'Algiers Address', lk: 'Low Theory', hk: 'Without Dead Time', uppercut: 'Raise the Dues', sweep: 'Swept the Ballot', cp: 'Below Contempt', ck: "Bursar's Ankle", jp: 'Tomatoes for Moles', jk: 'Opening Ceremony' }, 1),
     specials: [
       { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Union Print Run', 'SPECIAL_1', { startup: 12, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Union Print Run', color: '#f4e9c8', sprite: '/assets/proj/pamphlets.png', w: 24, h: 19, damage: 9 }) }) },
@@ -110,7 +110,7 @@ export const MOVESETS: Record<string, MoveSet> = {
     finisher: { name: '10,000 COPIES' },
   },
   bureaucrat: {
-    maxHp: 117, shortName: 'BUREAUCRAT',
+    maxHp: 112, shortName: 'BUREAUCRAT',
     normals: baseNormals({ throw: 'Struck From Rolls', lp: 'Point of Order', hp: 'Second the Motion', lk: 'German Anarchist', hk: 'Grenelle Accords', uppercut: "Séguy's Report", sweep: 'Autumn Purge', cp: 'Lower Party Organ', ck: 'Under the Table', jp: 'Line From Above', jk: 'Fraternal Aid' }, 1),
     specials: [
       { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Memo to All Cells', 'SPECIAL_1', { startup: 14, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Memo to All Cells', color: '#d03020', sprite: '/assets/proj/memo.png', w: 24, h: 21, speed: 3.8, damage: 10 }) }) },
@@ -121,7 +121,7 @@ export const MOVESETS: Record<string, MoveSet> = {
     finisher: { name: 'POINT OF ORDER' },
   },
   professor: {
-    maxHp: 148, shortName: 'PROFESSOR',
+    maxHp: 136, shortName: 'PROFESSOR',
     normals: baseNormals({ throw: 'Fouchet Reform', lp: 'Questionnaire', hp: 'The Inheritors', lk: 'Leisure Society', hk: 'Post-Industrial', uppercut: 'Information Theory', sweep: 'Plagiarized Theses', cp: 'Footnote', ck: 'Psychosociology', jp: 'Letter to the SI', jk: 'New Wave Survey' }, 1),
     specials: [
       { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Standard Deviation', 'SPECIAL_1', { startup: 11, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Standard Deviation', color: '#6ad0ff', sprite: '/assets/proj/survey.png', w: 24, h: 22, speed: 5.2, damage: 10 }) }) },
@@ -132,7 +132,7 @@ export const MOVESETS: Record<string, MoveSet> = {
     finisher: { name: 'DESK REJECT' },
   },
   maoist: {
-    maxHp: 118, shortName: 'MAOIST',
+    maxHp: 126, shortName: 'MAOIST',
     normals: baseNormals({ throw: 'To the Countryside', lp: 'Quotation', hp: 'Backyard Furnace', lk: 'Running Dog', hk: 'East Wind', uppercut: 'Launch a Sputnik', sweep: 'Sweep All Monsters', cp: 'Pocket Edition', ck: 'Barefoot Doctor', jp: 'Wall Poster', jk: 'One Divides in Two' }, 1),
     specials: [
       { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Little Red Book', 'SPECIAL_1', { startup: 12, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Little Red Book', color: '#e02a2a', sprite: '/assets/proj/redbook.png', w: 24, h: 22, speed: 5, damage: 9 }) }) },
@@ -143,7 +143,7 @@ export const MOVESETS: Record<string, MoveSet> = {
     finisher: { name: 'SELF-CRITICISM' },
   },
   debord: {
-    maxHp: 116, height: 116, shortName: 'DEBORD',
+    maxHp: 111, height: 116, shortName: 'DEBORD',
     normals: baseNormals({ throw: 'Exclusion', lp: 'Thesis 1', hp: 'Sandpaper Cover', lk: 'Chez Moineau', hk: 'Kriegspiel Cavalry', uppercut: 'Howl for Sade', sweep: 'Cut Supply Lines', cp: 'Second Bottle', ck: 'Rue de Seine Chalk', jp: 'In Girum Imus', jk: 'Build the Hacienda' }, 1),
     specials: [
       { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'White Screen', 'SPECIAL_1', { startup: 10, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'White Screen', color: '#bfbfbf', sprite: '/assets/proj/reel.png', w: 24, h: 17, speed: 5.6, damage: 10 }) }) },
@@ -155,7 +155,7 @@ export const MOVESETS: Record<string, MoveSet> = {
   },
   // ---- the four ladder opponents, unlocked on the select grid once beaten ----
   crs: {
-    maxHp: 100, shortName: 'CRS',
+    maxHp: 105, shortName: 'CRS',
     normals: baseNormals({ throw: 'Off to Beaujon', lp: 'Sorbonne Courtyard', hp: "Fouchet's Orders", lk: 'Place Saint-Michel', hk: "Grimaud's Letter", uppercut: 'CRS = SS', sweep: 'Clear the Sorbonne', cp: 'Night of May 10', ck: 'Odéon Retaken', jp: 'Rue Saint-Jacques', jk: 'Over the Barricade' }, 1),
     specials: [
       { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Tear Gas Canister', 'SPECIAL_1', { startup: 12, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Tear Gas Canister', color: '#8a8a8a', sprite: '/assets/proj/canister.png', w: 26, h: 16, speed: 3.6, damage: 10 }) }) },
@@ -166,7 +166,7 @@ export const MOVESETS: Record<string, MoveSet> = {
     finisher: { name: 'RESURFACING' },
   },
   breton: {
-    maxHp: 132, shortName: 'BRETON',
+    maxHp: 142, shortName: 'BRETON',
     normals: baseNormals({ throw: 'Excommunication', lp: 'Automatic Writing', hp: 'Mad Love', lk: 'Nadja', hk: 'Communicating Vessels', uppercut: 'Convulsive Beauty', sweep: 'Black Humor', cp: 'Soluble Fish', ck: 'Dream Diary', jp: "Pope's Blessing", jk: 'Arcane 17' }, 1),
     specials: [
       { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Exquisite Corpse', 'SPECIAL_1', { startup: 12, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Exquisite Corpse', color: '#f2ead2', sprite: '/assets/proj/corpse.png', w: 24, h: 20, speed: 4.6, damage: 9 }) }) },
@@ -177,7 +177,7 @@ export const MOVESETS: Record<string, MoveSet> = {
     finisher: { name: 'FIXED-EXPLOSIVE' },
   },
   isou: {
-    maxHp: 103, shortName: 'ISOU',
+    maxHp: 114, shortName: 'ISOU',
     normals: baseNormals({ throw: 'Priority Claim', lp: 'The Letter A', hp: 'Hypergraphic', lk: 'Chiseling', hk: 'Amplic Phase', uppercut: 'Messiah Complex', sweep: 'Nuclear Economy', cp: 'Lower Case', ck: 'Onomatopoeia', jp: 'Cannes 1951', jk: 'The Chaplin Affair' }, 1),
     specials: [
       { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Slime and Eternity', 'SPECIAL_1', { startup: 11, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Slime and Eternity', color: '#8acb3a', sprite: '/assets/proj/glyph.png', w: 22, h: 22, speed: 5.4, damage: 9 }) }) },
@@ -188,7 +188,7 @@ export const MOVESETS: Record<string, MoveSet> = {
     finisher: { name: 'CHISELING PHASE' },
   },
   recuperator: {
-    maxHp: 112, shortName: 'RECUPERATOR',
+    maxHp: 117, shortName: 'RECUPERATOR',
     normals: baseNormals({ throw: 'Recuperation', lp: 'Pseudo-Need', hp: 'Sold by the Meter', lk: 'Hypermarket, 1963', hk: 'Salut les Copains', uppercut: 'Star System', sweep: 'Club Med', cp: 'Pro-Situ Knockoff', ck: 'Yé-Yé Hit Parade', jp: 'Free Key Chain', jk: 'Paris Match Cover' }, 1),
     specials: [
       { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Poster Reprint', 'SPECIAL_1', { startup: 12, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Poster Reprint', color: '#c42a20', sprite: '/assets/proj/poster.png', w: 20, h: 24, speed: 4.2, damage: 10 }) }) },

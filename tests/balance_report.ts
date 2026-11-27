@@ -28,7 +28,7 @@ P(`${results.length} matches (${results.filter(r => r.kind === 'ai').length} AI 
 P();
 // matchups
 const ai = results.filter(r => r.kind === 'ai');
-P(`## Win rates, AI 0.6 vs AI 0.6 (row = P1 character)`);
+P(`## Win rates, AI vs AI at levels -1.0, -0.5 and 0 in turn (row = P1 character)`);
 P(`| P1 \\ P2 | ${CH.join(' | ')} | overall |`);
 P(`|---|${CH.map(() => '---').join('|')}|---|`);
 for (const a of CH) {

@@ -7,7 +7,9 @@ import { makeAI, aiInput } from '../src/engine/ai';
 import { MOVESETS, type MoveDef } from '../src/engine/moves';
 import { DIFFICULTY } from '../src/engine/difficulty';
 // spam bots fight the CPU a real player meets: MILITANT's first fight
-// (AI-vs-AI character balance stays at 0.6)
+// AI-vs-AI character balance is measured at levels the game uses (STUDENT's
+// first fight is -1.3, SITUATIONIST's boss 0.2), cycling -1.0, -0.5 and 0
+const AI_LEVELS = [-1.0, -0.5, 0];
 const SPAM_LEVEL = DIFFICULTY[1].levels[0];
 
 const args = Object.fromEntries(process.argv.slice(2).reduce<[string, string][]>((a, v, i, arr) => (v.startsWith('--') ? [...a, [v.slice(2), arr[i + 1]]] : a), []));
@@ -126,7 +128,8 @@ let seed = 1;
 for (let rep = 0; rep < N; rep++) {
   for (const a of CHARS) for (const b of CHARS) {
     const s = seed++;
-    jobs.push(() => { const A = makeAI(0.6), B = makeAI(0.6); runMatch('ai', a, b, 'ai0.6', m => aiInput(A, m, 0), m => aiInput(B, m, 1), s, true); });
+    const lv = AI_LEVELS[rep % AI_LEVELS.length];
+    jobs.push(() => { const A = makeAI(lv), B = makeAI(lv); runMatch('ai', a, b, `ai${lv}`, m => aiInput(A, m, 0), m => aiInput(B, m, 1), s, true); });
   }
   for (const a of CHARS) for (const sp of spamsFor(a)) {
     const s = seed++; const b = CHARS[(rep + sp.name.length) % CHARS.length];
