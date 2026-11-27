@@ -9,7 +9,7 @@ import { drawFighter } from './render';
 const CROUCHED = new Set(['cp', 'ck', 'sweep']);
 const CW = 150, CH = 170;
 
-function spriteExtent(f: Fighter, bank: Bank, frameOf: (f: Fighter) => { img: HTMLImageElement; w: number; h: number; anchorX: number } | null) {
+function spriteExtent(f: Fighter, bank: Bank, frameOf: (f: Fighter) => { img: HTMLImageElement | HTMLCanvasElement; w: number; h: number; anchorX: number } | null) {
   const fr = frameOf(f);
   if (!fr) return null;
   const c = document.createElement('canvas'); c.width = fr.w; c.height = fr.h;

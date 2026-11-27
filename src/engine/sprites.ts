@@ -3,7 +3,7 @@
 
 import { CHARACTERS } from '../assets';
 
-export interface Frame { img: HTMLImageElement; w: number; h: number; anchorX: number; torsoL: number; torsoR: number }
+export interface Frame { img: HTMLImageElement | HTMLCanvasElement; w: number; h: number; anchorX: number; torsoL: number; torsoR: number }
 export interface Anim { frames: Frame[]; peak: number }
 export type Bank = Record<string, Anim>;
 
@@ -15,6 +15,62 @@ export function centreOffset(bank: Bank): number {
 }
 
 const imgCache = new Map<string, Promise<Frame | null>>();
+
+// ---- props painted onto whole sprite sets (to match the mugshots) ----
+type Edit = (d: Uint8ClampedArray, w: number, h: number) => boolean;
+const px = (_d: Uint8ClampedArray, w: number, x: number, y: number) => (y * w + x) * 4;
+function opaqueBox(d: Uint8ClampedArray, w: number, h: number) {
+  let t = h, b = -1, l = w, r = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[px(d, w, x, y) + 3] > 40) { t = Math.min(t, y); b = Math.max(b, y); l = Math.min(l, x); r = Math.max(r, x); }
+  return { t, b, l, r };
+}
+function paint(d: Uint8ClampedArray, w: number, x: number, y: number, rgb: [number, number, number]) {
+  if (x < 0 || y < 0 || x >= w) return;
+  const i = px(d, w, x, y); if (i + 3 >= d.length) return;
+  d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2]; d[i + 3] = 255;
+}
+const STAR = ['00100', '00100', '11111', '01110', '01010'];
+const PROPS: Record<string, Edit> = {
+  // Maoist: the grey bladed hat repainted army green, a red star on the front
+  kunglao: (d, w, h) => {
+    const bb = opaqueBox(d, w, h);
+    if (bb.b < 0 || bb.b - bb.t < (bb.r - bb.l) * 0.9) return false; // upright frames only
+    const limit = bb.t + Math.round((bb.b - bb.t) * 0.2);
+    let n = 0, sx = 0, sy = 0;
+    for (let y = bb.t; y <= limit; y++) for (let x = bb.l; x <= bb.r; x++) {
+      const i = px(d, w, x, y);
+      if (d[i + 3] <= 40) continue;
+      const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]);
+      if (mx - mn > 32 || mx < 70) continue; // grey metal only
+      d[i] = mx * 0.5; d[i + 1] = mx * 0.62 + 10; d[i + 2] = mx * 0.22;
+      n++; sx += x; sy += y;
+    }
+    if (n < 30) return n > 0;
+    const cx = Math.round(sx / n), cy = Math.round(sy / n);
+    STAR.forEach((row, ry) => [...row].forEach((v, rx) => { if (v === '1') paint(d, w, cx + rx - 2, cy + ry - 2, [212, 32, 32]); }));
+    return true;
+  },
+  // Khayati: sunglasses just under the red headband, on the face side
+  liukang: (d, w, h) => {
+    const bb = opaqueBox(d, w, h);
+    if (bb.b < 0 || bb.b - bb.t < (bb.r - bb.l) * 0.9) return false;
+    const limit = bb.t + Math.round((bb.b - bb.t) * 0.25);
+    let band = -1, bandX = 0, nb = 0;
+    for (let y = bb.t; y <= limit; y++) for (let x = bb.l; x <= bb.r; x++) {
+      const i = px(d, w, x, y);
+      if (d[i + 3] > 40 && d[i] > 150 && d[i + 1] < 90 && d[i + 2] < 90) { band = Math.max(band, y); bandX += x; nb++; }
+    }
+    if (nb < 6) return false;
+    // the face edge: the rightmost opaque pixel in the rows below the band
+    let face = -1;
+    for (let y = band + 2; y <= band + 7; y++) for (let x = bb.l; x <= bb.r; x++) if (d[px(d, w, x, y) + 3] > 40) face = Math.max(face, x);
+    if (face < 0) return false;
+    for (let y = band + 2; y <= band + 5; y++) for (let x = face - 9; x <= face; x++) if (d[px(d, w, x, y) + 3] > 40) paint(d, w, x, y, [10, 10, 10]);
+    const cx = Math.round(bandX / nb);
+    for (let x = cx; x < face - 9; x++) if (d[px(d, w, x, band + 3) + 3] > 40) paint(d, w, x, band + 3, [10, 10, 10]);
+    return true;
+  },
+};
 
 function loadFrame(src: string): Promise<Frame | null> {
   let p = imgCache.get(src);
@@ -30,7 +86,12 @@ function loadFrame(src: string): Promise<Frame | null> {
       c.width = w; c.height = h;
       const g = c.getContext('2d', { willReadFrequently: true })!;
       g.drawImage(img, 0, 0);
-      const data = g.getImageData(0, 0, w, h).data;
+      const imgData = g.getImageData(0, 0, w, h);
+      const data = imgData.data;
+      // the creator's MS Paint props, painted onto every frame as it loads
+      const edit = Object.entries(PROPS).find(([folder]) => src.includes(`/${folder}/`))?.[1];
+      const edited = edit ? edit(data, w, h) : false;
+      if (edited) g.putImageData(imgData, 0, 0);
       const col = new Array(w).fill(0);
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] > 40) col[x]++;
       let best = Math.floor(w / 2), bestV = -1;
@@ -44,7 +105,7 @@ function loadFrame(src: string): Promise<Frame | null> {
       // find where the body's centre sits relative to the anchor
       let torsoL = w, torsoR = 0;
       for (let y = Math.floor(h * 0.45); y < h * 0.6; y++) for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] > 40) { torsoL = Math.min(torsoL, x); torsoR = Math.max(torsoR, x); }
-      resolve({ img, w, h, anchorX, torsoL, torsoR });
+      resolve({ img: edited ? c : img, w, h, anchorX, torsoL, torsoR });
     };
     img.onerror = () => resolve(null);
     img.src = src;

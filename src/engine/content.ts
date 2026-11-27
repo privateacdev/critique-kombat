@@ -16,16 +16,18 @@ export interface RosterEntry {
   meter: string;
 }
 
+// Big portraits (select, versus and story screens): MK3 originals with the
+// same MS Paint props as the mugshots, in *_sos.png copies.
 const VS: Record<string, string> = {
-  khayati: '/assets/liukang/versus.png',
+  khayati: '/assets/liukang/versus_sos.png',
   bureaucrat: '/assets/stryker/versus.png',
-  professor: '/assets/shangtsung/versus.png',
-  maoist: '/assets/kunglao/versus.png',
+  professor: '/assets/shangtsung/versus_sos.png',
+  maoist: '/assets/kunglao/versus_sos.png',
   debord: '/assets/noobsaibot/versus.png',
-  crs: '/assets/sektor/versus.png',
-  breton: '/assets/jax/versus.png',
-  isou: '/assets/subzero/versus.png',
-  recuperator: '/assets/kano/versus.png',
+  crs: '/assets/sektor/versus_sos.png',
+  breton: '/assets/jax/versus_sos.png',
+  isou: '/assets/subzero/versus_sos.png',
+  recuperator: '/assets/kano/versus_sos.png',
 };
 
 export const ROSTER_IDS = ['khayati', 'bureaucrat', 'professor', 'maoist', 'debord'] as const;
@@ -52,9 +54,9 @@ export const ROSTER: Record<string, RosterEntry> = Object.fromEntries(ROSTER_IDS
     combo: o.combo ?? d.comboTitles ?? [],
     meter: o.meter ?? d.meterName,
   }];
-}).concat(Object.entries(OPPONENT_IDS).map(([id, folder]): [string, RosterEntry] => {
+}).concat(Object.keys(OPPONENT_IDS).map((id): [string, RosterEntry] => {
   const t = NEW_CHARACTERS[id];
-  return [id, { id, name: t.name, archetype: t.archetype, mug: `/assets/mugshots/${folder}.png`, versus: VS[id], combo: t.combo, meter: t.meter }];
+  return [id, { id, name: t.name, archetype: t.archetype, mug: `/assets/mugshots/${id}.png`, versus: VS[id], combo: t.combo, meter: t.meter }];
 })));
 
 // Opponents before the boss, easiest first. Players never fight themselves;
