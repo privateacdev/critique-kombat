@@ -214,8 +214,9 @@ function recolor(d: Uint8ClampedArray, tint: Tint): boolean {
 
 // Per-folder [width, height] scale for a different build. Bernstein is
 // slight and gamine (Jo: "you know like audrey hepburn"): Sonya's frames at
-// 84% width and 92% height, after the props and colours.
-const BUILD: Record<string, [number, number]> = { sonya: [0.84, 0.92] };
+// 84% width and 92% height, after the props and colours. De Jong is full
+// figured (Jo: "JdJ = full figured"): Sindel's frames at 110% width.
+const BUILD: Record<string, [number, number]> = { sonya: [0.84, 0.92], sindel: [1.10, 1] };
 
 function loadFrame(src: string): Promise<Frame | null> {
   let p = imgCache.get(src);

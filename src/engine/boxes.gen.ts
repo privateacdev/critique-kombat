@@ -775,43 +775,43 @@ export const BOXES: Record<string, { stand: number; crouch: number; moves: Recor
     "lp": {
      "x": 19,
      "y": 96,
-     "w": 30,
+     "w": 31,
      "h": 29
     },
     "hp": {
      "x": 19,
      "y": 96,
-     "w": 30,
+     "w": 31,
      "h": 29
     },
     "lk": {
      "x": 19,
      "y": 76,
-     "w": 47,
+     "w": 51,
      "h": 15
     },
     "hk": {
      "x": 19,
      "y": 63,
-     "w": 21,
-     "h": 26
+     "w": 23,
+     "h": 27
     },
     "roundhouse": {
      "x": 19,
      "y": 63,
-     "w": 21,
-     "h": 26
+     "w": 23,
+     "h": 27
     },
     "cp": {
      "x": 19,
      "y": 55,
-     "w": 23,
+     "w": 26,
      "h": 14
     },
     "ck": {
      "x": 19,
      "y": 22,
-     "w": 21,
+     "w": 23,
      "h": 39
     },
     "sweep": {
@@ -823,7 +823,7 @@ export const BOXES: Record<string, { stand: number; crouch: number; moves: Recor
     "jp": {
      "x": 19,
      "y": 24,
-     "w": 22,
+     "w": 24,
      "h": 16
     },
     "jk": {
@@ -841,7 +841,7 @@ export const BOXES: Record<string, { stand: number; crouch: number; moves: Recor
     "s3": {
      "x": 19,
      "y": 88,
-     "w": 32,
+     "w": 35,
      "h": 16
     }
    }
