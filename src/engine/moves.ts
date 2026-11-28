@@ -199,7 +199,7 @@ export const MOVESETS: Record<string, MoveSet> = {
     finisher: { name: 'COMMEMORATION' },
   },
   // ---- the SI's first two women, playable from the start ----
-  // Michèle Bernstein (Sonya's sprites): quick and exact. A toy soldier thrown
+  // Michèle Bernstein (Sonya's sprites, slighter: see BUILD in sprites.ts): quick and exact. A toy soldier thrown
   // straight, a low flying punch that covers half the screen, a handstand
   // kick that launches close up.
   bernstein: {
@@ -210,7 +210,7 @@ export const MOVESETS: Record<string, MoveSet> = {
       { motion: BF, button: 'hp', notation: 'B,F + HP', move: special('s2', "All the King's Horses", 'SPECIAL_2', { startup: 8, active: 12, recovery: 20, damage: 12, selfVy: 3.6, selfVxActive: 7, knock: 'blowback', hitbox: { x: 4, y: 40, w: 52, h: 40 } }) },
       { motion: QCB, button: 'hk', notation: 'D,B + HK', move: special('s3', 'La Nuit', 'SPECIAL_3', { startup: 7, active: 6, recovery: 24, damage: 11, knock: 'launch', launchVy: 7.5, hitbox: { x: 0, y: 40, w: 46, h: 90 } }) },
     ],
-    chains: [['lp', 'hp', 'lk', 'hk'], ['lk', 'lk', 'hp']],
+    chains: [['lp', 'lp', 'hp', 'lk'], ['hp', 'lk', 'lk']],
     finisher: { name: 'A SERIOUS JOB' },
   },
   // Jacqueline de Jong (Sindel's sprites): heavier and wilder. A fast pinball

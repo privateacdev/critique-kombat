@@ -212,32 +212,48 @@ function recolor(d: Uint8ClampedArray, tint: Tint): boolean {
   return n > 0;
 }
 
+// Per-folder [width, height] scale for a different build. Bernstein is
+// slight and gamine (Jo: "you know like audrey hepburn"): Sonya's frames at
+// 84% width and 92% height, after the props and colours.
+const BUILD: Record<string, [number, number]> = { sonya: [0.84, 0.92] };
+
 function loadFrame(src: string): Promise<Frame | null> {
   let p = imgCache.get(src);
   if (p) return p;
   p = new Promise(resolve => {
     const img = new Image();
     img.onload = () => {
-      const w = img.naturalWidth, h = img.naturalHeight;
+      const w0 = img.naturalWidth, h0 = img.naturalHeight;
+      const folder = (f: string) => src.includes(`/${f}/`);
+      const c0 = document.createElement('canvas');
+      c0.width = w0; c0.height = h0;
+      const g0 = c0.getContext('2d', { willReadFrequently: true })!;
+      g0.drawImage(img, 0, 0);
+      const raw = g0.getImageData(0, 0, w0, h0);
+      // the creator's MS Paint props, painted onto every frame as it loads;
+      // props first, on the stock colours they look for (Sonya's headband and
+      // blonde, Sindel's white hair), then the costume colours
+      const edit = Object.entries(PROPS).find(([f]) => folder(f))?.[1];
+      const tint = Object.entries(RECOLOR).find(([f]) => folder(f))?.[1];
+      const propped = edit ? edit(raw.data, w0, h0) : false;
+      const tinted = tint ? recolor(raw.data, tint) : false;
+      if (propped || tinted) g0.putImageData(raw, 0, 0);
+      // a slighter build (Bernstein): the frame redrawn narrower and a little
+      // shorter, nearest-neighbour so the pixels stay crisp
+      const sc = Object.entries(BUILD).find(([f]) => folder(f))?.[1];
+      const w = sc ? Math.max(1, Math.round(w0 * sc[0])) : w0, h = sc ? Math.max(1, Math.round(h0 * sc[1])) : h0;
+      let c = c0, data = raw.data;
+      if (sc) {
+        c = document.createElement('canvas'); c.width = w; c.height = h;
+        const g = c.getContext('2d', { willReadFrequently: true })!;
+        g.imageSmoothingEnabled = false;
+        g.drawImage(c0, 0, 0, w, h);
+        data = g.getImageData(0, 0, w, h).data;
+      }
+      const edited = propped || tinted || !!sc;
       // anchor = the torso: the column with the most opaque pixels, smoothed
       // over 7 px. Extended arms and legs are thin, so they never win; this
       // keeps the body still while a limb moves.
-      const c = document.createElement('canvas');
-      c.width = w; c.height = h;
-      const g = c.getContext('2d', { willReadFrequently: true })!;
-      g.drawImage(img, 0, 0);
-      const imgData = g.getImageData(0, 0, w, h);
-      const data = imgData.data;
-      // the creator's MS Paint props, painted onto every frame as it loads
-      const folder = (f: string) => src.includes(`/${f}/`);
-      const edit = Object.entries(PROPS).find(([f]) => folder(f))?.[1];
-      // props first, on the stock colours they look for (Sonya's headband and
-      // blonde, Sindel's white hair), then the costume colours
-      const tint = Object.entries(RECOLOR).find(([f]) => folder(f))?.[1];
-      const propped = edit ? edit(data, w, h) : false;
-      const tinted = tint ? recolor(data, tint) : false;
-      const edited = propped || tinted;
-      if (edited) g.putImageData(imgData, 0, 0);
       const col = new Array(w).fill(0);
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] > 40) col[x]++;
       let best = Math.floor(w / 2), bestV = -1;
