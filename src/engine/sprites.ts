@@ -168,6 +168,50 @@ const PROPS: Record<string, Edit> = {
   },
 };
 
+// ---- costume colours, remapped on every frame at load ----
+// Each rule takes a pixel's hue (0-360), saturation and value (0-1) and
+// returns new ones, or null to leave it. Skin, hair and eyes fall outside
+// every rule. The mugshots and big portraits were repainted once with the
+// same rules (the *_sos.png and mugshot PNGs).
+type Tint = (h: number, s: number, v: number) => [number, number, number] | null;
+const RECOLOR: Record<string, Tint> = {
+  // Bureaucrat: Stryker's police blue to Party red
+  stryker: (h, s, v) => (s > 0.22 && h >= 185 && h <= 255 ? [356, Math.min(1, s * 1.05), Math.min(1, v * 0.95)] : null),
+  // Isou: Sub-Zero's blue to violet
+  subzero: (h, s, v) => (s > 0.22 && h >= 185 && h <= 265 ? [276, Math.min(1, s * 0.9), Math.min(1, v * 1.05)] : null),
+  // CRS: Sektor's red to police blue (the Bureaucrat took the red)
+  sektor: (h, s, v) => (s > 0.35 && (h <= 22 || h >= 335) ? [222, Math.min(1, s * 0.95), Math.min(1, v * 1.05)] : null),
+  // Breton: gold, for his epitaph, "Je cherche l'or du temps": Jax's purple
+  // trousers and his steel arms
+  jax: (h, s, v) => (s > 0.25 && h >= 255 && h <= 315 ? [40, Math.min(1, s * 0.9), Math.min(1, v * 1.1 + 0.05)] : s < 0.15 && v >= 0.3 && v <= 0.92 ? [44, 0.55, Math.min(1, v * 1.05)] : null),
+  // Recuperator: Kano's black to navy and his steel to white; the red stays,
+  // so the costume is red, white and blue
+  kano: (_h, s, v) => (s >= 0.2 || v < 0.07 ? null : v < 0.42 ? [224, 0.72, 0.16 + v * 1.05] : [0, 0, Math.min(1, 0.72 + v * 0.3)]),
+  // Bernstein: Sonya's green to magenta (the women stay off the gold,
+  // violet, red and blue the men wear)
+  sonya: (h, s, v) => (s > 0.3 && h >= 45 && h <= 115 ? [326, Math.min(1, s * 0.85), Math.min(1, v * 0.95)] : null),
+  // de Jong: Sindel's purple to emerald
+  sindel: (h, s, v) => (s > 0.25 && h >= 250 && h <= 315 ? [142, Math.min(1, s * 0.9), Math.min(1, v * 0.92)] : null),
+};
+function recolor(d: Uint8ClampedArray, tint: Tint): boolean {
+  let n = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] <= 40) continue;
+    const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), c = mx - mn;
+    let h = 0;
+    if (c > 0) h = mx === r ? 60 * (((g - b) / c) % 6) : mx === g ? 60 * ((b - r) / c + 2) : 60 * ((r - g) / c + 4);
+    if (h < 0) h += 360;
+    const out = tint(h, mx ? c / mx : 0, mx);
+    if (!out) continue;
+    const [H, S, V] = out, C = V * S, X = C * (1 - Math.abs(((H / 60) % 2) - 1)), m = V - C;
+    const [R, G, B] = H < 60 ? [C, X, 0] : H < 120 ? [X, C, 0] : H < 180 ? [0, C, X] : H < 240 ? [0, X, C] : H < 300 ? [X, 0, C] : [C, 0, X];
+    d[i] = Math.round((R + m) * 255); d[i + 1] = Math.round((G + m) * 255); d[i + 2] = Math.round((B + m) * 255);
+    n++;
+  }
+  return n > 0;
+}
+
 function loadFrame(src: string): Promise<Frame | null> {
   let p = imgCache.get(src);
   if (p) return p;
@@ -185,8 +229,14 @@ function loadFrame(src: string): Promise<Frame | null> {
       const imgData = g.getImageData(0, 0, w, h);
       const data = imgData.data;
       // the creator's MS Paint props, painted onto every frame as it loads
-      const edit = Object.entries(PROPS).find(([folder]) => src.includes(`/${folder}/`))?.[1];
-      const edited = edit ? edit(data, w, h) : false;
+      const folder = (f: string) => src.includes(`/${f}/`);
+      const edit = Object.entries(PROPS).find(([f]) => folder(f))?.[1];
+      // props first, on the stock colours they look for (Sonya's headband and
+      // blonde, Sindel's white hair), then the costume colours
+      const tint = Object.entries(RECOLOR).find(([f]) => folder(f))?.[1];
+      const propped = edit ? edit(data, w, h) : false;
+      const tinted = tint ? recolor(data, tint) : false;
+      const edited = propped || tinted;
       if (edited) g.putImageData(imgData, 0, 0);
       const col = new Array(w).fill(0);
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] > 40) col[x]++;

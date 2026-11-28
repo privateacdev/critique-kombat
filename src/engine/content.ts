@@ -21,7 +21,7 @@ export interface RosterEntry {
 // same MS Paint props as the mugshots, in *_sos.png copies.
 const VS: Record<string, string> = {
   khayati: '/assets/liukang/versus_sos.png',
-  bureaucrat: '/assets/stryker/versus.png',
+  bureaucrat: '/assets/stryker/versus_sos.png',
   professor: '/assets/shangtsung/versus_sos.png',
   maoist: '/assets/kunglao/versus_sos.png',
   debord: '/assets/noobsaibot/versus_sos.png',
@@ -57,12 +57,15 @@ const OVERRIDES: Record<string, Partial<{ name: string; archetype: string; meter
   debord: { archetype: 'Never Worked', combo: ['NOTED', 'DENOUNCED', 'SUMMONED', 'EXCLUDED', 'NEVER REPLIED'] },
 };
 
+// Mugshots repainted for this game (the Bureaucrat in Party red)
+const MUG: Record<string, string> = { bureaucrat: '/assets/mugshots/bureaucrat.png' };
+
 export const ROSTER: Record<string, RosterEntry> = Object.fromEntries(ROSTER_IDS.map((id): [string, RosterEntry] => {
   const d = CHARACTER_DATA[id];
   const o = OVERRIDES[id] ?? {};
   return [id, {
     id, name: o.name ?? d.name, archetype: o.archetype ?? d.archetype,
-    mug: d.portrait ?? '/assets/mugshots/questionmark.png',
+    mug: MUG[id] ?? d.portrait ?? '/assets/mugshots/questionmark.png',
     versus: VS[id],
     combo: o.combo ?? d.comboTitles ?? [],
     meter: o.meter ?? d.meterName,
