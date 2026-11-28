@@ -9,7 +9,7 @@ import { makeMatch, step, NO_INPUT, type Match, type InputFrame, type Fighter } 
 import { makeAI, aiInput } from '../src/engine/ai';
 import { MOVESETS, type MoveDef } from '../src/engine/moves';
 import { DIFFICULTY, stageLevel } from '../src/engine/difficulty';
-import { ladderFor } from '../src/engine/content';
+import { ladderFor, SELECT_IDS } from '../src/engine/content';
 
 const texts = { roundCalls: ['1', '2', '3'], fight: 'F', ko: 'K', timeUp: 'T', draw: 'D', finish: 'F', finisherDone: '', wins: (n: string) => n, perfect: 'P', comboTitles: [[], []] as [string[], string[]] };
 type Rel = Partial<Record<'fwd' | 'back' | 'up' | 'down' | 'lp' | 'hp' | 'lk' | 'hk' | 'block', boolean>>;
@@ -41,7 +41,7 @@ export function strats(c: string): Strat[] {
   for (const sp of MOVESETS[c].specials) L.push({ name: sp.move.id + (sp.move.projectile ? '(proj)' : ''), range: sp.move.projectile ? 220 : reach(sp.move) + (sp.move.selfVxActive ?? 0) * sp.move.active * 0.6, macro: [...motion(sp.motion), { [sp.button]: true } as Rel, ...rep({}, 2)] });
   return L;
 }
-function bot(s: Strat) {
+export function bot(s: Strat) {
   let q: Rel[] = [];
   return (m: Match): InputFrame => {
     const me = m.f[0], foe = m.f[1];
@@ -54,7 +54,9 @@ function bot(s: Strat) {
     q = [...s.macro]; return rel(q.shift()!, me);
   };
 }
-const CH = process.argv[2] ? process.argv[2].split(',') : ['khayati', 'bureaucrat', 'professor', 'maoist', 'debord', 'crs', 'breton', 'isou', 'recuperator'];
+if (process.argv[1]?.endsWith('spam_ladder.ts')) runLab();
+function runLab() {
+const CH = process.argv[2] ? process.argv[2].split(',') : [...SELECT_IDS];
 const SEEDS = Number(process.argv[3] ?? 8);
 const DIFFS = DIFFICULTY.slice(0, 2); // STUDENT, MILITANT
 const worst: [number, string][] = [];
@@ -77,3 +79,4 @@ for (const c of CH) {
 }
 worst.sort((a, b) => b[0] - a[0]);
 console.log('\nworst cells:'); worst.slice(0, 15).forEach(([p, k]) => console.log(`  ${p}% ${k}`));
+}

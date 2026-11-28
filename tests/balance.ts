@@ -6,6 +6,7 @@ import { makeMatch, step, NO_INPUT, hitbox, hurtbox, WALL_L, WALL_R, type Match,
 import { makeAI, aiInput } from '../src/engine/ai';
 import { MOVESETS, type MoveDef } from '../src/engine/moves';
 import { DIFFICULTY } from '../src/engine/difficulty';
+import { SELECT_IDS } from '../src/engine/content';
 // spam bots fight the CPU a real player meets: MILITANT's first fight
 // AI-vs-AI character balance is measured at levels the game uses (STUDENT's
 // first fight is -1.3, SITUATIONIST's boss 0.2), cycling -1.0, -0.5 and 0
@@ -16,7 +17,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce<[string, string][]>
 const [sliceI, sliceN] = (args.slice ?? '0/1').split('/').map(Number);
 const N = Number(args.n ?? 20);
 const OUT = args.out ?? '/dev/stdout';
-const CHARS = ['khayati', 'bureaucrat', 'professor', 'maoist', 'debord', 'crs', 'breton', 'isou', 'recuperator'];
+const CHARS: string[] = [...SELECT_IDS];
 const texts = { roundCalls: ['R1', 'R2', 'R3'], fight: 'F', ko: 'KO', timeUp: 'T', draw: 'D', finish: 'FIN', finisherDone: '', wins: (n: string) => n, perfect: 'P', comboTitles: [[], []] as [string[], string[]] };
 
 type MoveStat = { starts: number; hits: number; blocks: number; whiffs: number; dmg: number; punishedOn: number; counterHits: number; airHits: number };

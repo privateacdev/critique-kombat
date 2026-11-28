@@ -1,7 +1,8 @@
 // Computer opponent. It reads the match the way a player reads the screen,
 // with a reaction delay: it defends against swings it has time to see, ducks
 // high attacks, blocks lows, punishes moves in recovery, anti-airs jump-ins,
-// breaks throws, and adapts when the player repeats one move.
+// breaks throws, and adapts when the player repeats one move (but not when
+// a beginner just leans on a favourite button on the easy settings).
 
 import { NO_INPUT, rand, type InputFrame, type Match, type Fighter } from './sim';
 import type { MoveDef } from './moves';
@@ -18,6 +19,7 @@ export interface AIState {
   thrown: number;                  // times thrown this match
   guard: { rel: Rel; until: number; firm?: boolean } | null; // a guard kept up until a frame (firm: also through a swing that starts under it)
   moves: string[];                 // the enemy's last ten moves (for patterns)
+  long: string[];                  // and the last 24 (for a favourite button)
   turtle: number;                  // how much of the time lately the enemy just blocks (0..1)
   upFrame: number;                 // the last frame it was still getting up
   wokeHit: number;                 // times hit just after getting up (a timed wake-up attack)
@@ -28,7 +30,7 @@ export interface AIState {
 }
 
 export function makeAI(level: number): AIState {
-  return { queue: [], wait: 20, level: Math.max(-1.6, Math.min(1, level)), decided: new Map(), hold: null, seen: [], thrown: 0, guard: null, moves: [], turtle: 0, upFrame: -999, wokeHit: 0, wokeHigh: false, walkIns: [], foeWas: 'idle', meWas: 'idle' };
+  return { queue: [], wait: 20, level: Math.max(-1.6, Math.min(1, level)), decided: new Map(), hold: null, seen: [], thrown: 0, guard: null, moves: [], long: [], turtle: 0, upFrame: -999, wokeHit: 0, wokeHigh: false, walkIns: [], foeWas: 'idle', meWas: 'idle' };
 }
 
 function toInput(r: Rel, f: Fighter): InputFrame {
@@ -43,6 +45,18 @@ function toInput(r: Rel, f: Fighter): InputFrame {
 }
 const rep = (r: Rel, n: number): Rel[] => Array.from({ length: n }, () => ({ ...r }));
 const reachOf = (mv: MoveDef) => (mv.hitbox ? mv.hitbox.x + mv.hitbox.w + 22 : 0) + (mv.selfVxActive ?? 0) * mv.active;
+// 0 at or below a, 1 at or above b, a straight line between
+const ramp = (x: number, a: number, b: number) => Math.max(0, Math.min(1, (x - a) / (b - a)));
+
+// What counts as spam and as a favourite button (see aiInput).
+const SPAM_OF_TEN = 8;            // one move this many times in the last ten
+const FAV_FROM = 0.28;            // share of the last 24 moves where a favourite starts to count
+const FAV_FULL = 0.4;             // and where it counts in full
+const FAV_NEAR_SPAM = 0.7;        // above this share it fades back out
+const FAV_SPAM = 0.85;            // and is gone: that is spam with a few stray moves
+const FAV_VARIETY = 4;            // different moves in the last 24 where it counts half (5 or more: in full); fewer is a loop, not a mash
+const READS_FROM = -1.1;          // CPU level where it starts reading a favourite
+const READS_FULL = -0.4;          // and where it reads one in full (SITUATIONIST's first fight)
 
 export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
   const me = m.f[side], foe = m.f[1 - side];
@@ -54,22 +68,55 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
     return toInput(ai.queue.shift()!, me);
   }
 
+  const fm = foe.move;
+
+  // remember what the enemy keeps doing (first, so throws count too)
+  if (fm && foe.t === 1 && (foe.state === 'attack' || foe.state === 'throwing')) {
+    const id = foe.state === 'throwing' ? 'throw' : fm.id;
+    ai.seen.push(id); if (ai.seen.length > 6) ai.seen.shift();
+    ai.moves.push(id); if (ai.moves.length > 10) ai.moves.shift();
+    ai.long.push(id); if (ai.long.length > 24) ai.long.shift();
+    ai.walkIns.push(ai.foeWas === 'walkF' || ai.foeWas === 'run'); if (ai.walkIns.length > 6) ai.walkIns.shift();
+  }
+  ai.foeWas = foe.state;
+
   // level 0..1 sets skill; below 0 the CPU gets sloppier: slower to react,
   // slower to start things, and less likely to defend or punish at all.
-  // A player whose last ten moves use three or fewer different moves, or
-  // mostly two, is looping a pattern (a mash or ordinary play is more mixed;
-  // the novice stand-in in tests/difficulty.ts trips this 3% of the time):
-  // the CPU plays it
-  // as a competent opponent would, whatever the difficulty.
+  //
+  // What the player keeps doing comes in three kinds.
+  // Spam: a short loop that has come round twice (predictNext), or one move
+  //   for eight of the last ten. The CPU reads it at every difficulty, and
+  //   plays it as a competent opponent would.
+  // A favourite: one move is more than a quarter of the last 24, but not nearly
+  //   all of them, and the player still uses five or more different moves. That
+  //   is a beginner leaning on a button (the favourite-button novices in
+  //   tests/difficulty.ts look like this, ordinary mashing does not). Reading it
+  //   makes the game very hard for exactly that player, so STUDENT and MILITANT
+  //   treat it as ordinary play. `keen` is how much of its pattern-reading the
+  //   CPU brings: all of it from SITUATIONIST up, none at STUDENT's first fight.
+  // Anything else: read as before, at any difficulty.
   const counts = new Map<string, number>(); for (const id of ai.moves) counts.set(id, (counts.get(id) ?? 0) + 1);
   const top = [...counts.values()].sort((a, b) => b - a);
-  const patterned = ai.moves.length >= 10 && (counts.size <= 3 || top[0] + (top[1] ?? 0) >= 8);
+  const pred = predictNext(ai.moves);
+  const spam = !!pred || (ai.moves.length >= 10 && top[0] >= SPAM_OF_TEN);
+  const longCounts = new Map<string, number>(); for (const id of ai.long) longCounts.set(id, (longCounts.get(id) ?? 0) + 1);
+  const share = ai.long.length >= 12 ? Math.max(...longCounts.values()) / ai.long.length : 0;
+  const favourite = ai.long.length < 12 ? 0
+    : ramp(share, FAV_FROM, FAV_FULL) * (1 - ramp(share, FAV_NEAR_SPAM, FAV_SPAM)) * ramp(longCounts.size, FAV_VARIETY - 1, FAV_VARIETY + 1);
+  const keen = spam ? 1 : 1 - favourite * (1 - ramp(ai.level, READS_FROM, READS_FULL));
+  // two or three moves in the last ten, or mostly two: a pattern worth a competent answer
+  const patterned = ai.moves.length >= 10 && (counts.size <= 3 || top[0] + (top[1] ?? 0) >= 8) && keen >= 0.5;
   const level = patterned ? Math.max(ai.level, -0.2) : ai.level;
-  const L = Math.max(0, level), ease = Math.max(0, -level), sk = 1 - ease;
+  // sk scales the odds of defending, punishing and guarding. Below level -1 it goes
+  // negative, which drags down the odds it is added to (adapt, the run-in after a
+  // long recovery). Only a player who leans on a favourite gets that extra
+  // sloppiness; anyone else meets a CPU whose skill stops at zero. Without this
+  // a first-timer who uses every button wins 87-90% of STUDENT first fights as
+  // Khayati, Debord or the CRS (target 60-85) once favourites are no longer read.
+  const L = Math.max(0, level), ease = Math.max(0, -level), sk = ease > 1 ? (1 - ease) * favourite : 1 - ease;
   const dist = Math.abs(me.x - foe.x);
   const canAct = ['idle', 'walkF', 'walkB', 'run', 'crouch', 'block', 'land'].includes(me.state);
   const react = Math.round(15 - 9 * L + 14 * ease);          // frames before it notices a swing
-  const fm = foe.move;
   const inst = fm ? `${m.frame - foe.t}:${fm.id}` : '';
   const once = (key: string, p: number, yes: string, no = 'no') => {
     if (!ai.decided.has(key)) ai.decided.set(key, rand(m) < p ? yes : no);
@@ -77,14 +124,6 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
     return ai.decided.get(key)!;
   };
 
-  // remember what the enemy keeps doing (first, so throws count too)
-  if (fm && foe.t === 1 && (foe.state === 'attack' || foe.state === 'throwing')) {
-    const id = foe.state === 'throwing' ? 'throw' : fm.id;
-    ai.seen.push(id); if (ai.seen.length > 6) ai.seen.shift();
-    ai.moves.push(id); if (ai.moves.length > 10) ai.moves.shift();
-    ai.walkIns.push(ai.foeWas === 'walkF' || ai.foeWas === 'run'); if (ai.walkIns.length > 6) ai.walkIns.shift();
-  }
-  ai.foeWas = foe.state;
   // a player who keeps walking in and attacking or throwing at close range:
   // stick out a jab as they come (any difficulty catches on)
   const walkInHabit = ai.walkIns.filter(Boolean).length;
@@ -97,8 +136,8 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
   // a turtle: an enemy who spends most of the last few seconds blocking
   ai.turtle += ((foe.state === 'block' || foe.state === 'blockstun' ? 1 : 0) - ai.turtle) / 240;
   // A player looping a short pattern (one move, or a string of two to four
-  // that repeats): the CPU sees what comes next. Any difficulty catches on.
-  const pred = predictNext(ai.moves);
+  // that repeats): the CPU sees what comes next. Any difficulty catches on
+  // (this is the `spam` above).
   // (late in a round and behind, the CPU stops waiting and goes in; behind
   // by a clear margin it starts sooner, so a lead can't simply be run out)
   const mustAttack = (m.timer < 25 * 60 && me.hp <= foe.hp) || (m.timer < 50 * 60 && me.hp < foe.hp - 4);
@@ -133,15 +172,16 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
 
   const repeats = fm ? ai.seen.filter(id => id === fm.id).length : 0;
   // adapting to a repeated move does not depend on difficulty: an easy CPU is
-  // sloppy at first but still catches on
+  // sloppy at first but still catches on, unless the repeat is only a
+  // beginner's favourite button (keen, above)
   // (grows with every repeat: 2 -> 0.15, 3 -> 0.3, 5+ -> 0.6)
-  const adapt = Math.min(0.6, 0.15 * Math.max(0, repeats - 1));
+  const adapt = Math.min(0.6, 0.15 * Math.max(0, repeats - 1)) * keen;
   // jump attacks repeated lately (for neutral-jump and landing answers)
   const airHabit = Math.min(0.7, 0.25 * Math.max(0, ai.seen.filter(id => id === 'jk' || id === 'jp').length - 1));
   // The player's habit: the kind of attack (by height) they have used most in
   // their last six. Once it is most of what they do the CPU guards against it
-  // before it comes, at any difficulty (4 of 6 -> 0.3, 5 -> 0.6, 6 -> 0.9);
-  // mixed play, even a novice's mashing, stays below that.
+  // before it comes, at any difficulty (4 of 6 -> 0.3, 5 -> 0.6, 6 -> 0.9),
+  // except for a favourite button (keen); mixed play stays below that.
   const moveOf = (id: string) => Object.values(foe.set.normals).find(n => n.id === id) ?? foe.set.specials.find(sp => sp.move.id === id)?.move;
   const kindOf = (id: string) => { const mv = moveOf(id); return id === 'throw' ? 'throw' : !mv ? '' : mv.projectile ? 'proj' : mv.airOnly ? 'air' : (mv.guard ?? 'high'); };
   const kinds = new Map<string, { n: number; reach: number }>();
@@ -158,7 +198,7 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
   let mixed = false;
   if (habitN < 4 && hi && mid && hi.n + mid.n >= 5) { habitKind = 'mid'; habitN = hi.n + mid.n; habitReach = Math.max(hi.reach, mid.reach) + 12; mixed = true; }
   // (a mix is answered half as surely: it is closer to ordinary play)
-  const habitP = habitN >= 4 && !mustAttack ? Math.min(0.9, 0.3 * (habitN - 3)) * (mixed && !patterned ? 0.5 : 1) : 0;
+  const habitP = habitN >= 4 && !mustAttack ? Math.min(0.9, 0.3 * (habitN - 3)) * (mixed && !patterned ? 0.5 : 1) * keen : 0;
   // highs are ducked under (a crouch-block also stops lows); mids, overheads,
   // jump-ins and throws are blocked standing
   const habitRel: Rel = habitKind === 'high' || habitKind === 'low' ? { block: true, down: true } : { block: true };
@@ -188,7 +228,7 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
   if (fm && foe.state === 'attack' && !fm.airOnly && foe.y <= 0 && foe.t >= fm.startup + fm.active && canAct && !proj) {
     const left = fm.startup + fm.active + fm.recovery - foe.t;
     const runFrames = Math.max(0, Math.ceil((dist - 64) / 4.4));
-    const habit = Math.max(projHabit, repeats);
+    const habit = Math.max(projHabit, repeats * keen);
     if ((runFrames > 0 || habit >= 2) && left > runFrames + 8 && once(`run-in:${inst}`, Math.min(0.9, 0.15 + 0.15 * habit + 0.4 * sk), 'go') === 'go') {
       ai.queue = [...rep({ fwd: true, run: true }, runFrames), { down: true, hk: true }, ...rep({ down: true }, 8)];
       return toInput(ai.queue.shift()!, me);
@@ -302,7 +342,7 @@ export function aiInput(ai: AIState, m: Match, side: 0 | 1): InputFrame {
   if (pressured && me.state !== 'attack' && !ai.queue.length) {
     const mvSeen = Object.values(foe.set.normals).find(n => n.id === lastSeen) ?? foe.set.specials.find(sp => sp.move.id === lastSeen)?.move;
     let runLen = 0; for (let i = ai.seen.length - 1; i >= 0 && ai.seen[i] === lastSeen; i--) runLen++;
-    if (mvSeen && once(`pg:${m.frame >> 4}`, Math.max(sk * (0.25 + 0.6 * L), Math.min(0.9, 0.25 * (runLen - 1))), 'guard') === 'guard') {
+    if (mvSeen && once(`pg:${m.frame >> 4}`, Math.max(sk * (0.25 + 0.6 * L), Math.min(0.9, 0.25 * (runLen - 1)) * keen), 'guard') === 'guard') {
       if (foe.state === 'attack' && fm && foe.t >= fm.startup + fm.active && canAct) {
         // their move is ending: hit them before the next one starts
         // (with a margin: a quick repeated move comes out again on its first free frame)

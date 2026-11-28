@@ -2,6 +2,7 @@
 //   npx tsx tests/balance_report.ts out1.json out2.json ... > docs/BALANCE.md
 import { readFileSync } from 'node:fs';
 import { MOVESETS, type MoveDef } from '../src/engine/moves';
+import { SELECT_IDS } from '../src/engine/content';
 
 type MoveStat = { starts: number; hits: number; blocks: number; whiffs: number; dmg: number; punishedOn: number; counterHits: number; airHits: number };
 type Res = { kind: string; p1: string; p2: string; tag: string; winner: 0 | 1 | null; frames: number; rounds: number; timeouts: number; maxCombo: number };
@@ -19,7 +20,7 @@ for (const f of process.argv.slice(2)) {
   for (const [k, v] of Object.entries<number>(d.comboHist)) comboHist[k] = (comboHist[k] ?? 0) + v;
 }
 const pct = (a: number, b: number) => (b ? ((100 * a) / b).toFixed(0) + '%' : '-');
-const CH = ['khayati', 'bureaucrat', 'professor', 'maoist', 'debord', 'crs', 'breton', 'isou', 'recuperator'];
+const CH: string[] = [...SELECT_IDS];
 const out: string[] = [];
 const P = (s = '') => out.push(s);
 

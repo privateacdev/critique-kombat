@@ -4,8 +4,9 @@
 import { makeMatch, step, NO_INPUT, type Match, type InputFrame } from '../src/engine/sim';
 import { makeAI, aiInput } from '../src/engine/ai';
 import { DIFFICULTY } from '../src/engine/difficulty';
+import { SELECT_IDS } from '../src/engine/content';
 const texts = { roundCalls: ['1', '2', '3'], fight: 'F', ko: 'K', timeUp: 'T', draw: 'D', finish: 'F', finisherDone: '', wins: (n: string) => n, perfect: 'P', comboTitles: [[], []] as [string[], string[]] };
-const CH = ['khayati', 'bureaucrat', 'professor', 'maoist', 'debord'];
+const CH: string[] = [...SELECT_IDS];
 type Kind = 'fireball' | 'sweep' | 'throw';
 function bot(kind: Kind) {
   let q: Partial<InputFrame>[] = [];

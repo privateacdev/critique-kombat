@@ -1,5 +1,6 @@
 import { makeMatch, step, NO_INPUT, hurtbox, hitbox, type InputFrame, type Match } from '../src/engine/sim.ts';
 import { MOVESETS } from '../src/engine/moves.ts';
+import { SELECT_IDS } from '../src/engine/content.ts';
 const texts = { roundCalls: ['1','2','3'], fight: 'F', ko: 'K', timeUp: 'T', draw: 'D', finish: 'FIN', finishLoss: 'FINL', finisherDone: 'DONE', wins: (n: string) => n, perfect: 'P', comboTitles: [[], []] as [string[], string[]] };
 const I = (o: Partial<InputFrame>): InputFrame => ({ ...NO_INPUT, ...o });
 function fresh(a = 'khayati', b = 'bureaucrat'): Match { const m = makeMatch(a, b, texts, 7); for (let i = 0; i < 110; i++) step(m, NO_INPUT, NO_INPUT); return m; }
@@ -19,15 +20,15 @@ for (const gap of [2, 3, 4, 5, 6]) { const m = fresh(); m.f[0].wins = 1; m.f[1].
   console.log(`finisher F,F+HP with ${gap} neutral frames ->`, m.phase); }
 // 2c. tapping forward twice while the tap itself lasts 5 frames (human-like) then 5 neutral
 // 3. crouching Isou vs each projectile
-for (const c of ['khayati','bureaucrat','professor','maoist','debord','crs','breton','isou','recuperator']) { const res: string[] = [];
-  for (const d of ['khayati','bureaucrat','professor','maoist','debord','crs','breton','isou','recuperator']) { const m = fresh(c, d); m.f[0].x = 200; m.f[1].x = 420; const hp0 = m.f[1].hp;
+for (const c of SELECT_IDS) { const res: string[] = [];
+  for (const d of SELECT_IDS) { const m = fresh(c, d); m.f[0].x = 200; m.f[1].x = 420; const hp0 = m.f[1].hp;
     const sp = MOVESETS[c].specials.filter(s => s.move.projectile); let hits = 0;
     for (const s of sp) { const mm = fresh(c, d); mm.f[0].x = 200; mm.f[1].x = 420; const h0 = mm.f[1].hp; const seq = s.motion[0] === 2 ? [I({ down: true }), I({ down: true, right: true }), I({ right: true }), I({ right: true, [s.button]: true })] : [I({ left: true }), I({ left: true }), I({ right: true }), I({ right: true, [s.button]: true })];
       run(mm, seq.length, i => seq[i], () => I({ down: true })); run(mm, 100, () => NO_INPUT, () => I({ down: true })); if (mm.f[1].hp < h0) hits++; }
     if (hits < sp.length) res.push(`${d} ducks ${sp.length - hits}/${sp.length}`); void hp0; }
   console.log(`${c} projectiles vs crouching:`, res.join(', ') || 'hit everyone'); }
 // 4. jump-in kick from each character against a standing dummy: does it ever connect?
-for (const c of ['khayati','bureaucrat','professor','maoist','debord','crs','breton','isou','recuperator']) { const out: string[] = [];
+for (const c of SELECT_IDS) { const out: string[] = [];
   for (const btn of ['hk', 'hp']) { let ok = 0, tried = 0; for (const gap of [80, 100, 120]) for (let k = 6; k < 36; k += 2) { tried++; const m = fresh(c, 'bureaucrat'); m.f[0].x = 300; m.f[1].x = 300 + gap; const h0 = m.f[1].hp + 0;
       run(m, 70, i => i < 2 ? I({ up: true, right: true }) : i === k ? I({ [btn]: true }) : NO_INPUT); if (m.f[1].hp < h0) ok++; }
     out.push(`j${btn} ${ok}/${tried}`); }

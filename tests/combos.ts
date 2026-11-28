@@ -3,6 +3,7 @@
 // every ground move, for each character, against a standing dummy.
 import { makeMatch, step, NO_INPUT, type InputFrame, type Match } from '../src/engine/sim';
 import { MOVESETS } from '../src/engine/moves';
+import { SELECT_IDS } from '../src/engine/content';
 const texts = { roundCalls: ['1', '2', '3'], fight: 'F', ko: 'K', timeUp: 'T', draw: 'D', finish: 'F', finisherDone: '', wins: (n: string) => n, perfect: 'P', comboTitles: [[], []] as [string[], string[]] };
 const I = (o: Partial<InputFrame>): InputFrame => ({ ...NO_INPUT, ...o });
 const G: Record<string, Partial<InputFrame>> = { lp: { lp: true }, hp: { hp: true }, lk: { lk: true }, hk: { hk: true }, cp: { down: true, lp: true }, ck: { down: true, lk: true }, uppercut: { down: true, hp: true }, sweep: { down: true, hk: true }, roundhouse: { left: true, hk: true } };
@@ -12,7 +13,7 @@ function fresh(c: string, gap: number): Match {
   for (let i = 0; i < 110; i++) step(m, NO_INPUT, NO_INPUT);
   m.f[0].x = 300; m.f[1].x = 300 + gap; return m;
 }
-for (const c of ['khayati', 'bureaucrat', 'professor', 'maoist', 'debord']) {
+for (const c of SELECT_IDS) {
   const found: string[] = [];
   for (const gap of [46, 60]) for (const a of Object.keys(G)) for (const b of Object.keys(G)) {
     // try the second input on every frame after the first; keep the earliest that combos

@@ -3,7 +3,7 @@ import { makeMatch, step, NO_INPUT, type Match, type InputFrame, type Fighter } 
 import { makeAI, aiInput } from '../src/engine/ai.ts';
 import { MOVESETS } from '../src/engine/moves.ts';
 import { DIFFICULTY, stageLevel } from '../src/engine/difficulty.ts';
-import { ladderFor } from '../src/engine/content.ts';
+import { ladderFor, SELECT_IDS } from '../src/engine/content.ts';
 const texts = { roundCalls: ['1','2','3'], fight: 'F', ko: 'K', timeUp: 'T', draw: 'D', finish: 'F', finisherDone: '', wins: (n: string) => n, perfect: 'P', comboTitles: [[], []] as [string[], string[]] };
 type Rel = Partial<Record<'fwd'|'back'|'up'|'down'|'lp'|'hp'|'lk'|'hk'|'block'|'run', boolean>>;
 const rel = (r: Rel, f: Fighter): InputFrame => { const R = f.facing === 1; return { ...NO_INPUT, up: !!r.up, down: !!r.down, right: R ? !!r.fwd : !!r.back, left: R ? !!r.back : !!r.fwd, lp: !!r.lp, hp: !!r.hp, lk: !!r.lk, hk: !!r.hk, block: !!r.block, run: !!r.run }; };
@@ -58,7 +58,7 @@ export const BOTS: Record<string, Maker> = {
 };
 if (process.argv[1]?.endsWith('patterns.ts')) runLab();
 function runLab() {
-const chars = (process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : 'khayati,bureaucrat,professor,maoist,debord,crs,breton,isou,recuperator').split(',');
+const chars = (process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : SELECT_IDS.join(',')).split(',');
 const only = process.argv[3] && process.argv[3] !== '-' ? process.argv[3].split(',') : Object.keys(BOTS);
 const SEEDS = Number(process.argv[4] ?? 6);
 const rows: [number, string][] = [];
