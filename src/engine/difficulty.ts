@@ -6,9 +6,12 @@
 // tests/difficulty.ts against stand-in players. STUDENT: a first-timer wins
 // the first fight about 75% of the time and the boss about 45%. MILITANT: a
 // casual player wins the first about 85% and the boss about 50%. Levels below
-// -1 are allowed (makeAI clamps at -1.6). Single-move spam is handled by the
-// CPU's habit model, which does not depend on the level (tests/spam_ladder.ts). SITUATIONIST
-// is for people who know fighting games. Each continue makes the CPU sloppier.
+// -1 are allowed (makeAI clamps at -1.6). The CPU reads single-move spam and
+// short loops at every level (tests/spam_ladder.ts, tests/patterns.ts), but not
+// a beginner's favourite button below SITUATIONIST: reading that made STUDENT
+// very hard for a player who uses one or two buttons (tests/first_fight.ts runs
+// those novices, see `keen` in ai.ts). SITUATIONIST is for people who know
+// fighting games. Each continue makes the CPU sloppier.
 export const DIFFICULTY = [
   { name: 'STUDENT', levels: [-1.3, -1.15, -1.02, -0.92] },
   { name: 'MILITANT', levels: [-1.05, -0.9, -0.72, -0.58] },

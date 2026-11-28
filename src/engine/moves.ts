@@ -155,7 +155,7 @@ export const MOVESETS: Record<string, MoveSet> = {
   },
   // ---- the four ladder opponents, unlocked on the select grid once beaten ----
   crs: {
-    maxHp: 105, shortName: 'CRS',
+    maxHp: 100, shortName: 'CRS',
     normals: baseNormals({ throw: 'Off to Beaujon', lp: 'Sorbonne Courtyard', hp: "Fouchet's Orders", lk: 'Place Saint-Michel', hk: "Grimaud's Letter", uppercut: 'CRS = SS', sweep: 'Clear the Sorbonne', cp: 'Night of May 10', ck: 'Odéon Retaken', jp: 'Rue Saint-Jacques', jk: 'Over the Barricade' }, 1),
     specials: [
       { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Tear Gas Canister', 'SPECIAL_1', { startup: 12, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Tear Gas Canister', color: '#8a8a8a', sprite: '/assets/proj/canister.png', w: 26, h: 16, speed: 3.6, damage: 10 }) }) },
@@ -203,14 +203,14 @@ export const MOVESETS: Record<string, MoveSet> = {
   // straight, a low flying punch that covers half the screen, a handstand
   // kick that launches close up.
   bernstein: {
-    maxHp: 118, shortName: 'BERNSTEIN',
+    maxHp: 114, shortName: 'BERNSTEIN',
     normals: baseNormals({ throw: 'No Useless Leniency', lp: 'Potlatch', hp: 'In Praise of Gallizio', lk: 'Sagan Pastiche', hk: 'Dangerous Liaisons', roundhouse: 'Sunset Boulevard', uppercut: 'Victory of the Commune', sweep: 'Cosio, 5 to 1', cp: 'Horse Horoscope', ck: 'Nouveau Roman', jp: 'TLS, Sept. 3, 1964', jk: 'Bonnot Gang Wins' }, 1),
     specials: [
       { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Toy Soldier', 'SPECIAL_1', { startup: 10, active: 1, recovery: 24, damage: 0, projectile: proj({ name: 'Toy Soldier', color: '#f2ead2', sprite: '/assets/proj/soldier.png', w: 20, h: 22, speed: 4.6, damage: 9 }) }) },
       { motion: BF, button: 'hp', notation: 'B,F + HP', move: special('s2', "All the King's Horses", 'SPECIAL_2', { startup: 8, active: 12, recovery: 20, damage: 12, selfVy: 3.6, selfVxActive: 7, knock: 'blowback', hitbox: { x: 4, y: 40, w: 52, h: 40 } }) },
       { motion: QCB, button: 'hk', notation: 'D,B + HK', move: special('s3', 'La Nuit', 'SPECIAL_3', { startup: 7, active: 6, recovery: 24, damage: 11, knock: 'launch', launchVy: 7.5, hitbox: { x: 0, y: 40, w: 46, h: 90 } }) },
     ],
-    chains: [['lp', 'lp', 'hp', 'lk'], ['hp', 'lk', 'lk']],
+    chains: [['lp', 'lp', 'hp'], ['hp', 'lk', 'lk']],
     finisher: { name: 'A SERIOUS JOB' },
   },
   // Jacqueline de Jong (Sindel's sprites): heavier and wilder. A fast pinball
