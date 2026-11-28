@@ -1850,217 +1850,215 @@ export const CHARACTERS = {
       "/assets/kano/sprites/fall/f07.png"
     ]
   },
-  // Michèle Bernstein (Sonya) and Jacqueline de Jong (Sindel)
+  // Michèle Bernstein (UMK3 Kitana, baked into /assets/bernstein: see sprites.ts)
+  // and Jacqueline de Jong (Sindel)
   bernstein: {
     IDLE: [
-      "/assets/sonya/sprites/stance/01.png",
-      "/assets/sonya/sprites/stance/02.png",
-      "/assets/sonya/sprites/stance/03.png",
-      "/assets/sonya/sprites/stance/04.png",
-      "/assets/sonya/sprites/stance/05.png",
-      "/assets/sonya/sprites/stance/06.png",
-      "/assets/sonya/sprites/stance/07.png",
-      "/assets/sonya/sprites/stance/08.png"
+      "/assets/bernstein/sprites/stance/01.png",
+      "/assets/bernstein/sprites/stance/02.png",
+      "/assets/bernstein/sprites/stance/03.png",
+      "/assets/bernstein/sprites/stance/04.png",
+      "/assets/bernstein/sprites/stance/05.png",
+      "/assets/bernstein/sprites/stance/06.png",
+      "/assets/bernstein/sprites/stance/07.png",
+      "/assets/bernstein/sprites/stance/08.png"
     ],
     WALK_FORWARD: [
-      "/assets/sonya/sprites/walk/01.png",
-      "/assets/sonya/sprites/walk/02.png",
-      "/assets/sonya/sprites/walk/03.png",
-      "/assets/sonya/sprites/walk/04.png",
-      "/assets/sonya/sprites/walk/05.png",
-      "/assets/sonya/sprites/walk/06.png",
-      "/assets/sonya/sprites/walk/07.png",
-      "/assets/sonya/sprites/walk/08.png",
-      "/assets/sonya/sprites/walk/09.png"
+      "/assets/bernstein/sprites/walk/01.png",
+      "/assets/bernstein/sprites/walk/02.png",
+      "/assets/bernstein/sprites/walk/03.png",
+      "/assets/bernstein/sprites/walk/04.png",
+      "/assets/bernstein/sprites/walk/05.png",
+      "/assets/bernstein/sprites/walk/06.png",
+      "/assets/bernstein/sprites/walk/07.png",
+      "/assets/bernstein/sprites/walk/08.png",
+      "/assets/bernstein/sprites/walk/09.png"
     ],
     WALK_BACKWARD: [
-      "/assets/sonya/sprites/walk/09.png",
-      "/assets/sonya/sprites/walk/08.png",
-      "/assets/sonya/sprites/walk/07.png",
-      "/assets/sonya/sprites/walk/06.png",
-      "/assets/sonya/sprites/walk/05.png",
-      "/assets/sonya/sprites/walk/04.png",
-      "/assets/sonya/sprites/walk/03.png",
-      "/assets/sonya/sprites/walk/02.png",
-      "/assets/sonya/sprites/walk/01.png"
+      "/assets/bernstein/sprites/walk/09.png",
+      "/assets/bernstein/sprites/walk/08.png",
+      "/assets/bernstein/sprites/walk/07.png",
+      "/assets/bernstein/sprites/walk/06.png",
+      "/assets/bernstein/sprites/walk/05.png",
+      "/assets/bernstein/sprites/walk/04.png",
+      "/assets/bernstein/sprites/walk/03.png",
+      "/assets/bernstein/sprites/walk/02.png",
+      "/assets/bernstein/sprites/walk/01.png"
     ],
     RUN: [
-      "/assets/sonya/sprites/run/01.png",
-      "/assets/sonya/sprites/run/02.png",
-      "/assets/sonya/sprites/run/03.png",
-      "/assets/sonya/sprites/run/04.png",
-      "/assets/sonya/sprites/run/05.png",
-      "/assets/sonya/sprites/run/06.png",
-      "/assets/sonya/sprites/run/07.png",
-      "/assets/sonya/sprites/run/08.png",
-      "/assets/sonya/sprites/run/09.png",
-      "/assets/sonya/sprites/run/10.png",
-      "/assets/sonya/sprites/run/11.png"
+      "/assets/bernstein/sprites/run/01.png",
+      "/assets/bernstein/sprites/run/02.png",
+      "/assets/bernstein/sprites/run/03.png",
+      "/assets/bernstein/sprites/run/04.png",
+      "/assets/bernstein/sprites/run/05.png",
+      "/assets/bernstein/sprites/run/06.png",
+      "/assets/bernstein/sprites/run/07.png",
+      "/assets/bernstein/sprites/run/08.png",
+      "/assets/bernstein/sprites/run/09.png",
+      "/assets/bernstein/sprites/run/10.png",
+      "/assets/bernstein/sprites/run/11.png",
+      "/assets/bernstein/sprites/run/12.png"
     ],
     CROUCH: [
-      "/assets/sonya/sprites/duckjump/d01.png",
-      "/assets/sonya/sprites/duckjump/d02.png",
-      "/assets/sonya/sprites/duckjump/d03.png"
+      "/assets/bernstein/sprites/duckjump/d01.png",
+      "/assets/bernstein/sprites/duckjump/d02.png",
+      "/assets/bernstein/sprites/duckjump/d03.png"
     ],
     JUMP: [
-      "/assets/sonya/sprites/duckjump/f01.png",
-      "/assets/sonya/sprites/duckjump/f02.png",
-      "/assets/sonya/sprites/duckjump/f03.png",
-      "/assets/sonya/sprites/duckjump/f04.png",
-      "/assets/sonya/sprites/duckjump/f05.png",
-      "/assets/sonya/sprites/duckjump/f06.png",
-      "/assets/sonya/sprites/duckjump/f07.png",
-      "/assets/sonya/sprites/duckjump/f08.png"
+      "/assets/bernstein/sprites/duckjump/f01.png",
+      "/assets/bernstein/sprites/duckjump/f02.png",
+      "/assets/bernstein/sprites/duckjump/f03.png",
+      "/assets/bernstein/sprites/duckjump/f04.png",
+      "/assets/bernstein/sprites/duckjump/f05.png",
+      "/assets/bernstein/sprites/duckjump/f06.png",
+      "/assets/bernstein/sprites/duckjump/f07.png",
+      "/assets/bernstein/sprites/duckjump/f08.png"
     ],
     ATTACK_LP: [
-      "/assets/sonya/sprites/punch/01.png",
-      "/assets/sonya/sprites/punch/02.png",
-      "/assets/sonya/sprites/punch/03.png"
+      "/assets/bernstein/sprites/punch/01.png",
+      "/assets/bernstein/sprites/punch/02.png",
+      "/assets/bernstein/sprites/punch/03.png"
     ],
     ATTACK_RP: [
-      "/assets/sonya/sprites/punch/04.png",
-      "/assets/sonya/sprites/punch/05.png",
-      "/assets/sonya/sprites/punch/06.png",
-      "/assets/sonya/sprites/punch/07.png"
+      "/assets/bernstein/sprites/punch/04.png",
+      "/assets/bernstein/sprites/punch/05.png",
+      "/assets/bernstein/sprites/punch/06.png",
+      "/assets/bernstein/sprites/punch/07.png"
     ],
     ATTACK_LK: [
-      "/assets/sonya/sprites/kick/01.png",
-      "/assets/sonya/sprites/kick/02.png",
-      "/assets/sonya/sprites/kick/03.png",
-      "/assets/sonya/sprites/kick/04.png",
-      "/assets/sonya/sprites/kick/05.png",
-      "/assets/sonya/sprites/kick/06.png"
+      "/assets/bernstein/sprites/kick/01.png",
+      "/assets/bernstein/sprites/kick/02.png",
+      "/assets/bernstein/sprites/kick/03.png",
+      "/assets/bernstein/sprites/kick/04.png",
+      "/assets/bernstein/sprites/kick/05.png",
+      "/assets/bernstein/sprites/kick/06.png"
     ],
     ATTACK_RK: [
-      "/assets/sonya/sprites/kick/r01.png",
-      "/assets/sonya/sprites/kick/r02.png",
-      "/assets/sonya/sprites/kick/r03.png",
-      "/assets/sonya/sprites/kick/r04.png",
-      "/assets/sonya/sprites/kick/r05.png",
-      "/assets/sonya/sprites/kick/r06.png",
-      "/assets/sonya/sprites/kick/r07.png",
-      "/assets/sonya/sprites/kick/r08.png"
+      "/assets/bernstein/sprites/kick/r01.png",
+      "/assets/bernstein/sprites/kick/r02.png",
+      "/assets/bernstein/sprites/kick/r03.png",
+      "/assets/bernstein/sprites/kick/r04.png",
+      "/assets/bernstein/sprites/kick/r05.png",
+      "/assets/bernstein/sprites/kick/r06.png",
+      "/assets/bernstein/sprites/kick/r07.png",
+      "/assets/bernstein/sprites/kick/r08.png"
     ],
     UPPERCUT: [
-      "/assets/sonya/sprites/punch/u01.png",
-      "/assets/sonya/sprites/punch/u02.png",
-      "/assets/sonya/sprites/punch/u03.png",
-      "/assets/sonya/sprites/punch/u04.png",
-      "/assets/sonya/sprites/punch/u05.png",
-      "/assets/sonya/sprites/punch/u06.png"
+      "/assets/bernstein/sprites/punch/u01.png",
+      "/assets/bernstein/sprites/punch/u02.png",
+      "/assets/bernstein/sprites/punch/u03.png",
+      "/assets/bernstein/sprites/punch/u04.png",
+      "/assets/bernstein/sprites/punch/u05.png"
     ],
     SWEEP: [
-      "/assets/sonya/sprites/kick/s01.png",
-      "/assets/sonya/sprites/kick/s02.png",
-      "/assets/sonya/sprites/kick/s03.png",
-      "/assets/sonya/sprites/kick/s04.png",
-      "/assets/sonya/sprites/kick/s05.png",
-      "/assets/sonya/sprites/kick/s06.png",
-      "/assets/sonya/sprites/kick/s07.png"
+      "/assets/bernstein/sprites/kick/s01.png",
+      "/assets/bernstein/sprites/kick/s02.png",
+      "/assets/bernstein/sprites/kick/s03.png",
+      "/assets/bernstein/sprites/kick/s04.png",
+      "/assets/bernstein/sprites/kick/s05.png",
+      "/assets/bernstein/sprites/kick/s06.png",
+      "/assets/bernstein/sprites/kick/s07.png",
+      "/assets/bernstein/sprites/kick/s08.png"
     ],
     CROUCH_ATTACK_P: [
-      "/assets/sonya/sprites/punch/d01.png",
-      "/assets/sonya/sprites/punch/d02.png",
-      "/assets/sonya/sprites/punch/d03.png"
+      "/assets/bernstein/sprites/punch/d01.png",
+      "/assets/bernstein/sprites/punch/d02.png",
+      "/assets/bernstein/sprites/punch/d03.png"
     ],
     CROUCH_ATTACK_K: [
-      "/assets/sonya/sprites/kick/d01.png",
-      "/assets/sonya/sprites/kick/d02.png",
-      "/assets/sonya/sprites/kick/d03.png"
+      "/assets/bernstein/sprites/kick/d01.png",
+      "/assets/bernstein/sprites/kick/d02.png",
+      "/assets/bernstein/sprites/kick/d03.png"
     ],
     THROW: [
-      "/assets/sonya/sprites/throw/01.png",
-      "/assets/sonya/sprites/throw/02.png",
-      "/assets/sonya/sprites/throw/03.png",
-      "/assets/sonya/sprites/throw/04.png",
-      "/assets/sonya/sprites/throw/05.png",
-      "/assets/sonya/sprites/throw/06.png"
+      "/assets/bernstein/sprites/throw/01.png",
+      "/assets/bernstein/sprites/throw/02.png",
+      "/assets/bernstein/sprites/throw/03.png",
+      "/assets/bernstein/sprites/throw/04.png",
+      "/assets/bernstein/sprites/throw/05.png",
+      "/assets/bernstein/sprites/throw/06.png",
+      "/assets/bernstein/sprites/throw/07.png",
+      "/assets/bernstein/sprites/throw/08.png",
+      "/assets/bernstein/sprites/throw/09.png"
     ],
     JUMP_ATTACK_P: [
-      "/assets/sonya/sprites/punch/a01.png",
-      "/assets/sonya/sprites/punch/a02.png",
-      "/assets/sonya/sprites/punch/a03.png"
+      "/assets/bernstein/sprites/punch/a01.png",
+      "/assets/bernstein/sprites/punch/a02.png",
+      "/assets/bernstein/sprites/punch/a03.png"
     ],
     JUMP_ATTACK_K: [
-      "/assets/sonya/sprites/kick/a04.png",
-      "/assets/sonya/sprites/kick/a05.png",
-      "/assets/sonya/sprites/kick/a06.png"
+      "/assets/bernstein/sprites/kick/a04.png",
+      "/assets/bernstein/sprites/kick/a05.png",
+      "/assets/bernstein/sprites/kick/a06.png"
     ],
     SPECIAL_1: [
-      "/assets/sonya/sprites/punch/01.png",
-      "/assets/sonya/sprites/special/106.png",
-      "/assets/sonya/sprites/punch/07.png"
+      "/assets/bernstein/sprites/special/b101.png",
+      "/assets/bernstein/sprites/special/b102.png",
+      "/assets/bernstein/sprites/special/b103.png"
     ],
     SPECIAL_2: [
-      "/assets/sonya/sprites/punch/a01.png",
-      "/assets/sonya/sprites/special/401.png"
+      "/assets/bernstein/sprites/punch/a01.png",
+      "/assets/bernstein/sprites/special/401.png"
     ],
     SPECIAL_3: [
-      "/assets/sonya/sprites/special/201.png",
-      "/assets/sonya/sprites/special/203.png",
-      "/assets/sonya/sprites/special/204.png",
-      "/assets/sonya/sprites/special/205.png",
-      "/assets/sonya/sprites/special/206.png",
-      "/assets/sonya/sprites/special/207.png"
+      "/assets/bernstein/sprites/duckjump/d02.png",
+      "/assets/bernstein/sprites/throw/04.png",
+      "/assets/bernstein/sprites/throw/05.png",
+      "/assets/bernstein/sprites/throw/06.png",
+      "/assets/bernstein/sprites/throw/08.png"
     ],
     SPECIAL_4: [
-      "/assets/sonya/sprites/special/201.png",
-      "/assets/sonya/sprites/special/203.png",
-      "/assets/sonya/sprites/special/204.png",
-      "/assets/sonya/sprites/special/205.png",
-      "/assets/sonya/sprites/special/206.png",
-      "/assets/sonya/sprites/special/207.png"
+      "/assets/bernstein/sprites/duckjump/d02.png",
+      "/assets/bernstein/sprites/throw/04.png",
+      "/assets/bernstein/sprites/throw/05.png",
+      "/assets/bernstein/sprites/throw/06.png",
+      "/assets/bernstein/sprites/throw/08.png"
     ],
     HIT_STUN: [
-      "/assets/sonya/sprites/beinghit/h01.png",
-      "/assets/sonya/sprites/beinghit/h02.png",
-      "/assets/sonya/sprites/beinghit/h03.png"
+      "/assets/bernstein/sprites/beinghit/h01.png",
+      "/assets/bernstein/sprites/beinghit/h02.png",
+      "/assets/bernstein/sprites/beinghit/h03.png"
     ],
     GRABBED: [
-      "/assets/sonya/sprites/beinghit/h01.png",
-      "/assets/sonya/sprites/beinghit/h02.png",
-      "/assets/sonya/sprites/beinghit/h03.png"
+      "/assets/bernstein/sprites/beinghit/h01.png",
+      "/assets/bernstein/sprites/beinghit/h02.png",
+      "/assets/bernstein/sprites/beinghit/h03.png"
     ],
     KNOCKDOWN: [
-      "/assets/sonya/sprites/fall/h07.png"
+      "/assets/bernstein/sprites/fall/h06.png"
     ],
     FALL: [
-      "/assets/sonya/sprites/fall/f01.png",
-      "/assets/sonya/sprites/fall/f02.png",
-      "/assets/sonya/sprites/fall/f03.png"
+      "/assets/bernstein/sprites/fall/f01.png",
+      "/assets/bernstein/sprites/fall/f02.png",
+      "/assets/bernstein/sprites/fall/f03.png"
     ],
     BLOCK: [
-      "/assets/sonya/sprites/block/01.png",
-      "/assets/sonya/sprites/block/02.png",
-      "/assets/sonya/sprites/block/03.png"
+      "/assets/bernstein/sprites/block/01.png",
+      "/assets/bernstein/sprites/block/02.png",
+      "/assets/bernstein/sprites/block/03.png"
     ],
     DIZZY: [
-      "/assets/sonya/sprites/dizzy/01.png",
-      "/assets/sonya/sprites/dizzy/02.png",
-      "/assets/sonya/sprites/dizzy/03.png",
-      "/assets/sonya/sprites/dizzy/04.png",
-      "/assets/sonya/sprites/dizzy/05.png",
-      "/assets/sonya/sprites/dizzy/06.png",
-      "/assets/sonya/sprites/dizzy/07.png"
+      "/assets/bernstein/sprites/dizzy/01.png",
+      "/assets/bernstein/sprites/dizzy/02.png",
+      "/assets/bernstein/sprites/dizzy/03.png",
+      "/assets/bernstein/sprites/dizzy/04.png",
+      "/assets/bernstein/sprites/dizzy/05.png",
+      "/assets/bernstein/sprites/dizzy/06.png",
+      "/assets/bernstein/sprites/dizzy/07.png",
+      "/assets/bernstein/sprites/dizzy/08.png",
+      "/assets/bernstein/sprites/dizzy/09.png"
     ],
     VICTORY: [
-      "/assets/sonya/sprites/victory/01.png",
-      "/assets/sonya/sprites/victory/02.png",
-      "/assets/sonya/sprites/victory/03.png",
-      "/assets/sonya/sprites/victory/04.png",
-      "/assets/sonya/sprites/victory/05.png",
-      "/assets/sonya/sprites/victory/06.png",
-      "/assets/sonya/sprites/victory/07.png",
-      "/assets/sonya/sprites/victory/08.png"
+      "/assets/bernstein/sprites/stance/t01.png",
+      "/assets/bernstein/sprites/stance/t02.png"
     ],
     DEFEAT: [
-      "/assets/sonya/sprites/fall/f01.png",
-      "/assets/sonya/sprites/fall/f02.png",
-      "/assets/sonya/sprites/fall/f03.png",
-      "/assets/sonya/sprites/fall/f04.png",
-      "/assets/sonya/sprites/fall/f05.png",
-      "/assets/sonya/sprites/fall/f06.png",
-      "/assets/sonya/sprites/fall/f07.png"
+      "/assets/bernstein/sprites/fall/f01.png",
+      "/assets/bernstein/sprites/fall/f02.png",
+      "/assets/bernstein/sprites/fall/f03.png",
+      "/assets/bernstein/sprites/fall/f04.png",
+      "/assets/bernstein/sprites/fall/f05.png",
+      "/assets/bernstein/sprites/fall/f06.png"
     ]
   },
   dejong: {

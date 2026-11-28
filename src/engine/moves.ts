@@ -199,7 +199,7 @@ export const MOVESETS: Record<string, MoveSet> = {
     finisher: { name: 'COMMEMORATION' },
   },
   // ---- the SI's first two women, playable from the start ----
-  // Michèle Bernstein (Sonya's sprites, slighter: see BUILD in sprites.ts): quick and exact. A toy soldier thrown
+  // Michèle Bernstein (UMK3 Kitana's frames, baked: see BUILD in sprites.ts): quick and exact. A toy soldier thrown
   // straight, a low flying punch that covers half the screen, a handstand
   // kick that launches close up.
   bernstein: {

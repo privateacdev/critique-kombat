@@ -29,7 +29,7 @@ const VS: Record<string, string> = {
   breton: '/assets/jax/versus_sos.png',
   isou: '/assets/subzero/versus_sos.png',
   recuperator: '/assets/kano/versus_sos.png',
-  bernstein: '/assets/sonya/versus_sos.png',
+  bernstein: '/assets/bernstein/versus_sos.png',
   dejong: '/assets/sindel/versus_sos.png',
 };
 
@@ -40,7 +40,7 @@ export const ROSTER_IDS = ['khayati', 'bureaucrat', 'professor', 'maoist', 'debo
 export const SELECT_IDS = ['khayati', 'bureaucrat', 'professor', 'maoist', 'bernstein', 'debord', 'dejong', 'crs', 'breton', 'isou', 'recuperator'] as const;
 export const SELECT_ROWS = [4, 3, 4];
 // Characters added later, with their sprite folders
-export const OPPONENT_IDS: Record<string, string> = { crs: 'sektor', breton: 'jax', isou: 'subzero', recuperator: 'kano', bernstein: 'sonya', dejong: 'sindel' };
+export const OPPONENT_IDS: Record<string, string> = { crs: 'sektor', breton: 'jax', isou: 'subzero', recuperator: 'kano', bernstein: 'kitana', dejong: 'sindel' };
 // Locked on the select grid until beaten on the ladder
 export const UNLOCKABLE_IDS = ['crs', 'breton', 'isou', 'recuperator'];
 // Women: the announcer says HER, not HIM

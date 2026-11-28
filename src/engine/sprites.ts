@@ -73,57 +73,6 @@ const PROPS: Record<string, Edit> = {
     }
     return n > 0;
   },
-  // Bernstein: Sonya's blonde ponytail cut to a short dark pixie cut. Found
-  // from the black headband (the topmost run of 5+ dark pixels with a face
-  // under its front end): the crown above it goes dark brown, the hair just
-  // behind it too, and the ponytail behind the head is cut away. Frames where
-  // the band isn't found (falls, flips) keep the art as drawn.
-  sonya: (d, w, h) => {
-    const bb = opaqueBox(d, w, h);
-    if (bb.b < 0) return false;
-    const op = (x: number, y: number) => d[px(d, w, x, y) + 3] > 40;
-    const dark = (x: number, y: number) => { const i = px(d, w, x, y); return op(x, y) && Math.max(d[i], d[i + 1], d[i + 2]) < 70; };
-    const light = (x: number, y: number) => {
-      const i = px(d, w, x, y), r = d[i], g = d[i + 1], b = d[i + 2];
-      if (!op(x, y)) return false;
-      if (r >= 235 && g >= 215 && b >= 185) return true;   // white and cream highlights
-      return r > 110 && g > 25 && b < 0.6 * g && r - g > 40; // the blonde's orange shading
-    };
-    const skin = (x: number, y: number) => { const i = px(d, w, x, y), r = d[i], g = d[i + 1], b = d[i + 2]; return op(x, y) && r > 150 && r - g >= 40 && r - g <= 140 && b < g; };
-    let by = -1, bl = -1;
-    for (let y = bb.t; y < Math.min(h, bb.t + 22) && by < 0; y++) {
-      let run = 0;
-      for (let x = 0; x < w; x++) { run = dark(x, y) ? run + 1 : 0; if (run >= 5) { by = y; bl = x - run + 1; break; } }
-    }
-    if (by < 0) return false;
-    let br = bl;
-    while (br + 1 < w && dark(br + 1, by)) br++;
-    if (br - bl > 18) return false;
-    let crown = 0, face = 0;
-    for (let y = Math.max(0, by - 6); y < by; y++) for (let x = bl; x <= br; x++) if (op(x, y)) crown++;
-    for (let y = by + 1; y < Math.min(h, by + 11); y++) for (let x = Math.max(0, br - 8); x < Math.min(w, br + 4); x++) if (skin(x, y)) face++;
-    if (!crown || face < 6) return false;
-    const darken = (x: number, y: number) => {
-      const i = px(d, w, x, y), lum = (d[i] * 3 + d[i + 1] * 6 + d[i + 2]) / 10;
-      paint(d, w, x, y, [28 + lum * 0.2, 18 + lum * 0.12, 12 + lum * 0.07]);
-    };
-    for (let y = Math.max(0, by - 8); y < by; y++) for (let x = Math.max(0, bl - 3); x < Math.min(w, br + 2); x++) if (op(x, y) && !dark(x, y)) darken(x, y);
-    // the ponytail: light pixels behind the head plus the shading between them
-    const y0 = Math.max(0, by - 8), y1 = Math.min(h, by + 16);
-    const L = (x: number, y: number) => x < bl - 1 && light(x, y);
-    const cut: [number, number][] = [];
-    for (let y = y0; y < y1; y++) for (let x = 0; x < bl - 1; x++) {
-      if (!op(x, y)) continue;
-      let n = 0;
-      for (let yy = Math.max(0, y - 1); yy < Math.min(h, y + 2); yy++) for (let xx = Math.max(0, x - 1); xx < Math.min(w, x + 2); xx++) if (L(xx, yy)) n++;
-      if (L(x, y) || n >= 3) cut.push([x, y]);
-    }
-    for (const [x, y] of cut) {
-      if (x >= bl - 3 && y <= by + 5) darken(x, y);
-      else d[px(d, w, x, y) + 3] = 0;
-    }
-    return true;
-  },
   // de Jong: Sindel's white hair turned long, dark and slightly curly: dark
   // brown with slanted darker strands, and a broken outline (some edge pixels
   // bitten out, some added outside). Light pixels among skin (face highlights)
@@ -187,9 +136,6 @@ const RECOLOR: Record<string, Tint> = {
   // Recuperator: Kano's black to navy and his steel to white; the red stays,
   // so the costume is red, white and blue
   kano: (_h, s, v) => (s >= 0.2 || v < 0.07 ? null : v < 0.42 ? [224, 0.72, 0.16 + v * 1.05] : [0, 0, Math.min(1, 0.72 + v * 0.3)]),
-  // Bernstein: Sonya's green to magenta (the women stay off the gold,
-  // violet, red and blue the men wear)
-  sonya: (h, s, v) => (s > 0.3 && h >= 45 && h <= 115 ? [326, Math.min(1, s * 0.85), Math.min(1, v * 0.95)] : null),
   // de Jong: Sindel's purple to emerald
   sindel: (h, s, v) => (s > 0.25 && h >= 250 && h <= 315 ? [142, Math.min(1, s * 0.9), Math.min(1, v * 0.92)] : null),
 };
@@ -212,11 +158,13 @@ function recolor(d: Uint8ClampedArray, tint: Tint): boolean {
   return n > 0;
 }
 
-// Per-folder [width, height] scale for a different build. Bernstein is
-// slight and gamine (Jo: "you know like audrey hepburn"): Sonya's frames at
-// 84% width and 92% height, after the props and colours. De Jong is full
-// figured (Jo: "JdJ = full figured"): Sindel's frames at 110% width.
-const BUILD: Record<string, [number, number]> = { sonya: [0.84, 0.92], sindel: [1.10, 1] };
+// Per-folder [width, height] scale for a different build, after the props
+// and colours. De Jong is full figured (Jo: "JdJ = full figured"): Sindel's
+// frames at 110% width. (Bernstein's slight build is baked into her frames:
+// /assets/bernstein/sprites, made from UMK3 Kitana's at 88% x 94% with a dark
+// pixie cut, the mask painted as her lower face, a black turtleneck, magenta
+// cigarette trousers, black flats, and the fans painted out.)
+const BUILD: Record<string, [number, number]> = { sindel: [1.10, 1] };
 
 function loadFrame(src: string): Promise<Frame | null> {
   let p = imgCache.get(src);
@@ -232,8 +180,8 @@ function loadFrame(src: string): Promise<Frame | null> {
       g0.drawImage(img, 0, 0);
       const raw = g0.getImageData(0, 0, w0, h0);
       // the creator's MS Paint props, painted onto every frame as it loads;
-      // props first, on the stock colours they look for (Sonya's headband and
-      // blonde, Sindel's white hair), then the costume colours
+      // props first, on the stock colours they look for (Khayati's headband,
+      // the grey of the Maoist's hat, Sindel's white hair), then the costume colours
       const edit = Object.entries(PROPS).find(([f]) => folder(f))?.[1];
       const tint = Object.entries(RECOLOR).find(([f]) => folder(f))?.[1];
       const propped = edit ? edit(raw.data, w0, h0) : false;
@@ -365,11 +313,11 @@ const HITS: Record<string, Table> = {
     GETUP: ["/assets/kano/sprites/fall/h06.png", "/assets/kano/sprites/fall/h07.png", "/assets/kano/sprites/fall/h08.png", "/assets/kano/sprites/fall/h09.png", "/assets/kano/sprites/fall/h10.png", "/assets/kano/sprites/fall/h11.png", "/assets/kano/sprites/fall/h12.png"],
   },
   bernstein: {
-    HIT_STUN: ["/assets/sonya/sprites/beinghit/h01.png", "/assets/sonya/sprites/beinghit/h02.png", "/assets/sonya/sprites/beinghit/h03.png"],
-    HIT_CROUCH: ["/assets/sonya/sprites/beinghit/d01.png", "/assets/sonya/sprites/beinghit/d02.png", "/assets/sonya/sprites/beinghit/d03.png"],
-    FALL: ["/assets/sonya/sprites/fall/h01.png", "/assets/sonya/sprites/fall/h02.png", "/assets/sonya/sprites/fall/h03.png", "/assets/sonya/sprites/fall/h04.png", "/assets/sonya/sprites/fall/h05.png", "/assets/sonya/sprites/fall/h06.png", "/assets/sonya/sprites/fall/h07.png"],
-    KNOCKDOWN: ["/assets/sonya/sprites/fall/h07.png"],
-    GETUP: ["/assets/sonya/sprites/fall/h07.png", "/assets/sonya/sprites/fall/h08.png", "/assets/sonya/sprites/fall/h09.png", "/assets/sonya/sprites/fall/h10.png", "/assets/sonya/sprites/fall/h11.png", "/assets/sonya/sprites/fall/h12.png"],
+    HIT_STUN: ["/assets/bernstein/sprites/beinghit/h01.png", "/assets/bernstein/sprites/beinghit/h02.png", "/assets/bernstein/sprites/beinghit/h03.png"],
+    HIT_CROUCH: ["/assets/bernstein/sprites/beinghit/d01.png", "/assets/bernstein/sprites/beinghit/d02.png", "/assets/bernstein/sprites/beinghit/d03.png"],
+    FALL: ["/assets/bernstein/sprites/fall/h01.png", "/assets/bernstein/sprites/fall/h02.png", "/assets/bernstein/sprites/fall/h03.png", "/assets/bernstein/sprites/fall/h04.png", "/assets/bernstein/sprites/fall/h05.png", "/assets/bernstein/sprites/fall/h06.png"],
+    KNOCKDOWN: ["/assets/bernstein/sprites/fall/h06.png"],
+    GETUP: ["/assets/bernstein/sprites/fall/h06.png", "/assets/bernstein/sprites/fall/h07.png", "/assets/bernstein/sprites/fall/h08.png", "/assets/bernstein/sprites/fall/h09.png", "/assets/bernstein/sprites/fall/h10.png", "/assets/bernstein/sprites/fall/h11.png", "/assets/bernstein/sprites/fall/h12.png"],
   },
   dejong: {
     HIT_STUN: ["/assets/sindel/sprites/beinghit/h01.png", "/assets/sindel/sprites/beinghit/h02.png", "/assets/sindel/sprites/beinghit/h03.png"],
