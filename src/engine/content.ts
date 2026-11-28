@@ -4,6 +4,7 @@
 
 import { SCENARIOS, LOSE_SCENARIOS, ENDING_SCENARIO, type Scenario } from '../narrative';
 import { NEW_CHARACTERS, NEW_SCENARIOS, NEW_PLAYER_SCENARIOS, NEW_LOSE_SCENARIOS, ENDINGS, FINISH_CALLS } from '../narrative_new';
+import { SI_CHARACTERS, SI_SCENARIOS, SI_LOSE_SCENARIOS, SI_ENDINGS, SI_FINISH_CALLS } from '../narrative_si';
 import { CHARACTER_DATA } from '../assets';
 import type { MatchTexts } from './sim';
 import { MOVESETS } from './moves';
@@ -28,14 +29,23 @@ const VS: Record<string, string> = {
   breton: '/assets/jax/versus_sos.png',
   isou: '/assets/subzero/versus_sos.png',
   recuperator: '/assets/kano/versus_sos.png',
+  bernstein: '/assets/sonya/versus_sos.png',
+  dejong: '/assets/sindel/versus_sos.png',
 };
 
 export const ROSTER_IDS = ['khayati', 'bureaucrat', 'professor', 'maoist', 'debord'] as const;
-// The select grid, 3x3 with Debord in the middle. The last four start locked
-// (see Game.locked) and unlock when beaten on the ladder.
-export const SELECT_IDS = ['khayati', 'bureaucrat', 'professor', 'maoist', 'debord', 'crs', 'breton', 'isou', 'recuperator'] as const;
-// Opponents added later, with their sprite folders
-export const OPPONENT_IDS: Record<string, string> = { crs: 'sektor', breton: 'jax', isou: 'subzero', recuperator: 'kano' };
+// The select grid, rows of 4, 3 and 4 (SELECT_ROWS), Debord in the middle
+// between Bernstein and de Jong. Debord and the bottom row start locked (see
+// Game.locked); the bottom four unlock when beaten on the ladder.
+export const SELECT_IDS = ['khayati', 'bureaucrat', 'professor', 'maoist', 'bernstein', 'debord', 'dejong', 'crs', 'breton', 'isou', 'recuperator'] as const;
+export const SELECT_ROWS = [4, 3, 4];
+// Characters added later, with their sprite folders
+export const OPPONENT_IDS: Record<string, string> = { crs: 'sektor', breton: 'jax', isou: 'subzero', recuperator: 'kano', bernstein: 'sonya', dejong: 'sindel' };
+// Locked on the select grid until beaten on the ladder
+export const UNLOCKABLE_IDS = ['crs', 'breton', 'isou', 'recuperator'];
+// Women: the announcer says HER, not HIM
+const WOMEN = new Set(['bernstein', 'dejong']);
+const NEW_TEXT = { ...NEW_CHARACTERS, ...SI_CHARACTERS };
 
 // Display text that replaces what CHARACTER_DATA (src/assets.ts) carries.
 // Names, the Maoist archetype, and the Professor and Debord meters stay as they are.
@@ -58,24 +68,32 @@ export const ROSTER: Record<string, RosterEntry> = Object.fromEntries(ROSTER_IDS
     meter: o.meter ?? d.meterName,
   }];
 }).concat(Object.keys(OPPONENT_IDS).map((id): [string, RosterEntry] => {
-  const t = NEW_CHARACTERS[id];
+  const t = NEW_TEXT[id];
   return [id, { id, name: t.name, archetype: t.archetype, mug: `/assets/mugshots/${id}.png`, versus: VS[id], combo: t.combo, meter: t.meter }];
 })));
 
 // Opponents before the boss, easiest first. Players never fight themselves;
-// anyone but Khayati meets him in Khayati's slot.
-export const BASE_LADDER = ['bureaucrat', 'professor', 'recuperator', 'khayati', 'maoist', 'isou', 'breton', 'crs'];
+// Debord's own ladder ends with Khayati instead of himself.
+export const BASE_LADDER = ['bureaucrat', 'professor', 'bernstein', 'recuperator', 'khayati', 'dejong', 'maoist', 'isou', 'breton', 'crs'];
 export const FINAL_BOSS = 'debord';
+const LADDER_FIGHTS = 7; // before the boss
 
-export function ladderFor(player: string): string[] {
+// Ten candidates for seven slots. Every ladder keeps its first fight (the
+// first in BASE_LADDER that isn't the player), both women, and every
+// unlockable still locked, so each can be beaten and unlocked; the slots left
+// go to the rest in BASE_LADDER order. Once the bottom row is unlocked the
+// slots it frees go back to Khayati, the Professor and the Maoist.
+export function ladderFor(player: string, unlocked: ReadonlySet<string> = new Set()): string[] {
   const boss = player === FINAL_BOSS ? 'khayati' : FINAL_BOSS;
   // (only characters that have a move set yet)
-  const rest = BASE_LADDER.filter(id => id !== player && id !== boss && MOVESETS[id]);
-  return [...rest.slice(0, 7), boss];
+  const pool = BASE_LADDER.filter(id => id !== player && id !== boss && MOVESETS[id]);
+  const keep = new Set([pool[0], ...pool.filter(id => WOMEN.has(id) || (UNLOCKABLE_IDS.includes(id) && !unlocked.has(id)))]);
+  for (const id of pool) if (keep.size < LADDER_FIGHTS) keep.add(id);
+  return [...pool.filter(id => keep.has(id)).slice(0, LADDER_FIGHTS), boss];
 }
 
 export function scenarioFor(p: string, e: string): Scenario {
-  return SCENARIOS[`${p}_vs_${e}`] ?? NEW_SCENARIOS[`${p}_vs_${e}`] ?? NEW_PLAYER_SCENARIOS[`${p}_vs_${e}`] ?? {
+  return SCENARIOS[`${p}_vs_${e}`] ?? NEW_SCENARIOS[`${p}_vs_${e}`] ?? NEW_PLAYER_SCENARIOS[`${p}_vs_${e}`] ?? SI_SCENARIOS[`${p}_vs_${e}`] ?? {
     id: `${p}_vs_${e}`, title: 'UNSCHEDULED MEETING', backgroundClass: '', actors: [],
     dialogue: [
       { speaker: ROSTER[p]?.name ?? p, text: "This was not on anyone's agenda." },
@@ -83,8 +101,8 @@ export function scenarioFor(p: string, e: string): Scenario {
     ],
   };
 }
-export const loseScenario = (p: string): Scenario | undefined => LOSE_SCENARIOS[p] ?? NEW_LOSE_SCENARIOS[p];
-const SPEAKER: Record<string, string> = { khayati: 'KHAYATI', bureaucrat: 'BUREAUCRAT', professor: 'PROFESSOR', maoist: 'MAOIST', debord: 'DEBORD', crs: 'CRS', breton: 'BRETON', isou: 'ISOU', recuperator: 'RECUPERATOR' };
+export const loseScenario = (p: string): Scenario | undefined => LOSE_SCENARIOS[p] ?? NEW_LOSE_SCENARIOS[p] ?? SI_LOSE_SCENARIOS[p];
+const SPEAKER: Record<string, string> = { khayati: 'KHAYATI', bureaucrat: 'BUREAUCRAT', professor: 'PROFESSOR', maoist: 'MAOIST', debord: 'DEBORD', crs: 'CRS', breton: 'BRETON', isou: 'ISOU', recuperator: 'RECUPERATOR', bernstein: 'BERNSTEIN', dejong: 'DE JONG' };
 // The ending is spoken by the last boss. Debord's own ladder ends with Khayati.
 export function endingFor(player: string): Scenario {
   if (player === 'debord') return {
@@ -99,7 +117,7 @@ export function endingFor(player: string): Scenario {
     ],
   };
   // each character has its own ending; the shared one is a fallback
-  return ENDINGS[player] ?? { ...ENDING_SCENARIO, dialogue: ENDING_SCENARIO.dialogue.map(l => (l.speaker === 'The Winner' ? { ...l, speaker: SPEAKER[player] ?? l.speaker } : l)) };
+  return ENDINGS[player] ?? SI_ENDINGS[player] ?? { ...ENDING_SCENARIO, dialogue: ENDING_SCENARIO.dialogue.map(l => (l.speaker === 'The Winner' ? { ...l, speaker: SPEAKER[player] ?? l.speaker } : l)) };
 }
 
 // Full MK3 arena shots (left, centre or right view), one per ladder stage;
@@ -136,6 +154,10 @@ export const UI = {
 
 export const BONUS_STATES = ['FULL PRICE', 'ON SALE', 'CLEARANCE', 'FREE'];
 
+const CALLS = { ...FINISH_CALLS, ...SI_FINISH_CALLS };
+// the call names the loser: HER for a woman
+const addressed = (call: string, loser: string) => (WOMEN.has(loser) ? call.replace(/\bHIM\b/g, 'HER') : call);
+
 export function matchTexts(playerId: string, opponentId: string): MatchTexts {
   return {
     roundCalls: ['ROUND 1', 'ROUND 2', 'FINAL ROUND'],
@@ -144,8 +166,8 @@ export function matchTexts(playerId: string, opponentId: string): MatchTexts {
     timeUp: 'DEAD TIME',
     draw: 'REAL SPLIT',
     // the announcer's call fits whoever won the round
-    finish: FINISH_CALLS[playerId] ?? 'EXCLUDE HIM!',
-    finishLoss: FINISH_CALLS[opponentId] ?? 'FINISH HIM!',
+    finish: addressed(CALLS[playerId] ?? 'EXCLUDE HIM!', opponentId),
+    finishLoss: addressed(CALLS[opponentId] ?? 'FINISH HIM!', playerId),
     finisherDone: '',
     wins: (n: string) => `${n} WINS`,
     perfect: 'FLAWLESS',
@@ -158,7 +180,7 @@ export function matchTexts(playerId: string, opponentId: string): MatchTexts {
 export interface FinisherText { critique: string; final: string; prop?: string }
 export const FINISHERS: Record<string, FinisherText> = {
   // CPU-only opponents: text from narrative_new.ts, their projectile as the prop
-  ...Object.fromEntries(Object.entries(NEW_CHARACTERS).map(([id, t]) => [id, { critique: t.finisher.critique, final: t.finisher.final, prop: { crs: '/assets/proj/canister.png', breton: '/assets/proj/corpse.png', isou: '/assets/proj/glyph.png', recuperator: '/assets/proj/poster.png' }[id] }])),
+  ...Object.fromEntries(Object.entries(NEW_TEXT).map(([id, t]) => [id, { critique: t.finisher.critique, final: t.finisher.final, prop: ({ crs: '/assets/proj/canister.png', breton: '/assets/proj/corpse.png', isou: '/assets/proj/glyph.png', recuperator: '/assets/proj/poster.png', bernstein: '/assets/proj/soldier.png', dejong: '/assets/proj/ball.png' } as Record<string, string>)[id] }])),
   khayati: { critique: 'ON THE POVERTY OF YOUR LIFE, CONSIDERED IN ITS ECONOMIC, POLITICAL, PSYCHOLOGICAL, SEXUAL, AND PARTICULARLY INTELLECTUAL ASPECTS. 10,000 COPIES, PRINTED AT YOUR EXPENSE.', final: 'A MODEST REMEDY', prop: '/assets/proj/pamphlets.png' },
   bureaucrat: { critique: "ONE MUST KNOW HOW TO END A STRIKE. THOREZ, JUNE 1936. YOU ARE THE STRIKE. THE RETURN TO WORK WAS VOTED BY SHOW OF HANDS. YOURS WAS RAISED FOR YOU.", final: 'UNANIMOUS', prop: '/assets/proj/memo.png' },
   professor: { critique: 'YOUR FOURTEEN THESES ON THE COMMUNE APPEAR UNDER MY NAME IN THE LAST ISSUE OF ARGUMENTS. FOR THE ACKNOWLEDGMENTS, HOW MANY AUTHORS DID YOU HAVE? THANK YOU. I HAVE ROUNDED DOWN.', final: 'N = 0', prop: '/assets/proj/survey.png' },

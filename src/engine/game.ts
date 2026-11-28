@@ -9,7 +9,7 @@ import { makeAI, aiInput, type AIState } from './ai';
 import { DIFFICULTY, stageLevel } from './difficulty';
 import { MOVESETS } from './moves';
 import { drawText, wrapText, measureText } from './font';
-import { ROSTER, SELECT_IDS, OPPONENT_IDS, ladderFor, scenarioFor, loseScenario, endingFor, STAGE_BGS, STORY_BG, UI, BONUS_STATES, matchTexts, FINISHERS } from './content';
+import { ROSTER, SELECT_IDS, SELECT_ROWS, UNLOCKABLE_IDS, ladderFor, scenarioFor, loseScenario, endingFor, STAGE_BGS, STORY_BG, UI, BONUS_STATES, matchTexts, FINISHERS } from './content';
 import type { Scenario } from '../narrative';
 import audioManager from '../audioManager';
 
@@ -118,17 +118,16 @@ export class Game {
     if (s === 'title' || s === 'select' || s === 'gameover') audioManager.stopMusic();
   }
 
-  // every slot is on the grid; Debord's is a locked "?" until the ladder is beaten
-  // the select grid, 3x3, Debord in the middle. Debord unlocks when the ladder
-  // is beaten; each CPU-only opponent unlocks once the player beats them.
+  // every slot is on the grid; Debord's is a locked "?" until the ladder is
+  // beaten, and each of the bottom row's four unlocks once the player beats them.
   unlocked = new Set<string>(readList('sos.unlocked'));
   roster(): string[] { return [...SELECT_IDS]; }
   locked(id: string): boolean {
     if (id === 'debord') return !this.unlockedDebord;
-    return id in OPPONENT_IDS && !this.unlocked.has(id);
+    return UNLOCKABLE_IDS.includes(id) && !this.unlocked.has(id);
   }
   unlock(id: string) {
-    if (!(id in OPPONENT_IDS) || this.unlocked.has(id)) return;
+    if (!UNLOCKABLE_IDS.includes(id) || this.unlocked.has(id)) return;
     this.unlocked.add(id); store.set('sos.unlocked', JSON.stringify([...this.unlocked]));
   }
   opponent(): string { return this.ladder[this.stage]; }
@@ -149,21 +148,32 @@ export class Game {
         break;
       case 'select': {
         const r = this.roster();
-        const cols = 3;
         const mv = (d: number) => {
-          // step in that direction, skipping locked slots
+          // step along the grid, skipping locked slots
           let c = this.cursor;
           for (let i = 0; i < r.length; i++) { c = (c + d + r.length * 3) % r.length; if (!this.locked(r[c])) break; }
           this.cursor = c; audioManager.play('menuMove', { volume: 0.6 });
         };
+        const vert = (d: number) => {
+          // the nearest open card in the next row up or down that has one
+          const cells = selectCells(), cur = cells[this.cursor], rows = SELECT_ROWS.length;
+          for (let k = 1; k <= rows; k++) {
+            const row = (cur.row + d * k + rows * 2) % rows;
+            const open = cells.map((c, i) => ({ c, i })).filter(o => o.c.row === row && !this.locked(r[o.i]));
+            if (!open.length) continue;
+            open.sort((a, b) => Math.abs(a.c.x - cur.x) - Math.abs(b.c.x - cur.x));
+            this.cursor = open[0].i; break;
+          }
+          audioManager.play('menuMove', { volume: 0.6 });
+        };
         if (k.pressed.has('ArrowRight')) mv(1);
         if (k.pressed.has('ArrowLeft')) mv(-1);
-        if (k.pressed.has('ArrowDown')) mv(cols);
-        if (k.pressed.has('ArrowUp')) mv(-cols);
+        if (k.pressed.has('ArrowDown')) vert(1);
+        if (k.pressed.has('ArrowUp')) vert(-1);
         if (k.pressed.has('Escape')) this.go('title');
         if (enter && !this.locked(r[this.cursor])) {
           this.player = r[this.cursor];
-          this.ladder = ladderFor(this.player);
+          this.ladder = ladderFor(this.player, this.unlocked);
           this.stage = 0; this.bonusDone = false; this.continues = 0;
           audioManager.play('characterSelect');
           this.startStory();
@@ -306,20 +316,18 @@ export class Game {
   drawSelect(ctx: CanvasRenderingContext2D) {
     drawWordmark(ctx, W / 2, 2, 2);
     drawText(ctx, UI.selectTitle, W / 2, 25, { color: PAL.white, align: 'center' });
-    // left half: the 3x3 grid of full mugshot cards (48x59 in a 2 px frame)
+    // left: rows of 4, 3 and 4 full mugshot cards (48x59 in a 2 px frame), the
+    // middle row set half a card in, as on the MK3 grid
     const r = this.roster();
-    const cols = 3, cw = 52, ch = 63, gap = 3;
-    const gw = cols * cw + (cols - 1) * gap;
-    const x0 = Math.round(12 + (184 - gw) / 2), y0 = 38;
-    r.forEach((id, i) => {
-      const cx = x0 + (i % cols) * (cw + gap), cy = y0 + Math.floor(i / cols) * (ch + gap);
+    selectCells().forEach(({ x: cx, y: cy }, i) => {
+      const id = r[i];
       const sel = i === this.cursor;
-      frame(ctx, cx, cy, cw, ch, '#1a1410', sel ? (blink(this.t, 8) ? PAL.gold : PAL.red) : '#4a3a2a');
+      frame(ctx, cx, cy, CARD_W, CARD_H, '#1a1410', sel ? (blink(this.t, 8) ? PAL.gold : PAL.red) : '#4a3a2a');
       blit(ctx, img(this.locked(id) ? '/assets/mugshots/questionmark.png' : ROSTER[id].mug), cx + 2, cy + 2, 48, 59);
     });
-    // right half: the highlighted fighter, framed, with name plate underneath
+    // right: the highlighted fighter, framed, with name plate underneath
     const id = r[this.cursor];
-    const px = 206, pw = 182, py = 38, ph = 146;
+    const px = 232, pw = 160, py = 38, ph = 146;
     frame(ctx, px, py, pw, ph, '#0c0a08', '#4a3a2a');
     const v = img(ROSTER[id].versus);
     if (v) {
@@ -498,6 +506,20 @@ export class Game {
   drawGameOver(ctx: CanvasRenderingContext2D) {
     drawText(ctx, UI.gameOver, W / 2, 100, { color: PAL.red, shadow: PAL.ink, scale: 4, align: 'center' });
   }
+}
+
+// Select grid cards, in SELECT_IDS order: rows of SELECT_ROWS, each row centred
+// on the widest one.
+const CARD_W = 52, CARD_H = 63, CARD_GAP = 3;
+function selectCells(): { x: number; y: number; row: number }[] {
+  const widest = Math.max(...SELECT_ROWS);
+  const gw = widest * CARD_W + (widest - 1) * CARD_GAP;
+  const out: { x: number; y: number; row: number }[] = [];
+  SELECT_ROWS.forEach((n, row) => {
+    const x0 = 8 + Math.round((gw - (n * CARD_W + (n - 1) * CARD_GAP)) / 2);
+    for (let c = 0; c < n; c++) out.push({ x: x0 + c * (CARD_W + CARD_GAP), y: 38 + row * (CARD_H + CARD_GAP), row });
+  });
+  return out;
 }
 
 function matchSpeaker(speaker: string | undefined, id: string): boolean {

@@ -73,6 +73,99 @@ const PROPS: Record<string, Edit> = {
     }
     return n > 0;
   },
+  // Bernstein: Sonya's blonde ponytail cut to a short dark pixie cut. Found
+  // from the black headband (the topmost run of 5+ dark pixels with a face
+  // under its front end): the crown above it goes dark brown, the hair just
+  // behind it too, and the ponytail behind the head is cut away. Frames where
+  // the band isn't found (falls, flips) keep the art as drawn.
+  sonya: (d, w, h) => {
+    const bb = opaqueBox(d, w, h);
+    if (bb.b < 0) return false;
+    const op = (x: number, y: number) => d[px(d, w, x, y) + 3] > 40;
+    const dark = (x: number, y: number) => { const i = px(d, w, x, y); return op(x, y) && Math.max(d[i], d[i + 1], d[i + 2]) < 70; };
+    const light = (x: number, y: number) => {
+      const i = px(d, w, x, y), r = d[i], g = d[i + 1], b = d[i + 2];
+      if (!op(x, y)) return false;
+      if (r >= 235 && g >= 215 && b >= 185) return true;   // white and cream highlights
+      return r > 110 && g > 25 && b < 0.6 * g && r - g > 40; // the blonde's orange shading
+    };
+    const skin = (x: number, y: number) => { const i = px(d, w, x, y), r = d[i], g = d[i + 1], b = d[i + 2]; return op(x, y) && r > 150 && r - g >= 40 && r - g <= 140 && b < g; };
+    let by = -1, bl = -1;
+    for (let y = bb.t; y < Math.min(h, bb.t + 22) && by < 0; y++) {
+      let run = 0;
+      for (let x = 0; x < w; x++) { run = dark(x, y) ? run + 1 : 0; if (run >= 5) { by = y; bl = x - run + 1; break; } }
+    }
+    if (by < 0) return false;
+    let br = bl;
+    while (br + 1 < w && dark(br + 1, by)) br++;
+    if (br - bl > 18) return false;
+    let crown = 0, face = 0;
+    for (let y = Math.max(0, by - 6); y < by; y++) for (let x = bl; x <= br; x++) if (op(x, y)) crown++;
+    for (let y = by + 1; y < Math.min(h, by + 11); y++) for (let x = Math.max(0, br - 8); x < Math.min(w, br + 4); x++) if (skin(x, y)) face++;
+    if (!crown || face < 6) return false;
+    const darken = (x: number, y: number) => {
+      const i = px(d, w, x, y), lum = (d[i] * 3 + d[i + 1] * 6 + d[i + 2]) / 10;
+      paint(d, w, x, y, [28 + lum * 0.2, 18 + lum * 0.12, 12 + lum * 0.07]);
+    };
+    for (let y = Math.max(0, by - 8); y < by; y++) for (let x = Math.max(0, bl - 3); x < Math.min(w, br + 2); x++) if (op(x, y) && !dark(x, y)) darken(x, y);
+    // the ponytail: light pixels behind the head plus the shading between them
+    const y0 = Math.max(0, by - 8), y1 = Math.min(h, by + 16);
+    const L = (x: number, y: number) => x < bl - 1 && light(x, y);
+    const cut: [number, number][] = [];
+    for (let y = y0; y < y1; y++) for (let x = 0; x < bl - 1; x++) {
+      if (!op(x, y)) continue;
+      let n = 0;
+      for (let yy = Math.max(0, y - 1); yy < Math.min(h, y + 2); yy++) for (let xx = Math.max(0, x - 1); xx < Math.min(w, x + 2); xx++) if (L(xx, yy)) n++;
+      if (L(x, y) || n >= 3) cut.push([x, y]);
+    }
+    for (const [x, y] of cut) {
+      if (x >= bl - 3 && y <= by + 5) darken(x, y);
+      else d[px(d, w, x, y) + 3] = 0;
+    }
+    return true;
+  },
+  // de Jong: Sindel's white hair turned long, dark and slightly curly: dark
+  // brown with slanted darker strands, and a broken outline (some edge pixels
+  // bitten out, some added outside). Light pixels among skin (face highlights)
+  // stay as drawn.
+  sindel: (d, w, h) => {
+    const at = (x: number, y: number) => px(d, w, x, y);
+    const op = (x: number, y: number) => d[at(x, y) + 3] > 40;
+    const H = new Uint8Array(w * h), S = new Uint8Array(w * h);
+    let n = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (!op(x, y)) continue;
+      const i = at(x, y), r = d[i], g = d[i + 1], b = d[i + 2];
+      if (Math.max(r, g, b) - Math.min(r, g, b) < 30 && (r * 3 + g * 6 + b) / 10 >= 88) H[y * w + x] = 1;
+      if (r > 120 && r - g > 25 && g > b) S[y * w + x] = 1;
+    }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (!H[y * w + x]) continue;
+      let s = 0;
+      for (let yy = Math.max(0, y - 2); yy < Math.min(h, y + 3); yy++) for (let xx = Math.max(0, x - 2); xx < Math.min(w, x + 3); xx++) s += S[yy * w + xx];
+      if (s >= 8) H[y * w + x] = 2; // skin highlight, not hair
+    }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (H[y * w + x] === 1) n++;
+    if (n < 20) return false;
+    const hair = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && H[y * w + x] === 1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (!hair(x, y)) continue;
+      const i = at(x, y);
+      let lum = (d[i] * 3 + d[i + 1] * 6 + d[i + 2]) / 10;
+      if ((x + Math.floor(y / 3) * 2 + (Math.floor(y / 6) % 2) * 3) % 5 === 0) lum *= 0.55;
+      paint(d, w, x, y, [22 + lum * 0.24, 12 + lum * 0.14, 8 + lum * 0.08]);
+    }
+    const N4: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const clear = (x: number, y: number) => x < 0 || y < 0 || x >= w || y >= h || !op(x, y);
+    const bites: number[] = [], adds: number[] = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (hair(x, y) && N4.some(([dx, dy]) => clear(x + dx, y + dy)) && (x * 7 + y * 13) % 5 === 0) bites.push(at(x, y));
+      if (!op(x, y) && (x * 11 + y * 5) % 4 === 0 && N4.some(([dx, dy]) => hair(x + dx, y + dy))) adds.push(y * w + x);
+    }
+    for (const i of bites) d[i + 3] = 0;
+    for (const k of adds) paint(d, w, k % w, Math.floor(k / w), [34, 20, 12]);
+    return true;
+  },
 };
 
 function loadFrame(src: string): Promise<Frame | null> {
@@ -203,6 +296,20 @@ const HITS: Record<string, Table> = {
     FALL: ["/assets/kano/sprites/fall/h01.png", "/assets/kano/sprites/fall/h02.png", "/assets/kano/sprites/fall/h03.png", "/assets/kano/sprites/fall/h04.png", "/assets/kano/sprites/fall/h05.png", "/assets/kano/sprites/fall/h06.png"],
     KNOCKDOWN: ["/assets/kano/sprites/fall/h06.png"],
     GETUP: ["/assets/kano/sprites/fall/h06.png", "/assets/kano/sprites/fall/h07.png", "/assets/kano/sprites/fall/h08.png", "/assets/kano/sprites/fall/h09.png", "/assets/kano/sprites/fall/h10.png", "/assets/kano/sprites/fall/h11.png", "/assets/kano/sprites/fall/h12.png"],
+  },
+  bernstein: {
+    HIT_STUN: ["/assets/sonya/sprites/beinghit/h01.png", "/assets/sonya/sprites/beinghit/h02.png", "/assets/sonya/sprites/beinghit/h03.png"],
+    HIT_CROUCH: ["/assets/sonya/sprites/beinghit/d01.png", "/assets/sonya/sprites/beinghit/d02.png", "/assets/sonya/sprites/beinghit/d03.png"],
+    FALL: ["/assets/sonya/sprites/fall/h01.png", "/assets/sonya/sprites/fall/h02.png", "/assets/sonya/sprites/fall/h03.png", "/assets/sonya/sprites/fall/h04.png", "/assets/sonya/sprites/fall/h05.png", "/assets/sonya/sprites/fall/h06.png", "/assets/sonya/sprites/fall/h07.png"],
+    KNOCKDOWN: ["/assets/sonya/sprites/fall/h07.png"],
+    GETUP: ["/assets/sonya/sprites/fall/h07.png", "/assets/sonya/sprites/fall/h08.png", "/assets/sonya/sprites/fall/h09.png", "/assets/sonya/sprites/fall/h10.png", "/assets/sonya/sprites/fall/h11.png", "/assets/sonya/sprites/fall/h12.png"],
+  },
+  dejong: {
+    HIT_STUN: ["/assets/sindel/sprites/beinghit/h01.png", "/assets/sindel/sprites/beinghit/h02.png", "/assets/sindel/sprites/beinghit/h03.png"],
+    HIT_CROUCH: ["/assets/sindel/sprites/beinghit/d01.png", "/assets/sindel/sprites/beinghit/d02.png", "/assets/sindel/sprites/beinghit/d03.png"],
+    FALL: ["/assets/sindel/sprites/fall/h01.png", "/assets/sindel/sprites/fall/h02.png", "/assets/sindel/sprites/fall/h03.png", "/assets/sindel/sprites/fall/h04.png", "/assets/sindel/sprites/fall/h05.png"],
+    KNOCKDOWN: ["/assets/sindel/sprites/fall/h05.png"],
+    GETUP: ["/assets/sindel/sprites/fall/h05.png", "/assets/sindel/sprites/fall/h06.png", "/assets/sindel/sprites/fall/h07.png", "/assets/sindel/sprites/fall/h08.png", "/assets/sindel/sprites/fall/h09.png", "/assets/sindel/sprites/fall/h10.png", "/assets/sindel/sprites/fall/h11.png"],
   },
 };
 // The hit frame is the widest one, except an uppercut, which hits at its tallest.

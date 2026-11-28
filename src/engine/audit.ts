@@ -28,7 +28,7 @@ function spriteExtent(f: Fighter, bank: Bank, frameOf: (f: Fighter) => { img: HT
 }
 
 export async function audit() {
-  const chars = ['khayati', 'bureaucrat', 'professor', 'maoist', 'debord', 'crs', 'breton', 'isou', 'recuperator'];
+  const chars = ['khayati', 'bureaucrat', 'professor', 'maoist', 'debord', 'crs', 'breton', 'isou', 'recuperator', 'bernstein', 'dejong'];
   const rows: string[] = [];
   const sheet = document.createElement('canvas');
   const cols = 15;
@@ -95,7 +95,7 @@ export async function derive(): Promise<string> {
     for (let y = 0; y < fr.h; y++) for (let x = 0; x < fr.w; x++) if (d[(y * fr.w + x) * 4 + 3] > 40) ps.push([x - ax, fr.h - y]);
     return ps;
   };
-  for (const c of ['khayati', 'bureaucrat', 'professor', 'maoist', 'debord', 'crs', 'breton', 'isou', 'recuperator']) {
+  for (const c of ['khayati', 'bureaucrat', 'professor', 'maoist', 'debord', 'crs', 'breton', 'isou', 'recuperator', 'bernstein', 'dejong']) {
     const bank = await loadBank(c);
     const idle = makeFighter(0, c);
     const crouch = makeFighter(0, c); crouch.state = 'crouch'; crouch.t = 30; crouch.crouching = true;

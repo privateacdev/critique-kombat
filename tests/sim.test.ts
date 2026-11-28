@@ -166,4 +166,37 @@ for (const gap of [2, 5, 8]) {
   while (m.f[1].state === 'getup' && t++ < 400) run(m, 1, () => NO_INPUT, () => I({ block: true, down: true }));
   ok(m.f[1].state === 'block' && m.f[1].crouching, `crouch-block held through getup is up at once (${m.f[1].state} ${m.f[1].crouching})`); }
 
+// ---- Bernstein and de Jong ----
+// every ladder (with nothing unlocked, and with everything unlocked) has 8 fights, meets both women,
+// every still-locked unlockable, and a written scene for each pairing; every player has a lose scene and an ending
+{ const { SELECT_IDS, ladderFor, scenarioFor, loseScenario, endingFor, matchTexts } = await import('../src/engine/content');
+  const UNLOCKABLE = ['crs', 'breton', 'isou', 'recuperator'];
+  const bad: string[] = [];
+  for (const unlocked of [new Set<string>(), new Set(UNLOCKABLE)]) for (const p of SELECT_IDS) {
+    const lad = ladderFor(p, unlocked);
+    if (lad.length !== 8 || new Set(lad).size !== 8 || lad.includes(p)) bad.push(`${p}: ladder ${lad.join(',')}`);
+    for (const w of ['bernstein', 'dejong']) if (w !== p && !lad.includes(w)) bad.push(`${p} never meets ${w}`);
+    for (const u of UNLOCKABLE) if (u !== p && !unlocked.has(u) && !lad.includes(u)) bad.push(`${p} never meets locked ${u}`);
+  }
+  for (const p of SELECT_IDS) for (const e of SELECT_IDS) if (p !== e && scenarioFor(p, e).title === 'UNSCHEDULED MEETING') bad.push(`no scene ${p}_vs_${e}`);
+  for (const p of SELECT_IDS) { if (!loseScenario(p)) bad.push(`no lose scene ${p}`); if (p !== 'debord' && endingFor(p).dialogue.some(l => l.speaker === 'The Winner')) bad.push(`no ending ${p}`); }
+  for (const p of ['bernstein', 'dejong']) { const s = JSON.stringify([scenarioFor(p, 'debord'), loseScenario(p), endingFor(p)]); if (s.includes('TODO-TEXT')) bad.push(`${p} still has TODO-TEXT`); }
+  ok(!bad.length, `ladders, scenes, lose scenes and endings cover the women (${bad.slice(0, 4).join('; ') || 'all'})`);
+  ok(matchTexts('debord', 'bernstein').finish.includes('HER') && (matchTexts('bernstein', 'debord').finishLoss ?? '').includes('HER') && matchTexts('debord', 'khayati').finish.includes('HIM'), `finish calls say HER to a woman (${matchTexts('debord', 'dejong').finish})`); }
+
+// both women's projectiles fly and hit once; their launchers launch
+for (const c of ['bernstein', 'dejong']) {
+  const m = makeMatch(c, 'bureaucrat', texts, 7); for (let i = 0; i < 110; i++) step(m, NO_INPUT, NO_INPUT);
+  m.f[0].x = 200; m.f[1].x = 400; const hp0 = m.f[1].hp;
+  const seq = [I({ down: true }), I({ down: true, right: true }), I({ right: true }), I({ right: true, lp: true })];
+  run(m, seq.length, i => seq[i]); run(m, 120);
+  ok(hp0 - m.f[1].hp === m.f[0].set.specials[0].move.projectile!.damage, `${c} projectile damage ${hp0 - m.f[1].hp}`);
+  const l = makeMatch(c, 'bureaucrat', texts, 7); for (let i = 0; i < 110; i++) step(l, NO_INPUT, NO_INPUT);
+  l.f[0].x = 300; l.f[1].x = 340; const s3 = l.f[0].set.specials[2];
+  const dir = (n: number) => ({ 2: { down: true }, 8: { up: true }, 4: { left: true }, 6: { right: true } } as Record<number, Partial<InputFrame>>)[n];
+  const mot = [...s3.motion.map(n => I(dir(n))), I({ ...dir(s3.motion.at(-1) ?? 0), [s3.button]: true })];
+  let maxY = 0; run(l, mot.length, i => mot[i]); for (let i = 0; i < 90; i++) { step(l, NO_INPUT, NO_INPUT); maxY = Math.max(maxY, l.f[1].y); }
+  ok(maxY > 30, `${c} ${s3.notation} launches (height ${maxY.toFixed(0)}, move ${l.f[0].move?.id ?? l.f[0].state})`);
+}
+
 console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);

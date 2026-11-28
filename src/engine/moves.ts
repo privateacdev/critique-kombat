@@ -198,6 +198,35 @@ export const MOVESETS: Record<string, MoveSet> = {
     chains: [['hp', 'hp', 'lk', 'hk'], ['lp', 'lp', 'hp']],
     finisher: { name: 'COMMEMORATION' },
   },
+  // ---- the SI's first two women, playable from the start ----
+  // Michèle Bernstein (Sonya's sprites): quick and exact. A toy soldier thrown
+  // straight, a low flying punch that covers half the screen, a handstand
+  // kick that launches close up.
+  bernstein: {
+    maxHp: 118, shortName: 'BERNSTEIN',
+    normals: baseNormals({ throw: 'No Useless Leniency', lp: 'Potlatch', hp: 'In Praise of Gallizio', lk: 'Sagan Pastiche', hk: 'Dangerous Liaisons', roundhouse: 'Sunset Boulevard', uppercut: 'Victory of the Commune', sweep: 'Cosio, 5 to 1', cp: 'Horse Horoscope', ck: 'Nouveau Roman', jp: 'TLS, Sept. 3, 1964', jk: 'Bonnot Gang Wins' }, 1),
+    specials: [
+      { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Toy Soldier', 'SPECIAL_1', { startup: 10, active: 1, recovery: 24, damage: 0, projectile: proj({ name: 'Toy Soldier', color: '#f2ead2', sprite: '/assets/proj/soldier.png', w: 20, h: 22, speed: 4.6, damage: 9 }) }) },
+      { motion: BF, button: 'hp', notation: 'B,F + HP', move: special('s2', "All the King's Horses", 'SPECIAL_2', { startup: 8, active: 12, recovery: 20, damage: 12, selfVy: 3.6, selfVxActive: 7, knock: 'blowback', hitbox: { x: 4, y: 40, w: 52, h: 40 } }) },
+      { motion: QCB, button: 'hk', notation: 'D,B + HK', move: special('s3', 'La Nuit', 'SPECIAL_3', { startup: 7, active: 6, recovery: 24, damage: 11, knock: 'launch', launchVy: 7.5, hitbox: { x: 0, y: 40, w: 46, h: 90 } }) },
+    ],
+    chains: [['lp', 'hp', 'lk', 'hk'], ['lk', 'lk', 'hp']],
+    finisher: { name: 'A SERIOUS JOB' },
+  },
+  // Jacqueline de Jong (Sindel's sprites): heavier and wilder. A fast pinball
+  // with a slow wind-up, a flying dive that hits crouchers from above, a
+  // rising burst with her arms flung wide.
+  dejong: {
+    maxHp: 122, shortName: 'DE JONG',
+    normals: baseNormals({ throw: 'Do Not Lean Out', lp: 'Handwritten Page', hp: 'Issue One, May 1962', lk: 'Rooms 36 and 37', hk: 'Göteborg, 1961', roundhouse: 'Rings and Chains', uppercut: 'Accidental Painting', sweep: 'Emergency Brake', cp: 'Linocut, May 1968', ck: 'Drakabygget', jp: 'Cosmonauts, 1966', jk: 'Into the Labyrinth' }, 1),
+    specials: [
+      { motion: QCF, button: 'lp', notation: 'D,F + LP', move: special('s1', 'Steel Ball', 'SPECIAL_1', { startup: 12, active: 1, recovery: 26, damage: 0, projectile: proj({ name: 'Steel Ball', color: '#c4c4cc', sprite: '/assets/proj/ball.png', w: 18, h: 14, speed: 5.8, damage: 9 }) }) },
+      { motion: FF, button: 'hk', notation: 'F,F + HK', move: special('s2', 'Defend SPUR', 'SPECIAL_2', { startup: 9, active: 18, recovery: 22, damage: 11, guard: 'overhead', knock: 'blowback', selfVy: 6.4, selfVxActive: 4, hitbox: { x: 0, y: 30, w: 52, h: 56 } }) },
+      { motion: DU, button: 'hp', notation: 'D,U + HP', move: special('s3', 'Knot Issue', 'SPECIAL_3', { startup: 8, active: 8, recovery: 30, damage: 11, selfVy: 6.8, knock: 'launch', launchVy: 8, hitbox: { x: -6, y: 50, w: 56, h: 74 } }) },
+    ],
+    chains: [['hp', 'lp', 'lk'], ['lp', 'hp', 'lk', 'lk']],
+    finisher: { name: 'THE PINBALL ISSUE' },
+  },
 };
 
 // Hurtbox heights and hitboxes measured from each character's sprites
